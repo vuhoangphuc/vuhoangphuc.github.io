@@ -120,7 +120,7 @@ console.assert(!big(0, 0) && !big(1, 0), 'chỗ xuất phát là đường nhỏ
 
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
 const load = (src, left = 3) => new Promise((ok, no) => {          // mạng chập chờn: thử lại tối đa 3 lần
-  const i = new Image(); i.onload = () => ok(i); i.src = src;
+  const i = new Image(); i.onload = () => window.createImageBitmap ? createImageBitmap(i).then(ok, () => ok(i)) : ok(i); i.src = src; // giải nén sẵn một lần: để nguyên thẻ ảnh thì trình duyệt hết bộ đệm, giải nén lại liên tục và giật
   i.onerror = () => left ? setTimeout(() => load(src, left - 1).then(ok, no), 600) : no(new Error(src));
 });
 let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, faces, props, panes, props2, panes2, large, panes3, ground;
