@@ -9,8 +9,8 @@ const loud = () => mute ? 0 : .8 * vol.tong / 100;
 const HONK = [[0, .4], [.5, .95], [1.55, .65], [2.3, .6]], TUYT = [3, .55];
 // rao.mp3: tiếng rao cắt từ tiengdong.com, đã lọc và thêm vọng cho nghe như ở xa: bánh mì, bánh chưng bánh giò, bắp xào, bánh bao
 const RAO = [[0, 4.2], [4.2, 2.2], [6.4, 8.5], [14.9, 7.9]];
-// va.mp3: phanh gấp, ngã xe, đâm ô tô, chó kêu ẳng, mèo ré, cắt từ tiengdong.com
-const VA = { phanh: [0, 1.15], xe: [1.25, 1.3], oto: [2.65, .95], cho: [3.7, .85], meo: [4.65, .95] };
+// va.mp3: phanh gấp, ngã xe, đâm ô tô, chó kêu ẳng, mèo kêu "méo", cắt từ tiengdong.com
+const VA = { phanh: [0, 1.15], xe: [1.25, 1.3], oto: [2.65, .95], cho: [3.7, .85], meo: [4.65, .62] };
 const clip = ([at, dur], when = 0, vol = .3, buf = honks) => { const s = AC.createBufferSource(), e = AC.createGain(); e.gain.value = vol; s.buffer = buf; s.connect(e); e.connect(BUS || OUT); s.start(AC.currentTime + when, at, dur); };
 try { mute = localStorage.getItem('vongpho-tatieng') === '1'; } catch {}
 function audioOn() {                                              // iOS chỉ cho mở tiếng khi người chơi chạm màn hình
@@ -63,7 +63,7 @@ const SOUND = {
   gasp: () => tone('sine', 280, 560, 0, .28, .2),
   whistle: () => { if (honks) { clip(TUYT, 0, .4); clip(TUYT, .62, .4); return; } for (let i = 0; i < 12; i++) { const f = i % 2 ? 1050 : 1180; tone('sine', f, f, (i < 3 ? 0 : .08) + i * .045, .07, .08); } }, // còi có bi: hai cao độ rung xen nhau
   brake: () => { if (hits) clip(VA.phanh, 0, .3, hits); },
-  crash: who => { if (hits) { clip(VA[who === 'oto' ? 'oto' : 'xe'], 0, who === 'cho' || who === 'meo' ? .22 : .75, hits); if (who === 'cho' || who === 'meo') clip(VA[who], .3, who === 'meo' ? .42 : .9, hits); return; } // con vật kêu sau cú va một nhịp để không bị chìm
+  crash: who => { if (hits) { clip(VA[who === 'oto' ? 'oto' : 'xe'], 0, who === 'cho' || who === 'meo' ? .22 : .75, hits); if (who === 'cho' || who === 'meo') clip(VA[who], .3, who === 'meo' ? 0.72 : .9, hits); return; } // con vật kêu sau cú va một nhịp để không bị chìm
     hiss(1600, 0, .45, .5); tone('sine', 120, 38, 0, .3, .5); notes('sine', [740, 590, 440], .08, .06); },
   fine: () => { tone('sine', 110, 50, 0, .18, .45); hiss(700, 0, .1, .2); notes('triangle', [262, 196], .18, .12); },
   horn: (b = 0) => {                                             // b < 0: ô tô
