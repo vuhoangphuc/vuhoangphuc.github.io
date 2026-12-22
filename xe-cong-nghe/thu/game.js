@@ -127,7 +127,7 @@ const load = (src, left = 3) => new Promise((ok, no) => {          // mạng ch�
   const i = new Image(); i.onload = () => window.createImageBitmap ? createImageBitmap(i).then(ok, () => ok(i)) : ok(i); i.src = src; // giải nén sẵn một lần: để nguyên thẻ ảnh thì trình duyệt hết bộ đệm, giải nén lại liên tục và giật
   i.onerror = () => left ? setTimeout(() => load(src, left - 1).then(ok, no), 600) : no(new Error(src));
 });
-let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, faces, props, panes, props2, panes2, large, panes3, ground;
+let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, faces, props, panes, props2, panes2, large, panes3, lampPost, ground;
 
 let sharp = Math.min(devicePixelRatio || 1, 2);                   // độ nét: số điểm ảnh thật cho mỗi điểm trên màn hình
 // Chữ trên biển nằm nghiêng: để trình duyệt tự viết thì nhích camera là dựng lại từng con chữ, gây khựng. Viết mỗi dòng một lần ra canvas rồi dán lại
@@ -761,7 +761,7 @@ function updateOrder(dt) {
   if (o.wait > 0) { if ((o.wait -= dt) <= 0) { snd('pick'); say(o.ride ? 'Có khách mới!' : 'Có đơn hàng mới!'); } return; }
   o.t += dt;
   if (o.face && (o.face.t -= dt) <= 0) o.face = null;
-  if (o.talk && (o.talk.t -= dt) <= 0) o.talk = null;
+  if (o.talk && msgT <= 0 && (o.talk.t -= dt) <= 0) o.talk = null; // nhãn lớn đang hiện thì lời khách chờ, khỏi đè nhau
   for (const k of [1, 1.5, 2]) if (o.on && o.t > o.par * k && o.t - dt <= o.par * k) { lose(1, 'Trễ giờ'); react(k > 1 ? '😡' : '😤'); say('Trễ giờ! −1 sao'); snd('late'); } // trễ càng lâu càng mất sao
   if (!me.down && (o.chat -= dt) < 0) { o.chat = 5 + Math.random() * 4; if (o.face || o.talk) ; else if (o.on && o.ride && Math.random() < .65) { const r = Math.random(); o.talk = { s: speak(quip(r < .5 ? (night() && Math.random() < .7 ? TALK_DEM : TALK)[o.g] : r < .75 ? night() ? CHAT_DEM : CHAT : o.g === 2 && r < .92 ? BRAG : night() ? DRIVER_DEM : DRIVER), o.g), t: 3.4 }; } else react(o.t > o.par - 6 ? '⏰' : me.v < 1 ? '🥱' : me.v > 8 && Math.random() < .5 ? '😆' : FACES[Math.random() * FACES.length | 0]); }
   if (me.down || Math.hypot(me.x - goal.x, me.y - goal.y) > 2) return;
@@ -1211,14 +1211,11 @@ function drawBit(b) {
 }
 // Đèn đường: cột trên vỉa hè, cần vươn ra lòng đường. s: 1 vươn sang phải màn hình, -1 sang trái
 function drawLamp(o) {
-  const { sx: x, sy: y, s } = o, d = dark(), top = y - 150, hx = x + s * 34, hy = top + 5;
-  g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(x + 2, y, 8, 4, 0, 0, 7); g.fill();
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const [col, w] of [['#1d1a26', 7], ['#5f7d76', 4]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x, y - 2); g.lineTo(x, top + 8); g.quadraticCurveTo(x, top - 8, x + s * 16, top - 4); g.lineTo(hx, hy - 4); g.stroke(); }
-  g.fillStyle = '#5f7d76'; g.strokeStyle = '#1d1a26'; g.lineWidth = 1.5; g.fillRect(x - 5, y - 14, 10, 13); g.strokeRect(x - 5, y - 14, 10, 13);
-  g.beginPath(); g.moveTo(hx - 12, hy + 2); g.lineTo(hx - 7, hy - 7); g.lineTo(hx + 7, hy - 7); g.lineTo(hx + 12, hy + 2); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = d > .2 ? '#fff2b8' : '#d9d2c0'; g.beginPath(); g.ellipse(hx, hy + 3, 9, 4, 0, 0, 7); g.fill(); g.stroke();
-  if (d) { glow(hx, hy + 4, 46, 'am', 1); glow(hx, y + 10, 150, 'am', .75, .55); glow(hx, y - 60, 90, 'am', .25, 1.2); }
+  const { sx: x, sy: y, s } = o, d = dark(), c = s > 0 ? 0 : 1, w = 218, h = 392, hx = x + s * 43, hy = y - (s > 0 ? 148 : 110); // (hx, hy): mặt kính; cần đi theo dốc 1:2 nên chỗ sáng dưới đất lệch lên hoặc xuống
+  const put = row => g.drawImage(lampPost, c * w, row * h, w, h, x - (c ? 77.5 : 31.5), y - 176.5, w / 2, h / 2);
+  g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(x + 3, y, 12, 6, 0, 0, 7); g.fill();
+  put(0);
+  if (d) { g.globalAlpha = d; put(1); g.globalAlpha = 1; glow(hx, hy, 46, 'am', 1); glow(hx, y - s * 21, 150, 'am', .75, .55); glow(hx, y - s * 21 - 65, 90, 'am', .25, 1.2); }
 }
 function drawProp(p) {
   const k = p.k, big = k in BIG, C = big ? LCELL : k < 24 ? PCELL : PCELL2, w = C.w / 2, h = C.h / 2, [img, lamps, n, cols] = big ? [large, panes3, BIG[k], 2] : k < 24 ? [props, panes, k, 6] : [props2, panes2, k === 37 ? 7 : k > 37 ? k - 26 : k - 24, 6], X = p.sx - C.ax / 2, Y = p.sy - C.ay / 2;
@@ -1364,7 +1361,7 @@ function draw(now) {
     g.stroke(); g.globalAlpha = 1;
   }
 
-  const talk = order.talk && !order.face && !me.down;
+  const talk = order.talk && msgT <= 0 && !order.face && !me.down;
   // mũi tên chỉ đường xoay quanh người chơi, tới gần thì ẩn
   const [gx, gy] = proj(goal.x, goal.y), ax = (gx - cx) * Z, ay = (gy - cy) * Z;
   if (Math.hypot(ax, ay) > 130 && !me.down && !(order.wait > 0)) {
@@ -1530,8 +1527,8 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'kien', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1797954929'))).then(r => {
-  [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3] = r;
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'kien', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong'].map(n => load(n + '.webp?1797955363'))).then(r => {
+  [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost] = r;
   load('khach_mat.webp').then(i => faces = i);                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
   ground = [0, 1].map(a => [0, 1].map(b => makeGround(ROAD + a * EXTRA, ROAD + b * EXTRA))); resize(); if (!save.owned.includes(pick)) pick = START; reset(); choose(0, 0, 0);
