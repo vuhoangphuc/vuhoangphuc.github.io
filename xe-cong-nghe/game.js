@@ -1211,7 +1211,7 @@ function drawBit(b) {
 }
 // Đèn đường: cột trên vỉa hè, cần vươn ra lòng đường. s: 1 vươn sang phải màn hình, -1 sang trái
 function drawLamp(o) {
-  const { sx: x, sy: y, s } = o, d = dark(), c = s > 0 ? 0 : 1, w = 218, h = 392, hx = x + s * 43, hy = y - (s > 0 ? 148 : 110); // (hx, hy): mặt kính; cần đi theo dốc 1:2 nên chỗ sáng dưới đất lệch lên hoặc xuống
+  const { sx: x, sy: y, s } = o, d = dark(), c = s > 0 ? 0 : 1, w = 218, h = 392, hx = x + s * 43, hy = y - (s > 0 ? 153 : 109); // (hx, hy): mặt kính; cần đi theo dốc 1:2 nên chỗ sáng dưới đất lệch lên hoặc xuống
   const put = row => g.drawImage(lampPost, c * w, row * h, w, h, x - (c ? 77.5 : 31.5), y - 176.5, w / 2, h / 2);
   g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(x + 3, y, 12, 6, 0, 0, 7); g.fill();
   put(0);
