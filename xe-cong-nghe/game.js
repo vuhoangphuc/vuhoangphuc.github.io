@@ -221,16 +221,46 @@ function lampsOf(b) {                                             // [lệch x, 
 }
 // Xi nhan: xe trên phố nháy khi sắp rẽ và đang rẽ (rẽ thì sang phải, quay đầu tránh kẹt thì sang trái), xe mình nháy theo phía đang bẻ lái và thêm một nhịp cho rõ. 1 phải, -1 trái, 0 tắt
 const signal = b => b === me ? b.signT > 0 ? b.sign : 0 : b.turn ? 1 : b.bend ? b.side : 0;
+// Bóng xi nhan trong ô 192, đo trên hình: [trái, phải của hình] khi nhìn trước, chéo trước, bẻ lái (khung 4, 5), [đầu, đuôi] khi nhìn ngang, rồi chéo sau, sau. Hàng cuối: xe CSGT
+const BLINK = [
+  [86, 95, 106, 95, 112, 104, 134, 103, 111, 104, 135, 103, 106, 103, 133, 102, 132, 88, 35, 103, 122, 143, 150, 137, 79, 142, 113, 142],
+  [82, 97, 114, 97, 111, 105, 140, 97, 111, 105, 143, 97, 107, 105, 139, 96, 133, 87, 17, 114, 128, 144, 156, 137, 80, 145, 113, 145],
+  [81, 122, 111, 122, 117, 133, 143, 128, 118, 134, 146, 131, 113, 133, 142, 130, 134, 115, 25, 120, 123, 147, 150, 141, 80, 145, 113, 145],
+  [77, 114, 115, 114, 117, 115, 152, 129, 120, 115, 160, 129, 106, 119, 143, 122, 145, 106, 25, 102, 127, 136, 159, 129, 79, 142, 113, 142],
+  [87, 97, 105, 97, 113, 97, 136, 97, 112, 98, 137, 97, 111, 104, 135, 103, 138, 92, 22, 115, 125, 139, 154, 134, 79, 145, 114, 144],
+  [87, 97, 106, 97, 116, 100, 137, 100, 115, 100, 136, 100, 106, 102, 130, 101, 137, 93, 32, 102, 124, 128, 154, 122, 84, 112, 107, 112],
+  [81, 110, 112, 110, 116, 115, 143, 115, 116, 116, 142, 115, 104, 117, 132, 116, 135, 104, 30, 101, 126, 130, 154, 124, 85, 111, 107, 111],
+  [82, 96, 110, 96, 105, 100, 138, 95, 110, 100, 132, 93, 101, 98, 132, 97, 130, 90, 33, 114, 115, 140, 137, 133, 82, 128, 110, 128],
+  [74, 109, 118, 109, 125, 102, 167, 106, 140, 104, 175, 107, 106, 102, 149, 102, 157, 91, 14, 94, 123, 127, 157, 121, 75, 130, 118, 130]];
+// Chỗ từng bộ hình vẽ xê dịch so với BLINK (thứ tự WHO, cuối là NPC liền khối xe_quay/xe): { xe * 28 + cột: toạ độ }
+const BLINK_MOVE = [{},
+  {0:86,1:98,2:106,3:98,12:103,13:105,14:129,15:104,18:36,19:105,28:80,29:100,30:112,31:101,38:139,39:97,40:100,41:106,42:134,43:96,44:125,45:87,46:24,47:114,56:81,57:124,58:109,59:124,64:116,65:133,66:141,67:130,68:107,69:131,70:134,71:129,84:78,85:117,86:115,87:116,92:115,93:115,94:154,95:129,98:144,99:120,112:87,113:100,114:105,115:100,120:110,121:98,124:104,125:103,126:130,127:102,128:127,129:93,130:30,131:115,140:87,141:100,142:105,143:100,152:102,153:101,154:128,155:100,156:130,157:93,158:35,159:102,164:84,165:114,166:107,167:114,168:82,169:112,170:112,171:112,180:102,181:116,182:130,183:115,184:132,185:105,192:86,193:113,194:107,195:113,200:100,201:100,202:136,203:96,204:126,205:94,206:150,207:84,208:92,209:101,210:126,211:98},
+  {10:138,11:103,12:108,13:105,14:135,15:103,28:80,29:98,30:112,31:98,36:124,37:107,38:153,39:98,64:119,65:132,66:145,67:129,68:116,69:131,70:139,71:128,92:126,93:117,94:167,95:130,96:112,97:120,98:150,99:123,120:111,121:100,122:139,123:97,124:101,125:104,126:125,127:103,148:119,149:101,150:141,151:100,152:105,153:100,154:130,155:99,176:118,177:116,178:144,179:114,180:102,181:114,182:131,183:113,202:140,203:97,204:119,205:99,206:144,207:94,208:96,209:102,210:126,211:101},
+  {0:87,1:98,2:106,3:98,10:137,11:105,12:104,13:107,14:131,15:105,16:132,17:90,18:36,19:105,22:148,23:138,28:79,29:99,30:111,31:99,38:141,39:98,40:94,41:104,42:127,43:98,44:131,45:88,50:154,51:138,56:81,57:124,64:117,65:132,66:141,67:129,68:95,69:134,70:122,71:131,74:27,75:121,78:148,79:142,84:78,85:116,92:118,93:114,94:157,95:128,96:99,97:122,98:137,99:124,106:157,107:131,112:88,113:99,114:105,115:100,124:98,125:104,126:115,127:104,128:135,129:94,130:24,131:116,140:87,141:99,142:106,143:99,152:98,153:102,154:121,155:100,160:123,161:130,162:152,163:124,168:82,169:112,170:112,171:112,180:91,181:111,182:121,183:111,184:135,185:106,186:32,187:103,188:125,189:132,190:152,191:126,200:115,201:104,202:143,203:95,204:115,205:103,206:140,207:99,208:115,209:104,210:143,211:93},
+  {0:87,1:97,2:106,3:97,4:113,5:102,6:135,7:101,8:111,9:102,10:137,11:102,12:109,13:106,14:134,15:104,18:33,19:103,28:82,29:99,30:113,31:100,38:138,39:97,42:137,43:98,44:126,45:87,46:23,47:114,64:116,65:132,66:141,67:129,68:113,69:130,70:136,71:127,84:78,85:116,86:114,87:116,92:116,93:115,94:155,95:128,98:146,99:123,112:87,113:99,114:105,115:99,122:139,123:98,124:107,125:100,126:130,127:99,128:132,129:92,140:87,141:99,142:105,143:99,150:138,151:99,152:105,153:99,154:127,155:97,168:82,169:112,170:112,171:112,176:118,177:116,178:145,179:114,180:102,181:113,182:132,183:113,200:105,201:98,202:139,203:93,204:119,205:99,206:145,207:93,208:98,209:99,210:130,211:98},
+  {0:87,1:98,2:106,3:98,8:128,9:96,10:144,11:97,12:109,13:105,14:135,15:102,28:83,29:100,30:115,31:100,32:113,33:108,34:142,35:101,36:118,37:107,38:147,39:96,40:111,41:110,42:143,43:98,44:135,45:89,46:19,47:115,58:111,59:124,66:142,67:130,70:135,71:130,84:78,85:116,86:115,87:116,94:158,95:130,96:108,97:121,98:146,99:122,112:88,113:99,114:106,115:99,116:116,117:97,118:139,119:97,120:138,121:100,122:151,123:100,124:107,125:104,126:132,127:102,128:138,129:90,130:23,131:113,140:87,141:99,142:106,143:99,148:124,149:98,150:144,151:97,152:104,153:101,154:129,155:98,164:84,165:115,166:106,167:115,168:82,169:112,170:112,171:112,176:126,177:117,178:148,179:113,180:106,181:114,182:135,183:113,192:85,193:114,194:107,195:114,196:83,197:101,198:110,199:100,200:121,201:107,202:147,203:100,204:116,205:105,206:146,207:103,208:112,209:112,210:137,211:104,212:141,213:89,216:123,217:143,218:150,219:135,220:80,221:145,222:112,223:145}];
+function blinkers(b, m) {                                         // m: 1 phải, -1 trái. Bóng ở phía bị thân xe che thì không có
+  if (b.auto) {
+    const back = b.L.s < 0, f = (b.L.ax ? b.L.s > 0 : b.L.s < 0) ? -1 : 1, z = long(b), d = (b.steer || 0) * f;
+    const l = b.auto === BAGAC && !back ? d < -.15 ? [292, 214, 328, 196] : d > .15 ? [261, 217, 311, 205] : [292, 216, 336, 202] : BULBS_AUTO[b.auto - 1][+back], i = back === (m * f > 0) ? 2 : 0;
+    return [[((l[i] - (!back && !i && b.auto !== BAGAC ? 13 : 0)) / 2 - ACELL / 4) * f * z, (3 - ACELL * .31 + l[i + 1] / 2) * z]];
+  }
+  const [row, flip] = dirOf(b.h), f = flip ? -1 : 1, l = BLINK[b.cop ? 8 : b.k] || BLINK[0], s = 108 / CELL, c = row === 1 ? wheelCol(b, row, flip) : 0;
+  const i = row === 2 ? 16 : [0, c === 4 ? 8 : c === 5 ? 12 : 4, 0, 20, 24][row] + (row > 2 === (m * f > 0) ? 2 : 0);
+  const w = b.cop ? 0 : b === me ? who : b.p != null && people[b.p] ? b.p : 5, at = j => BLINK_MOVE[w][b.k * 28 + j] ?? l[j];
+  return (row === 2 ? m * f > 0 ? [i, i + 2] : [] : [i]).map(j => [(at(j) - CELL / 2) * s * f, (at(j + 1) - CELL + FEET) * s - (b === me ? me.lift || 0 : 0)]);
+}
 function drawSignal(b, x, y) {
   const m = signal(b); if (!m || ((clock + (b.id || 0) * .13) * 3.2 | 0) % 2) return;
-  const z = b.auto ? 26 * long(b) : 11, ox = -Math.sin(b.h) * z * m, oy = Math.cos(b.h) * .5 * z * m, d = dark();
-  for (const [p, q] of lampsOf(b)) {
-    const X = x + p + ox, Y = y + q + oy + 2;
-    g.fillStyle = '#ff9a1f'; g.beginPath(); g.arc(X, Y, 2.8, 0, 7); g.fill(); g.fillStyle = '#ffe9b0'; g.beginPath(); g.arc(X, Y, 1.3, 0, 7); g.fill();
+  const d = dark();
+  for (const [p, q] of blinkers(b, m)) {
+    const X = x + p, Y = y + q;
+    g.fillStyle = '#ff9a1f'; g.beginPath(); g.arc(X, Y, 2.3, 0, 7); g.fill(); g.fillStyle = '#ffe9b0'; g.beginPath(); g.arc(X, Y, 1.1, 0, 7); g.fill();
     g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .75; g.drawImage(GLOW.cam, X - 9, Y - 9, 18, 18); g.restore();
     if (d) { glow(X, Y, 10, 'trang', .9); glow(X, Y, 28, 'cam', .8, 1, .55); }
   }
 }
+const GAP = 12, NOSE = [[0, 7], [26, 14], [45, 3], [-35, -4], [0, -58]]; // bánh trước chạm đất so với tâm xe, theo hàng của dirOf; nhìn từ sau thì bị người che nên đẩy lên
 // Đèn xe ban đêm: chấm sáng vẽ ngay sau thân xe để nhà che được, còn quầng sáng và vệt trên đường gom vào bản đồ sáng. dim: xe đang bị nhà che
 function drawLights(b, x, y, dim) {
   const d = dark(); if (!d) return;
@@ -242,7 +272,10 @@ function drawLights(b, x, y, dim) {
     glow(X, Y, tail ? 11 : 18, 'trang', (tail ? .7 : 1) * k); glow(X, Y, tail ? 26 : 34, c, (tail ? .6 : .8) * k, 1, .5); // đèn hậu dịu hơn đèn pha
   }
   g.restore();
-  beams.push([x + dx * 16 * L, y - 4 + dy * 16 * L, b.h, 190 * L, 62 * L, k]);
+  // vệt đèn cách mũi xe GAP điểm ảnh ở mọi góc; mũi xe đo trên hình vì mỗi góc vẽ dài ngắn khác nhau
+  const [row, flip] = dirOf(b.h), n = Math.hypot(dx, dy), [nx, ny] = b.auto ? [dx, dy].map(v => v * (b.L.s < 0 ? 98 : 82) * long(b)) : [NOSE[row][0] * (flip ? -1 : 1), NOSE[row][1]];
+  const two = b.auto && b.auto !== BAGAC;                          // ô tô hai vệt, mỗi vệt thẳng một đèn pha; xe máy và ba gác một vệt
+  for (const e of two ? [-29, 29] : [0]) beams.push([x + nx + dx / n * GAP - Math.sin(b.h) * e, y + ny + dy / n * GAP + Math.cos(b.h) * .5 * e, b.h, 190 * L, (two ? 34 : 62) * L, k * (two ? .85 : 1)]);
   glow(x - dx * 40 * L, y + 2 - dy * 40 * L, 42 * L, 'do', .5 * k, .55, .35);
 }
 function dusk(cx, cy, offX, offY) {
@@ -388,7 +421,17 @@ function hitPed(p) {
   if (playing && !caught && !me.hurt && me.v > 2 && Math.hypot(p.x - me.x, p.y - me.y) < .7) { p.rest = 0; crash(p); }
 }
 // Ô nhà mặt trước của mỗi khu: 8 ô (q), mỗi ô một kiến trúc bốc theo hash. Tên dùng trong đơn; không có tên là nhà dân hay cây
-const LOTS = [...Array(HOUSES).keys(), HOUSES, HOUSES, HOUSES + 1, HOUSES + 2, HOUSES + 3, HOUSES + 4], lotAt = (i, j, q) => LOTS[hash(i, j, q + 3) % LOTS.length];
+const LOTS = [...Array(HOUSES).keys(), HOUSES, HOUSES, HOUSES + 1, HOUSES + 2, HOUSES + 3, HOUSES + 4];
+const blocks = new Map();                                         // dãy nhà của từng ô phố, trong một dãy không kiến trúc nào lặp lại, trừ cây
+function lotAt(i, j, q) {
+  const id = i + ',' + j; let l = blocks.get(id);
+  if (!l) {
+    l = []; if (blocks.size > 400) blocks.clear(); blocks.set(id, l);
+    for (let n = 0; n < 12; n++) { let h = hash(i, j, n + 3) % LOTS.length; while (LOTS[h] !== HOUSES && l.includes(LOTS[h])) h = (h + 7) % LOTS.length; l.push(LOTS[h]); }
+    for (let n = 0; n < 12; n++) { const k = hash(i, j, n + 40) % 3 ? -1 : HOUSES + hash(i, j, n + 80) % 5; l.push(k > HOUSES && l.includes(k) ? HOUSES : k); } // 12-23: đồ đặt ở sân sau, trùng thì thay bằng cây
+  }
+  return l[q];
+}
 const PLACE = { 0: 'Tạp Hoá', 1: 'Cơm Bình Dân', 2: 'Hiệu Sách', 3: 'Đồ Gia Dụng', 4: 'Phở Gia Đình', 5: 'Cà Phê', 6: 'Phở 3 Tô', 7: 'Nhà Nghỉ Tuỳ Anh', 8: 'KTV Lành Mạnh', 9: 'Nhà Hàng Vài Ký', 10: 'Trà Đá 5K', 11: 'Cắt Tóc Đẹp Trai', 12: 'Âm Phủ Đường', 13: 'Cầm Đồ Uy Tín', 14: 'Trại Hòm Trường Thọ', 15: 'Net Cỏ 24H', 16: 'Bún Đậu Mắm Tôm', 17: 'Vé Số Hên Xui', 19: 'Xe bánh mì', 21: 'Xe cà phê', 22: 'Xe hủ tiếu' };
 // Món nào [lấy ở quán nào, giao tới đâu]. HOME: nhà trọ, chung cư, nhà dân. Không có chỗ hợp ở gần thì lấy chỗ bất kỳ
 // shortcut: 24-37 là kiến trúc đang vẽ (31 chung cư, 36 Đại học Bôn Ba: công trình lớn rộng hai ô nhà), chưa có trong LOTS nên chuyến tới đó tạm rơi vào chỗ bất kỳ; có hình thì thêm vào LOTS và PLACE
@@ -496,8 +539,8 @@ function arrive() {
   const pay = Math.round((10 + o.dist * .8) * o.stars / 5 * (1 + RANKS[was][3]) * combo() * (o.rush ? 1.5 : 1) * (shift ? 1.2 : 1) * (night() ? NIGHT_PAY : 1)), e = verdict(o), lk = .6 + .8 * luck, tip = o.stars === 5 && Math.random() < TIP * lk ? Math.max(5, Math.round((5 + (Math.random() * 5 | 0) * 5) * lk / 5) * 5) : 0; // may mắn: tip nhiều lần hơn, tip to hơn
   trips++; rated += real; save.trips++; save.stars = [...save.stars, real].slice(-RECENT); earn(pay + tip);
   const n = { g: o.ride ? o.g : o.to, ...s, e, t: 4, hold: !o.ride }; // người nhận cầm hàng trên tay
-  if (o.ride) {                                                   // khách xuống ngay trong vòng trả, né chỗ xe đang đỗ
-    n.cx = s.x + (s.side ? .7 * s.f : 0); n.cy = s.y + (s.side ? 0 : .7 * s.f);
+  if (o.ride) {                                                   // khách xuống xe đứng trên vỉa hè (trong hẻm thì đứng cạnh xe), né chỗ xe đang đỗ
+    if (s.hem) n.cx = s.x - .7;
     const k = s.side ? 'cy' : 'cx', d = n[k] - me[s.side ? 'y' : 'x']; if (Math.abs(d) < 1.3) n[k] += (d < 0 ? -1.3 : 1.3) - d;
   }
   npcs.push(n);
@@ -1151,7 +1194,7 @@ function draw(now) {
     // dãy nhà ống sát mặt phố trước, thỉnh thoảng chen cây hoặc quán; sân sau chỉ đặt đồ thấp để không che đường phía sau
     for (let X = wx + 4, q = 0; X <= qx - 1; X += 3, q++) {
       if (q === A) continue;
-      const k = lotAt(i, j, q), back = hash(i, j, q + 40) % 3 ? -1 : HOUSES + hash(i, j, q + 80) % 5;
+      const k = lotAt(i, j, q), back = lotAt(i, j, q + 12);
       if (k < HOUSES) put(X0 + X, Y0 + qy - 1, k); else put(X0 + X - 1.2, Y0 + qy - 1.3, k);
       if (back > 0) put(X0 + X - 1, Y0 + wy + 2.4, back);
       // quán trà đá và xe hủ tiếu luôn có bộ bàn ghế nhựa bên cạnh
