@@ -1,0 +1,176 @@
+// Bộ lái tự động cho buổi chơi thử: bám làn phải, rẽ ở ngã tư, dừng đèn đỏ và khi có xe phía trước.
+(() => {
+  const T = window.T; clearInterval(window.__lai);
+  const sgn = v => v < 0 ? -1 : 1, mid = (k, i) => T.start(k, i) + T.wide(k, i) / 2;
+  const laneOf = (ax, s) => T.LANES.find(L => L.ax === ax && L.s === s);
+  const laneC = (ax, s, i) => { const k = ax ? 0 : 1; return T.start(k, i) + T.laneAt(laneOf(ax, s), T.wide(k, i), 0); };
+  let ax = 0, s = 1, done = '', info = '', stuck = 0, dodge = 0, dodgeT = 0, flipT = 0, bad = null, nextBad = 8, ram = null; const nextRam = { dPet: 3, dBo: 4, dMay: 5, dOto: 6 };   // bad: vi phạm cố ý để xem bị phạt
+  // bảng điều khiển nổi: chỉnh thông số lúc đang chạy
+  const P = window.__laiP = window.__laiP || { on: true, bad: 10, den: true, he: true, nguoc: true, bait: true, speed: 75, close: 2.5, ...JSON.parse(localStorage.laiP || '{}') }; // nhớ mọi thông số qua các lần tải lại
+  P.dPet ??= 0; P.dBo ??= 0; P.dMay ??= P.ram || 0; P.dOto ??= P.ram || 0; P.may ??= 10;   // tỉ lệ cố tình đâm từng loại; may: 10 là để tự nhiên
+  const S = window.__laiS = window.__laiS || { trips: 0, fines: 0, crash: 0, bad: 0 };
+  document.getElementById('laiUI')?.remove();
+  const ui = document.createElement('div'); ui.id = 'laiUI';
+  ui.style.cssText = 'position:fixed;left:8px;bottom:110px;z-index:99;background:rgba(20,24,32,.82);color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;width:236px;touch-action:auto;pointer-events:auto;user-select:none';
+  const row = (lab, html) => `<label style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:3px 0;white-space:nowrap">${lab}${html}</label>`;
+  ui.innerHTML = `<details open><summary data-o=grip title="Kéo để di chuyển, bấm để thu gọn" style="cursor:move;font-weight:700;touch-action:none;padding:4px 0">🤖 Bộ lái thử <span style="float:right;opacity:.6">⠿</span></summary>
+    ${row('Bật lái', '<input type=checkbox data-k=on>')}
+    ${row('Vi phạm <b data-o=bad></b>', '<input type=range min=0 max=100 step=10 data-k=bad style="width:90px">')}
+    ${row('· Vượt đèn đỏ', '<input type=checkbox data-k=den>')}
+    ${row('· Leo vỉa hè', '<input type=checkbox data-k=he>')}
+    ${row('· Ngược chiều', '<input type=checkbox data-k=nguoc>')}
+    ${row('Đâm chó mèo <b data-o=dPet></b>', '<input type=range min=0 max=100 step=10 data-k=dPet style="width:90px">')}
+    ${row('Đâm người đi bộ <b data-o=dBo></b>', '<input type=range min=0 max=100 step=10 data-k=dBo style="width:90px">')}
+    ${row('Đâm xe máy <b data-o=dMay></b>', '<input type=range min=0 max=100 step=10 data-k=dMay style="width:90px">')}
+    ${row('Đâm ô tô <b data-o=dOto></b>', '<input type=range min=0 max=100 step=10 data-k=dOto style="width:90px">')}
+    ${row('May mắn <b data-o=may></b>', '<input type=range min=10 max=100 step=10 data-k=may style="width:90px">')}
+    ${row('Gặp CSGT là phạm', '<input type=checkbox data-k=bait>')}
+    ${row('Tốc độ <b data-o=speed></b>', '<input type=range min=30 max=100 step=5 data-k=speed style="width:90px">')}
+    ${row('Tự đóng hộp <b data-o=close></b>', '<input type=range min=0.5 max=6 step=0.5 data-k=close style="width:70px">')}
+    ${row('NPC kiểu mới <b data-o=npc></b>', '<input type=range min=0 max=100 step=10 data-k=npc style="width:90px">')}
+    ${row('Trời', '<button type=button data-o=troi style="font:inherit">Đổi ngày / đêm</button>')}
+    ${row('Độ mờ bảng <b data-o=mo></b>', '<input type=range min=0 max=80 step=5 data-k=mo style="width:90px">')}
+    <div data-o=info style="margin-top:4px;color:#ffd84a"></div>
+    <div data-o=stat style="opacity:.85"></div></details>
+    <details open style="margin-top:6px;border-top:1px solid #fff4;padding-top:4px"><summary style="cursor:pointer;font-weight:700">Hiệu năng <b data-o=fps></b></summary>
+      <canvas data-o=graph width=472 height=80 style="width:100%;height:40px;background:#0006;border-radius:4px;margin:4px 0"></canvas>
+      <div data-o=perf style="white-space:pre-line;font-variant-numeric:tabular-nums"></div></details>`;
+  for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'keydown']) ui.addEventListener(ev, e => e.stopPropagation()); // không để joystick của game nhận nhầm
+  P.npc ??= 100;
+  P.mo = +(localStorage.laiMo ?? 0); const fade = () => { ui.style.opacity = 1 - P.mo / 100; localStorage.laiMo = P.mo; }; fade(); // nhớ độ mờ qua các lần tải lại
+  ui.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; el.type === 'checkbox' ? el.checked = P[k] : el.value = P[k]; el.oninput = () => { P[k] = el.type === 'checkbox' ? el.checked : +el.value; localStorage.laiP = JSON.stringify(P); if (k === 'mo') fade(); if (k === 'bad') nextBad = Math.min(nextBad, 3); if (k === 'on' && !P.on) T.stick.on = false; }; });
+  ui.querySelector('[data-o=troi]').onclick = () => { T.sky = T.dark > .5 ? 286 : 121; };   // nhảy tới lúc chạng vạng hoặc rạng sáng, xem luôn đoạn chuyển
+  document.body.appendChild(ui);
+  // Đo hiệu năng: bọc requestAnimationFrame, draw và drawImage của game một lần duy nhất
+  const F = window.__perf ||= (() => {
+    const F = { gap: [], js: [], paint: [], imgs: 0, n: 0, seen: 0, last: 0 }, raf = window.requestAnimationFrame.bind(window), D = CanvasRenderingContext2D.prototype, di = D.drawImage, put = (a, v) => { a.push(v); if (a.length > 600) a.shift(); };
+    D.drawImage = function (...a) { F.n++; return di.apply(this, a); };
+    window.requestAnimationFrame = cb => raf(t => {
+      if (cb.name !== 'frame') return cb(t);
+      const g = t - F.last; F.last = t; F.n = 0; const a = performance.now(); cb(t); const ms = performance.now() - a;
+      if (++F.seen > 60 && g > 0 && g < 1000) { put(F.gap, g); put(F.js, ms); put(F.paint, window.__veMs || 0); } F.imgs = F.n;   // bỏ quãng tab bị ẩn
+    });
+    return F;
+  })();
+  const avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+  function perf() {
+    const G = F.gap; if (G.length < 5) return;
+    let n = 0, t = 0; while (n < G.length && t < 1000) t += G[G.length - ++n];           // số khung trong 1 giây gần nhất
+    const near = G.slice(-n), worst = [...G].sort((a, b) => b - a), low = avg(worst.slice(0, Math.max(1, Math.round(G.length / 100)))), js = F.js.slice(-n), pt = F.paint.slice(-n), c = document.querySelector('canvas'), f = v => v.toFixed(1), mem = performance.memory;
+    out('fps').textContent = `${Math.round(1000 / avg(near))} fps`;
+    out('perf').textContent = `Frametime ${f(avg(near))} ms · cao nhất ${f(Math.max(...near))}\n1% low ${Math.round(1000 / low)} fps · giật >33ms: ${G.filter(v => v > 33.4).length}/${G.length}\nCPU ${f(avg(js))} ms · cao nhất ${f(Math.max(...js))}\n  logic ${f(avg(js) - avg(pt))} · vẽ ${f(avg(pt))}\nẢnh vẽ ${F.imgs}/khung · xe ${T.cars.length} · người ${T.peds.length}\nCanvas ${c.width}×${c.height}${mem ? ` · RAM JS ${Math.round(mem.usedJSHeapSize / 1048576)} MB` : ''}`;
+    const cv = out('graph'), g = cv.getContext('2d'); g.clearRect(0, 0, 472, 80);
+    g.fillStyle = '#fff5'; for (const v of [16.7, 33.3]) g.fillRect(0, 80 - v * 1.6, 472, 1);       // vạch 60 và 30 fps
+    G.slice(-236).forEach((v, i) => { const h = Math.min(80, v * 1.6); g.fillStyle = v > 33.4 ? '#ff5a4d' : v > 17.5 ? '#ffd84a' : '#4fdc7a'; g.fillRect(i * 2, 80 - h, 2, h); });
+  }
+  ui.querySelectorAll('details').forEach((d, i) => { d.open = localStorage['laiMo' + i] !== '0'; d.ontoggle = () => { localStorage['laiMo' + i] = d.open ? 1 : 0; }; }); // hai mục mở, thu riêng và được nhớ
+  // Kéo thanh tiêu đề để di chuyển bảng; nhớ vị trí qua các lần tải lại
+  const grip = ui.querySelector('[data-o=grip]'); let from = null, moved = false;
+  const place = (x, y) => { const b = ui.getBoundingClientRect(); x = Math.max(0, Math.min(innerWidth - b.width, x)); y = Math.max(0, Math.min(innerHeight - Math.min(b.height, 40), y)); Object.assign(ui.style, { left: x + 'px', top: y + 'px', bottom: 'auto' }); return [x, y]; };
+  grip.onpointerdown = e => { const b = ui.getBoundingClientRect(); from = [e.clientX, e.clientY, b.left, b.top]; moved = false; grip.setPointerCapture(e.pointerId); };
+  grip.onpointermove = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (moved ||= Math.hypot(dx, dy) > 5) localStorage.laiCho = JSON.stringify(place(from[2] + dx, from[3] + dy)); };
+  grip.onpointerup = grip.onpointercancel = () => { from = null; };
+  grip.onclick = e => { if (moved) e.preventDefault(); moved = false; };                          // kéo xong thì không thu gọn bảng
+  const back = () => { if (localStorage.laiCho) place(...JSON.parse(localStorage.laiCho)); }; back(); window.addEventListener('resize', back);
+  const out = k => ui.querySelector(`[data-o=${k}]`);
+  clearInterval(window.__laiUIt); window.__laiUIt = setInterval(() => {
+    out('mo').textContent = P.mo + '%'; out('npc').textContent = P.npc + '%'; { const nk = P.npc + '|' + T.cast.filter(c => c[1]).length; if (window.__npc !== nk) { window.__npc = nk; T.crowd = P.npc / 100; } } out('bad').textContent = P.bad + '%'; for (const k of ['dPet', 'dBo', 'dMay', 'dOto']) out(k).textContent = P[k] + '%'; out('may').textContent = P.may > 10 ? P.may + '%' : 'tự nhiên ' + Math.round(T.luck * 100) + '%'; if (P.may > 10) { T.luck = P.may / 100; window.__may = 1; } else if (window.__may) { window.__may = 0; T.luckT = 1; } out('speed').textContent = P.speed + '%'; out('close').textContent = P.close + 's';
+    out('info').textContent = P.on ? info : 'Đang tắt, bạn tự lái';
+    out('stat').textContent = `Cuốc ${S.trips} · Bị phạt ${S.fines} · Đâm ${S.crash} (cố tình ${S.ram || 0}) · Cố tình phạm ${S.bad}`;
+    perf();
+  }, 200);
+  const drive = (h, m) => { T.stick.on = m > 0; T.stick.dx = Math.cos(h) * m; T.stick.dy = Math.sin(h) * m; };
+  window.__lai = setInterval(() => {
+    const dlg = document.querySelector('dialog#review[open], dialog#fine[open], dialog#news[open]');   // chạy liên tục: tự chạm đóng hộp đánh giá/phạt
+    if (dlg && !dlg.__seen) { dlg.__seen = 1; if (dlg.id === 'review') S.trips++; if (dlg.id === 'fine') S.fines++; }
+    if (!dlg) document.querySelectorAll('dialog').forEach(d => d.__seen = 0);
+    if (T.me.down && !T.me.__cnt) S.crash++; T.me.__cnt = T.me.down > 0;
+    if (!P.on) return;
+    if (dlg) { dlg.__t = (dlg.__t || 0) + 50; if (dlg.__t > P.close * 1000) { dlg.__t = 0; dlg.close(); } T.stick.on = false; return; }
+    if (!T.playing || T.paused || document.querySelector('dialog[open]')) { T.stick.on = false; return; }
+    const me = T.me, g = T.goal, o = T.order, p = [me.x, me.y];
+    // đồng bộ lại với vị trí thật (sau va chạm, bị đẩy, vào hẻm...): ngoài ngã tư thì đường đang đứng quyết định trục, hướng xe quyết định chiều
+    const r0 = T.cell(0, me.x), r1 = T.cell(1, me.y), on0 = r0.a < r0.w, on1 = r1.a < r1.w;
+    if (on0 !== on1) { const nax = on0 ? 1 : 0, hx = Math.cos(me.h - Math.PI / 4), hy = Math.sin(me.h - Math.PI / 4), hm = nax ? hy : hx;
+      if (flipT <= 0) { if (nax !== ax) { ax = nax; s = sgn(hm); } else if (Math.abs(hm) > .7) s = sgn(hm); done = ''; } }
+    flipT -= .05;
+    const k = ax ? 0 : 1;                                    // loại đường đang đi (0: đường dọc y)
+    const road = T.near(k, p[k]);
+    // đích: đường gần đích nhất
+    const d0 = Math.abs(g.x - mid(0, T.near(0, g.x))), d1 = Math.abs(g.y - mid(1, T.near(1, g.y)));
+    const gk = d0 < d1 ? 0 : 1, gi = T.near(gk, gk ? g.y : g.x), fa = gk ? 0 : 1;   // fa: trục đi cuối cùng
+    const wait = o.wait > 0, dist = Math.hypot(g.x - me.x, g.y - me.y);
+    const onGoal = ax === fa && road === gi, glat = ax ? g.x : g.y;
+    const sg = Math.abs(glat - laneC(ax, 1, gi)) < Math.abs(glat - laneC(ax, -1, gi)) ? 1 : -1;   // hướng có làn phải nằm phía điểm đến
+    const dAhead = ((ax ? g.y : g.x) - (ax ? me.y : me.x)) * sg;                                       // điểm đến còn ở trước bao xa nếu đi hướng sg
+    if (!wait && dist < .9) { drive(0, 0); info = 'dừng đón/trả'; return; }
+    if (!wait && ((dist < 3.5 && (!onGoal || s === sg)) || (dist < 9 && Math.abs((ax ? g.y - me.y : g.x - me.x)) < 1.5 && T.inAlley(g.x, g.y)))) { drive(Math.atan2(g.y - me.y, g.x - me.x) + Math.PI / 4, .3); info = 'vào vòng'; return; }
+    // muốn đi về phía nào trên trục hiện tại
+    let wantS = s, turnTo = null;
+    const along = ax ? me.y : me.x;
+    if (!wait) {
+      if (onGoal) wantS = s === sg ? (dAhead > -1 ? sg : -sg) : (dAhead < 4 ? -sg : sg);   // điểm đến bên kia đường: chạy quá rồi quay đầu
+      else if (ax !== fa) { const dm = mid(1 - k, gi) - along; if (Math.abs(dm) > T.wide(1 - k, gi) / 2 + 1) wantS = sgn(dm); } // đã tới đường đích thì chờ rẽ, không quay đầu
+    }
+    if (wantS !== s) window.__flip = (window.__flip || []).concat([[ax, s, wantS, road, gi, fa, +along.toFixed(1), +g.x.toFixed(1), +g.y.toFixed(1), +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-6);
+    if (wantS !== s) { if (Math.abs(me.v) < 1 && T.cars.some(q => q.v > .4 && Math.hypot(q.x - me.x, q.y - me.y) < 5)) { drive(me.h, 0); info = 'chờ trống để quay đầu'; return; }
+      if (Math.abs(me.v) < 1) { s = wantS; flipT = 2; window.__turn = (window.__turn || []).concat([['quay', ax, s, +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-8); } else { drive(me.h, 0); info = 'phanh để quay đầu'; return; } } // quay đầu khi đi ngược
+    // ngã tư phía trước: đường cắt ngang loại 1-k
+    const ck = 1 - k, c = T.cell(ck, along), ahead = s > 0 ? c.i + 1 : c.i, inX = c.a < c.w;
+    const ci = inX ? c.i : ahead, edge = s > 0 ? T.start(ck, ahead) - along : along - (T.start(ck, c.i) + c.w);
+    // quyết định rẽ tại ngã tư ci
+    if (!wait) {
+      if (ax === fa && road !== gi) turnTo = { s: sgn(mid(k, gi) - (ax ? me.x : me.y)) };
+      else if (ax !== fa && ci === gi) turnTo = { s: sgn((ax ? g.x : g.y) - (ax ? me.x : me.y)) };
+    }
+    const box = ci + ':' + road + ':' + ax;
+    if (turnTo && (inX || edge < 3) && done !== box) {                               // mỗi lần vào ngã tư chỉ rẽ một lần; ra khỏi ngã tư thì done xoá
+      const lc = laneC(1 - ax, turnTo.s, ci);                 // làn phải của đường mới
+      if ((along - lc) * s > -2.4 || inX && Math.abs(along - lc) < 4) { /* tới hoặc đã quá làn mới: rẽ luôn, bám làn kéo về */ ax = 1 - ax; s = turnTo.s; flipT = 2; done = road + ":" + ci + ":" + ax; /* khoá ngã tư này theo trục mới */ window.__turn = (window.__turn || []).concat([['rẽ', ax, s, ci, road, +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-8); }
+    }
+    // vi phạm ngẫu nhiên: vượt đèn đỏ, leo vỉa hè, chạy ngược chiều; gần CSGT thì hay làm hơn để thấy bị phạt
+    const ni = T.near(0, me.x), nj = T.near(1, me.y), cop = T.cars.some(q => q.cop && Math.hypot(q.x - me.x, q.y - me.y) < 9) || T.hasCop(ni, nj) && Math.hypot(mid(0, ni) - me.x, mid(1, nj) - me.y) < 12;
+    if (bad && (bad.t -= .05) <= 0) bad = null;
+    const kinds = [P.den && 'đèn', P.he && 'hè', P.nguoc && 'ngược'].filter(Boolean);
+    if (!bad && !wait && dist > 8 && P.bad > 0 && kinds.length && ((nextBad -= .05) <= 0 || cop && P.bait)) { S.bad++; bad = { kind: cop && P.den && T.hasCop(ni, nj) && Math.random() < .5 ? 'đèn' : kinds[Math.random() * kinds.length | 0], t: 3 }; if (bad.kind === 'đèn') bad.t = 8; nextBad = (10 + Math.random() * 15) * 50 / Math.max(P.bad, 1); /* 50%: 10–25 giây một lần */ }
+    const k2 = ax ? 0 : 1, r2 = T.near(k2, ax ? me.x : me.y), side = ax ? me.x : me.y;
+    if ((dodgeT -= .05) <= 0) dodge = 0;
+    const c3 = T.start(k2, r2) + T.wide(k2, r2) / 2, toMid = Math.sign(c3 - laneC(ax, s, r2)), wR = T.wide(k2, r2);
+    const badOff = !bad || inX ? 0 : bad.kind === 'hè' ? -toMid * 2.6 : bad.kind === 'ngược' ? toMid * wR / 2 : 0; // hè: lấn ra quá mép đường; ngược: sang nửa bên kia
+    const lane = laneC(ax, s, r2) + dodge + badOff;
+    const lat = Math.max(-1.2, Math.min(1.2, (lane - side) * (flipT > 0 ? .55 : .8))); // vừa rẽ: kéo về làn nhẹ hơn để thành đường cong
+    const vx = ax ? lat : s, vy = ax ? s : lat, h = Math.atan2(vy, vx) + Math.PI / 4;
+    let m = P.speed / 100;
+    const ii = ax ? r2 : ci, jj = ax ? ci : r2;
+    if (!inX && edge < 1.6 && edge > 0 && T.sig(ax, ii, jj) < 2 && bad?.kind !== 'đèn') { m = 0; info = 'chờ đèn'; }
+    else if (!inX && edge < 3) m = .5;
+    if (!inX && edge < 2.2 && m) for (const q of T.cars) if (q.L.ax !== ax && Math.hypot(q.x - me.x, q.y - me.y) < 6 && q.v > .3) { m = 0; info = 'nhường xe ngang'; }
+    for (const q of T.cars) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > 0 && f < (dodge ? 1.2 : 2.4 + me.v * .3 + (q.auto ? 1.2 : 0)) && l < (dodge ? .7 : q.auto ? 1.5 : 1.1)) { m = 0; info = 'nhường xe'; } }
+    for (const q of T.peds) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > -.3 && f < 4 && l < 1.8 && T.onRoad(q.x, q.y)) { m = 0; info = 'nhường người đi bộ'; } }
+    if (m) { /* đoán trước 1,2 giây: xe hay người nào sắp chạm mình thì phanh, sắp tới gần thì chạy chậm */
+      const st = (h, v) => [Math.cos(h - Math.PI / 4) * v, Math.sin(h - Math.PI / 4) * v], [mx, my] = st(h, Math.max(me.v, 3));
+      for (const q of [...T.cars, ...T.peds]) { if (q.fall > 0 || Math.hypot(q.x - me.x, q.y - me.y) > 9 || (q.x - me.x) * mx + (q.y - me.y) * my < -.5 * Math.hypot(mx, my)) continue; /* xe phía sau thì mặc, phanh lại còn bị tông */ const [qx, qy] = q.L ? st(q.h ?? q.L.h, q.v) : [0, 0], r = q.auto ? 1.9 : 1.3;
+        for (let tt = .2; tt <= 1.2; tt += .2) { const d = Math.hypot(q.x + qx * tt - me.x - mx * tt, q.y + qy * tt - me.y - my * tt); if (d < r) { m = tt < .7 ? 0 : Math.min(m, .3); info = 'tránh va chạm'; break; } } }
+    }
+    if (m === 0 && /nhường xe$|người đi bộ|tránh va chạm/.test(info)) stuck += .05; else stuck = 0;
+    const oncoming = T.cars.some(q => q.L.ax === ax && q.L.s !== s && Math.abs(ax ? q.x - me.x : q.y - me.y) < 5 && ((ax ? q.y - me.y : q.x - me.x) * s) > -1 && ((ax ? q.y - me.y : q.x - me.x) * s) < 7);
+    if (dodge && oncoming) { dodge = 0; dodgeT = 0; }
+    if (bad?.kind === 'ngược' && oncoming) bad = null;                    // không đâm đầu vào xe đang tới                        // đang lách mà có xe ngược chiều tới: về làn
+    if (stuck > 1.5 && !dodge && oncoming) info = 'chờ xe ngược chiều';
+    if (stuck > 1.5 && !dodge && !oncoming) { const c2 = T.start(k2, r2) + T.wide(k2, r2) / 2; dodge = Math.sign(c2 - laneC(ax, s, r2)) * 1.5; dodgeT = 3; stuck = 0; } // bị chắn lâu: lách ra phía giữa đường để vượt
+    if (dodge) info = 'lách qua';
+    if (dist < 6 && !wait) m = Math.min(m, .4);
+    if (m) info = bad ? { 'đèn': 'cố tình vượt đèn', 'hè': 'leo vỉa hè', 'ngược': 'chạy ngược chiều' }[bad.kind] : turnTo ? 'sắp rẽ' : 'đi thẳng';
+    // cố tình đâm: thỉnh thoảng lao thẳng vào xe hoặc người gần nhất phía trước, tối đa 3 giây
+    if (ram && ((ram.t -= .05) <= 0 || !T.cars.includes(ram.q) && !T.peds.includes(ram.q) || T.me.down)) ram = null;
+    if (!ram && !T.me.down && !T.me.hurt && !T.caught) for (const k in nextRam) {
+      if (ram || !P[k] || (nextRam[k] -= .05) > 0) continue;
+      const hx = Math.cos(me.h - Math.PI / 4), hy = Math.sin(me.h - Math.PI / 4), all = k === 'dPet' ? T.peds.filter(p => p.pet) : k === 'dBo' ? T.peds.filter(p => !p.pet) : T.cars.filter(c => k === 'dOto' ? c.auto : !c.auto);
+      const q = all.filter(q => !(q.fall > 0) && !T.blocked(q.x, q.y) && Math.hypot(q.x - me.x, q.y - me.y) < 10 && (q.x - me.x) * hx + (q.y - me.y) * hy > .5).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
+      if (q) { ram = { q, t: 4 }; S.ram = (S.ram || 0) + 1; nextRam[k] = (8 + Math.random() * 12) * 50 / P[k]; } else nextRam[k] = .3;   // chưa có ai trước mặt thì tìm lại ngay
+    }
+    if (ram) { info = 'cố tình đâm'; drive(Math.atan2(ram.q.y - me.y, ram.q.x - me.x) + Math.PI / 4, 1); return; }
+    drive(h, m);
+  }, 50);
+  window.__laiInfo = () => info;
+})();
