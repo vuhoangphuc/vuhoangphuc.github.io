@@ -3,7 +3,7 @@
 // Tăng PX thì dãy phố dài thêm.
 const PX = 31, PY = 13, ROAD = 5, HX = 40, HY = 20;
 // lai: file lai_*.webp; thứ tự = cột mũ trong hieu_ung.webp = cột trong nga.webp
-// o: cột của nhân vật trong nga.webp, hieu_ung.webp, bien_ban.webp (cột 3 là cụ già đã bỏ); nu: xế nữ, đổi xưng hô
+// o: thứ tự của nhân vật trong dau.js, nga.webp, hieu_ung.webp, bien_ban.webp (cột 3 là cụ già đã bỏ); nu: xế nữ, đổi xưng hô
 const WHO = [{ name: 'Boy phố', lai: 'boypho', o: 0 }, { name: 'Anh shipper', lai: 'shipper', o: 1 }, { name: 'Dân văn phòng', lai: 'vanphong', o: 2 }, { name: 'Chị ninja', lai: 'ninja', o: 4, nu: true }];
 const RIDES = ['Quây', 'Đờ Rim', 'Vi Giần', 'Ét Hát', 'Ẹc Xi Tơ', 'Uyn Nơ', 'Rai Đờ', 'Cúp']; // cột trong xe.webp
 // START: xe có sẵn là Cúp. SPEC theo thứ tự RIDES: [giá mở khoá (nghìn), tốc độ tối đa, độ bốc, độ bẻ lái]
@@ -21,9 +21,12 @@ const REGULAR = 4, UNLUCKY = .15, GUEST = ['cô văn phòng', 'bà cụ', 'cậu
 // chủ quán đứng giao hàng: hàng trong khach.webp theo thứ tự GOODS (12 bà phở, 13 chị pha chế, 14 chú bánh mì, 15 cô shop, 16 bác hiệu sách, 17 cô cơm tấm)
 const KEEPER = [12, 13, 15, 15, 16, 13, 14, 15, 17, 12, 12, 15];
 // chỗ ngồi sau và chỗ buộc hàng, tính từ đỉnh đầu người lái, theo hướng
-const SEAT = [[0, -6], [-20, -8], [-35, 2], [24, 12], [0, 10]], RACK = [[0, 44], , , [36, 56], [0, 58]], BOX = 46;
-// Nhìn chéo trước và nhìn ngang: điểm giữa đáy thùng trên yên sau, đo theo từng xe (toạ độ trong ô, không theo đầu người lái)
-const TAIL = [, [[57, 108], [55, 111], [58, 114], [54, 100], [53, 105], [54, 102], [54, 100], [60, 104]], [[42, 103], [44, 110], [48, 107], [36, 96], [44, 101], [40, 101], [36, 98], [44, 103]]];
+const SEAT = [[0, -6], [-20, -8], [-35, 2], [24, 12], [0, 10]], RACK = [[0, 44], , , , [0, 58]], BOX = 46;
+// Chỗ đặt thùng trên yên hoặc giá sau, đo theo từng xe trong ô hình: [giữa thùng, đáy thùng, mép lưng người lái (từ đó người che thùng)]; nhìn chéo sau thì thùng ở trước người
+const TAIL = [,
+  [[56, 106, 66], [54, 110, 72], [57, 112, 62], [53, 96, 61], [54, 102, 73], [53, 99, 63], [52, 96, 61], [54, 106, 69]],
+  [[40, 98, 59], [44, 100, 67], [36, 100, 51], [37, 90, 60], [44, 98, 70], [38, 95, 55], [36, 94, 53], [43, 98, 65]],
+  [[122, 118], [127, 125], [120, 121], [130, 109], [124, 115], [127, 107], [127, 107], [119, 122]]];
 const FACE = [...'😍😤😡😱👍__😨']; // chân dung khach_mat.webp: cột 0 vui, 1 bực, 2 giận, 3 sợ (vị trí trong chuỗi chia 4)
 const EMO = [...'🙋📦😤👋😋👍🤗😊😵😡😱😨⏰🥱😆🎵📱😎🤬😠😐😍']; // thứ tự hình trong emoji.webp, mỗi ô 64
 const FACES = ['🎵', '😊', '📱', '😎'];
@@ -987,7 +990,7 @@ function update(dt) {
   for (const p of peds) if (!lying(p, dt)) { walk(p, dt); if (!p.pet) grudge(p, 1.3, dt); }
   const front = (c, o) => {                                      // o nằm ngay trước mũi xe c
     const d = ((c.L.ax ? o.y - c.y : o.x - c.x)) * c.L.s, side = Math.abs(c.L.ax ? o.x - c.x : o.y - c.y);
-    return d > 0 && d < 2.6 + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto || o.auto ? 1.3 : 1);
+    return d > 0 && d < 2.6 + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 2.1 : c.auto || o.auto ? 1.3 : 1); // hai ô tô: tính đủ bề ngang, để xe đang lách không chui vào xe trước
   };
   for (const c of cars) {
     if (Math.hypot(c.x - me.x, c.y - me.y) > 27) { c.fall = 0; spawn(c); continue; }
@@ -1014,7 +1017,7 @@ function update(dt) {
     if (c.stuck > 5 && !c.bend && !c.turn) {
       const L = LANES.find(l => l.ax === c.L.ax && l.s === -f), free = d => !cars.some(o => o !== c && o.L === L && Math.hypot(o.x - c.x, o.y - c.y) < d);
       if (!c.auto && free(5)) { c.L = L; c.bend = 1.2; c.side = -1; c.at = null; c.dodge = null; c.stuck = 0; }   // xe máy quay đầu đi đường vòng
-      else if (c.auto && c.auto !== BAGAC && c.slip == null) { c.slip = across(c) + (c.L.lane > 2.5 ? 1.5 : -1.5); c.slipT = 5; c.stuck = 0; } // ô tô lách nhẹ ra phía lề
+      else if (c.auto && c.auto !== BAGAC && c.slip == null && !cars.some(o => o !== c && o.auto && o.L === c.L && ahead(o))) { c.slip = across(c) + (c.L.lane > 2.5 ? 1.5 : -1.5); c.slipT = 5; c.stuck = 0; } // ô tô lách nhẹ ra phía lề
       else c.stuck = 2;
     }
     if (c.slip != null && (c.slipT -= dt) <= 0) c.slip = null;
@@ -1051,7 +1054,7 @@ function update(dt) {
 // lai_*.webp: mỗi hàng một xe, cột như xe_quay.webp, thêm 14 nhìn thẳng từ trước, 15 nhìn thẳng từ sau
 function drawMe(ctx, row, o, col = [14, 0, 6, 10, 15][row], who_ = who, pick_ = pick, hat_ = hat) {
   if (!people[who_]) return;                                       // ảnh nhân vật đang tải
-  const [x, y, w] = DAU[who_][row][pick_], cx = x + w / 2;
+  const [x, y, w] = DAU[WHO[who_].o][row][pick_], cx = x + w / 2;
   const load = () => {
     if (!o || !o.on) return;
     if (o.ride) {
@@ -1061,7 +1064,7 @@ function drawMe(ctx, row, o, col = [14, 0, 6, 10, 15][row], who_ = who, pick_ = 
     else {
       const t = TAIL[row]?.[pick_], [bx, by] = t ? [t[0] - BOX / 2, t[1] - BOX + 2] : [cx + RACK[row][0] - BOX / 2, y + RACK[row][1]];
       ctx.drawImage(parcel, row * FX, 0, FX, FX, bx, by, BOX, BOX);
-      if (t) body(Math.round(cx - 20));                             // người lái che trước thùng
+      if (t?.[2]) body(t[2]);                                       // người lái che trước thùng
     }
   };
   const behind = row === 0;                                        // nhìn thẳng từ trước thì khách và hàng khuất sau người lái
