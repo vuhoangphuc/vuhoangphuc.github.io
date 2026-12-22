@@ -27,7 +27,6 @@
     ${row('Gặp CSGT là phạm', '<input type=checkbox data-k=bait>')}
     ${row('Tốc độ <b data-o=speed></b>', '<input type=range min=30 max=100 step=5 data-k=speed style="width:90px">')}
     ${row('Tự đóng hộp <b data-o=close></b>', '<input type=range min=0.5 max=6 step=0.5 data-k=close style="width:70px">')}
-    ${row('NPC kiểu mới <b data-o=npc></b>', '<input type=range min=0 max=100 step=10 data-k=npc style="width:90px">')}
     ${row('Trời', '<button type=button data-o=troi style="font:inherit">Đổi ngày / đêm</button>')}
     ${row('Độ mờ bảng <b data-o=mo></b>', '<input type=range min=0 max=80 step=5 data-k=mo style="width:90px">')}
     <div data-o=info style="margin-top:4px;color:#ffd84a"></div>
@@ -36,7 +35,6 @@
       <canvas data-o=graph width=472 height=80 style="width:100%;height:40px;background:#0006;border-radius:4px;margin:4px 0"></canvas>
       <div data-o=perf style="white-space:pre-line;font-variant-numeric:tabular-nums"></div></details>`;
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'keydown']) ui.addEventListener(ev, e => e.stopPropagation()); // không để joystick của game nhận nhầm
-  P.npc ??= 100;
   P.mo = +(localStorage.laiMo ?? 0); const fade = () => { ui.style.opacity = 1 - P.mo / 100; localStorage.laiMo = P.mo; }; fade(); // nhớ độ mờ qua các lần tải lại
   ui.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; el.type === 'checkbox' ? el.checked = P[k] : el.value = P[k]; el.oninput = () => { P[k] = el.type === 'checkbox' ? el.checked : +el.value; localStorage.laiP = JSON.stringify(P); if (k === 'mo') fade(); if (k === 'bad') nextBad = Math.min(nextBad, 3); if (k === 'on' && !P.on) T.stick.on = false; }; });
   ui.querySelector('[data-o=troi]').onclick = () => { T.sky = T.dark > .5 ? 286 : 121; };   // nhảy tới lúc chạng vạng hoặc rạng sáng, xem luôn đoạn chuyển
@@ -74,7 +72,7 @@
   const back = () => { if (localStorage.laiCho) place(...JSON.parse(localStorage.laiCho)); }; back(); window.addEventListener('resize', back);
   const out = k => ui.querySelector(`[data-o=${k}]`);
   clearInterval(window.__laiUIt); window.__laiUIt = setInterval(() => {
-    out('mo').textContent = P.mo + '%'; out('npc').textContent = P.npc + '%'; { const nk = P.npc + '|' + T.cast.filter(c => c[1]).length; if (window.__npc !== nk) { window.__npc = nk; T.crowd = P.npc / 100; } } out('bad').textContent = P.bad + '%'; for (const k of ['dPet', 'dBo', 'dMay', 'dOto']) out(k).textContent = P[k] + '%'; out('may').textContent = P.may > 10 ? P.may + '%' : 'tự nhiên ' + Math.round(T.luck * 100) + '%'; if (P.may > 10) { T.luck = P.may / 100; window.__may = 1; } else if (window.__may) { window.__may = 0; T.luckT = 1; } out('speed').textContent = P.speed + '%'; out('close').textContent = P.close + 's';
+    out('mo').textContent = P.mo + '%'; out('bad').textContent = P.bad + '%'; for (const k of ['dPet', 'dBo', 'dMay', 'dOto']) out(k).textContent = P[k] + '%'; out('may').textContent = P.may > 10 ? P.may + '%' : 'tự nhiên ' + Math.round(T.luck * 100) + '%'; if (P.may > 10) { T.luck = P.may / 100; window.__may = 1; } else if (window.__may) { window.__may = 0; T.luckT = 1; } out('speed').textContent = P.speed + '%'; out('close').textContent = P.close + 's';
     out('info').textContent = P.on ? info : 'Đang tắt, bạn tự lái';
     out('stat').textContent = `Cuốc ${S.trips} · Bị phạt ${S.fines} · Đâm ${S.crash} (cố tình ${S.ram || 0}) · Cố tình phạm ${S.bad}`;
     perf();

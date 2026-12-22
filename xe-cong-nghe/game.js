@@ -253,7 +253,7 @@ function blinkers(b, m) {                                         // m: 1 phải
   }
   const [row, flip] = dirOf(b.h), f = flip ? -1 : 1, l = BLINK[b.cop ? 8 : b.k] || BLINK[0], s = 108 / CELL, c = row === 1 ? wheelCol(b, row, flip) : 0;
   const i = row === 2 ? 16 : [0, c === 4 ? 8 : c === 5 ? 12 : 4, 0, 20, 24][row] + (row > 2 === (m * f > 0) ? 2 : 0);
-  const w = b.cop ? 0 : b === me ? who : b.p != null && people[b.p] ? b.p : 5, at = j => BLINK_MOVE[w][b.k * 28 + j] ?? l[j];
+  const w = b.cop ? 0 : b === me ? who : 5, at = j => BLINK_MOVE[w][b.k * 28 + j] ?? l[j];
   return (row === 2 ? m * f > 0 ? [i, i + 2] : [] : [i]).map(j => [(at(j) - CELL / 2) * s * f, (at(j + 1) - CELL + FEET) * s - (b === me ? me.lift || 0 : 0)]);
 }
 function drawSignal(b, x, y) {
@@ -357,19 +357,13 @@ function fresh(n, x, y, group, look, ok = () => true) {
   for (let q = 0; q < n; q++) if (ok(q)) { let d = 60; for (const o of group) if (look(o) === q) d = Math.min(d, Math.hypot(o.x - x, o.y - y)); d += Math.random(); if (d > far) { far = d; best = q; } }
   return best;
 }
-// Dáng NPC xe máy. Kiểu cũ: 8 mẫu x 2 màu vẽ sẵn (p = null). Kiểu mới: nhân vật p trong cast đi xe k bất kỳ; 30% đèo khách, 30% chở hàng, còn lại đi một mình
-let crowd = 1, cast = [];                                         // crowd: phần kiểu mới, 0 là toàn kiểu cũ (đang thử so sánh)
+// Dáng NPC xe máy: 8 mẫu x 2 màu vẽ sẵn, không trùng mẫu xe người chơi
 function dress(car, x = car.x, y = car.y) {
-  const rest = cars.filter(o => o !== car && !o.auto && !o.cop), on = cast.filter(n => n !== who && people[n]), free = q => q % 8 !== me.k; // không trùng mẫu xe người chơi
-  if (on.length && Math.random() < crowd) {
-    const q = fresh(8 * on.length, x, y, rest, o => o.p == null ? -1 : on.indexOf(o.p) * 8 + o.k, free), r = Math.random();
-    return Object.assign(car, { p: on[q >> 3], k: q % 8, dye: 0, hat: Math.random() < .3 ? 2 : 0, load: r < .3 ? { on: true, ride: true, g: Math.random() * GUEST.length | 0 } : r < .6 ? { on: true } : null });
-  }
-  const q = fresh(16, x, y, rest, o => o.p == null ? o.k + 8 * o.dye : -1, free);
-  return Object.assign(car, { p: null, k: q % 8, dye: q >> 3, hat: 0, load: null });
+  const q = fresh(16, x, y, cars.filter(o => o !== car && !o.auto && !o.cop), o => o.k + 8 * o.dye, q => q % 8 !== me.k);
+  return Object.assign(car, { k: q % 8, dye: q >> 3 });
 }
 function spawn(car, first) {
-  const away = { auto: 0, turn: null, dodge: null, bend: 0, x: me.x + 999, y: me.y, h: 0, L: LANES[0], v: 0, top: 0, k: 0, dye: 0, p: null, load: null, wait: 0 }; // cất xe đi, khung sau thử lại
+  const away = { auto: 0, turn: null, dodge: null, bend: 0, x: me.x + 999, y: me.y, h: 0, L: LANES[0], v: 0, top: 0, k: 0, dye: 0, wait: 0 }; // cất xe đi, khung sau thử lại
   if (car.id && cars.filter(o => o !== car && Math.hypot(o.x - me.x, o.y - me.y) < 40).length >= Math.round(cars.length * (1 - .45 * dark()))) return Object.assign(car, away); // đêm khuya đường vắng gần một nửa
   car.cop = !car.id && Math.random() < .15 + .3 * (1 - luck);                        // chỉ xe số 0, và thỉnh thoảng mới là CSGT tuần tra
   for (let n = 0; n < 20; n++) {
@@ -736,7 +730,6 @@ function reset() {
   luckT = 4; cops.clear();                // may mắn: xui thì hay bị bom, gặp khách khó tính và CSGT; đổi dần trong ca
   shift = Math.random() < .5 ? 0 : night() || Math.random() < .5 ? 1 : 2;  // 0 thường, 1 mưa, 2 giờ cao điểm (chỉ ban ngày)
   rainT = 40 + Math.random() * 80; wet = shift === 1 ? 1 : 0;   // mưa tạnh giữa ca sau 40-120 giây
-  cast = [...WHO.keys()].filter(n => n !== who); cast.forEach(n => meet(n, true)); // tải ngầm, chưa có thì NPC dùng kiểu cũ
   cars = []; for (let i = 0; i < (shift === 2 ? 24 : 16); i++) { const c = { id: i }; cars.push(c); spawn(c, true); }
   peds = []; for (let i = 0; i < (shift === 2 ? 18 : 14); i++) peds.push(spawnPed({}, true)); for (let i = 0; i < 5; i++) peds.push(spawnPed({ pet: 1 }, true)); caught = guard = null;
   npcs = []; money = trips = 0; rated = streak = 0; newOrder(); stick.on = false; keys.clear();
@@ -763,7 +756,6 @@ function trail(b, dt) {
 function knock(b) {
   b.fall = DOWN + .6; b.v = 0; b.near = false; b.fh = Math.atan2((b.x + b.y) - (me.x + me.y), (b.x - b.y) - (me.x - me.y)); b.fx = b.x; b.fy = b.y;
   if (b.L) { const [x, y] = step(b.fh, .7); if (!blocked(b.x + x, b.y + y)) { b.x += x; b.y += y; } b.fh = me.h + (Math.sin(b.fh - me.h) < 0 ? -1.7 : 1.7); } // xe bị hất ra, người văng sang bên
-  if (b.L && !b.cop && b.p != null) { toss(HELMET, b.x, b.y, b.fh + .8, 3, 230, 3.2, 24); Object.assign(bits[bits.length - 1], { p: b.p, hat: b.hat }); if (b.load && !b.load.ride) toss(PARCEL, b.x, b.y, b.fh - 1, 2.2, 210, DOWN, 46); }
   else if (b.L && b.k === 7 && !b.cop) for (let i = 0; i < 2; i++) toss(PARCEL, b.x, b.y, b.fh + i * 2 - 1, 2.2, 210, DOWN, 40); // xe chở hàng thì rơi hàng
 }
 function lying(b, dt) {
@@ -1129,7 +1121,6 @@ function drawBike(b, x, y) {
   if (!b.down && b.hurt && (b.hurt * 10 | 0) % 2) g.globalAlpha = .35;
   if (b === me) { g.translate(0, -(me.lift || 0)); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); drawMe(g, row, order, row > 0 && row < 4 ? wheelCol(me, row, flip) : undefined); }
   else if (b.cop) g.drawImage(patrol, (row > 0 && row < 4 ? wheelCol(b, row, flip) : row ? 15 : 14) * CELL, 0, CELL, CELL, -CELL * s / 2, -(CELL - FEET) * s, CELL * s, CELL * s);
-  else if (b.p != null && people[b.p]) { g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); drawMe(g, row, b.load, row > 0 && row < 4 ? wheelCol(b, row, flip) : undefined, b.p, b.k, b.hat); }
   else { g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); if (row > 0 && row < 4) g.drawImage(b.dye ? dyed.spins : spins, wheelCol(b, row, flip) * CELL, b.k * CELL, CELL, CELL, 0, 0, CELL, CELL); else g.drawImage(b.dye ? dyed.bikes : bikes, b.k * CELL, row * CELL, CELL, CELL, 0, 0, CELL, CELL); }
   g.restore();
 }
@@ -1171,8 +1162,8 @@ function drawBit(b) {
   if (!puff) { g.fillStyle = 'rgba(25,20,35,.35)'; g.beginPath(); g.ellipse(x, y, s * .4, s * .18, 0, 0, 7); g.fill(); }
   g.save(); g.globalAlpha = Math.min(1, (1 - q) * (puff ? 2 : 6)) * (b.fade || 1); g.translate(x, y - b.z - s * .3); g.rotate(b.a);
   if (b.k === PARCEL) g.drawImage(parcel, 5 * FX, 0, FX, FX, -s / 2, -s / 2, s, s);
-  else if (b.k === HELMET && (b.hat ?? hat)) g.drawImage(hats, 5 * FX, ((b.hat ?? hat) - 1) * FX, FX, FX, -s / 2, -s / 2, s, s);
-  else g.drawImage(fx, (b.k === HELMET ? b.p ?? who : b.k) * FX, 0, FX, FX, -s / 2, -s / 2, s, s);
+  else if (b.k === HELMET && hat) g.drawImage(hats, 5 * FX, (hat - 1) * FX, FX, FX, -s / 2, -s / 2, s, s);
+  else g.drawImage(fx, (b.k === HELMET ? who : b.k) * FX, 0, FX, FX, -s / 2, -s / 2, s, s);
   g.restore();
 }
 // Đèn đường: cột trên vỉa hè, cần vươn ra lòng đường. s: 1 vươn sang phải màn hình, -1 sang trái
@@ -1269,8 +1260,7 @@ function draw(now) {
   }
   for (const c of cars) {
     list.push({ d: c.x + c.y, c }); if (!(c.fall > 0)) continue;
-    const flip = Math.cos(c.fh) < 0; list.push({ d: c.fx + c.fy + .01, fell: c, pic: c.cop ? [falls2, 4, 1] : c.p != null ? [falls, c.p, 1] : [c.dye ? dyed.falls2 : falls2, c.k, 0], sit: !c.cop && c.p != null && [falls, c.p, 2], flip });
-    if (c.p != null) { if (!c.cop && c.load && c.load.ride) list.push({ d: c.x + c.y + .8, fell: { fx: c.x + .9, fy: c.y - .1, fall: c.fall }, pic: [guests, 5, c.load.g], sit: [guests, 6, c.load.g], flip: !flip }); continue; }
+    const flip = Math.cos(c.fh) < 0; list.push({ d: c.fx + c.fy + .01, fell: c, pic: c.cop ? [falls2, 4, 1] : [c.dye ? dyed.falls2 : falls2, c.k, 0], flip });
     if (!c.cop && (c.k === 1 || c.k === 4)) list.push({ d: c.x + c.y + .8, fell: { fx: c.x + .9, fy: c.y - .1, fall: c.fall }, pic: [falls2, c.k === 1 ? 6 : 7, 1], flip: !flip }); // cô ngồi sau của xe xanh lá và xanh dương
   }
   if (me.down) list.push({ d: me.x + me.y, pose: 1 }, { d: me.rx + me.ry + .01, rider: 1 }, ...(order.on && order.ride ? [{ d: me.px + me.py + .02, guest: 1 }] : [])); else list.push({ d: me.x + me.y, c: me });
@@ -1413,9 +1403,9 @@ addEventListener('resize', resize);
 // ---- Màn hình chọn người và xe
 // Ảnh nhân vật chỉ tải khi được chọn
 const fetching = {};
-function meet(n, quiet) {
+function meet(n) {
   if (people[n] || fetching[n]) return;
-  fetching[n] = load(`lai_${WHO[n].lai}.webp`).then(i => { people[n] = i; if (who === n && bikes) choose(0, 0, 0); if ($('info').textContent === 'Đang tải hình…') $('info').textContent = ''; }, e => { if (!quiet || n === who) $('info').textContent = 'Không tải được hình ' + e.message + '. Hãy chọn lại nhân vật.'; }).finally(() => { delete fetching[n]; });
+  fetching[n] = load(`lai_${WHO[n].lai}.webp`).then(i => { people[n] = i; if (who === n && bikes) choose(0, 0, 0); if ($('info').textContent === 'Đang tải hình…') $('info').textContent = ''; }, e => { $('info').textContent = 'Không tải được hình ' + e.message + '. Hãy chọn lại nhân vật.'; }).finally(() => { delete fetching[n]; });
 }
 function choose(dWho, dBike, dHat) {
   who = mod(who + dWho, WHO.length); me.k = pick = mod(pick + dBike, RIDES.length); hat = mod(hat + dHat, HATS.length); meet(who);
