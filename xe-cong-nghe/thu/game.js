@@ -1533,7 +1533,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'kien', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong'].map(n => load(n + '.webp?1797955817'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'kien', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong'].map(n => load(n + '.webp?1797955878'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost] = r;
   load('khach_mat.webp').then(i => faces = i);                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
