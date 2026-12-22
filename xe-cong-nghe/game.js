@@ -1010,7 +1010,7 @@ function update(dt) {
       c.turn = !c.auto && Math.random() < .35 ? { R, to: start(k, road) + laneAt(R, wide(k, road)) } : null; // ô tô ở làn trong nên chỉ đi thẳng
     }
     const red = stop && (c.turn ? !clear(c) : lit(n.i, n.j) ? sig(c.L.ax, n.i, n.j) < 2 : busy(c, n)); // xe máy rẽ phải thì không cần chờ đèn, chỉ nhường đường
-    if (c.turn && !stop && (c.turn.to - (c.L.ax ? c.y : c.x)) * f < .6) { c.L = c.turn.R; c.turn = null; c.dodge = null; c.bend = 1; c.side = 1; }
+    if (c.turn && !stop && (c.turn.to - (c.L.ax ? c.y : c.x)) * f < .9) { c.L = c.turn.R; c.turn = null; c.dodge = null; c.bend = 6; c.side = 1; }
     const k = c.L.ax ? 'x' : 'y', m = next(me.x, me.y, c.L.ax, f), excused = m.gap < 4 && sig(c.L.ax, m.i, m.j) < 2; // mình đang chờ đèn đỏ thì không ai trách
     if (c.dodge != null && (!playing || me.v > 3 || (c.L.ax ? me.y - c.y : me.x - c.x) * f < (c.auto ? -2.6 : -1.5))) c.dodge = null; // đã vượt qua, hoặc mình đã đi
     const thu = peds.some(p => p.pet && onRoad(p.x, p.y) && ahead(p)); // chó mèo trước mũi xe thì phanh
@@ -1022,17 +1022,18 @@ function update(dt) {
     c.stuck = queue && !red && c.v < .3 ? (c.stuck || 0) + dt : 0;
     if (c.stuck > 5 && !c.bend && !c.turn) {
       const L = LANES.find(l => l.ax === c.L.ax && l.s === -f), free = d => !cars.some(o => o !== c && o.L === L && Math.hypot(o.x - c.x, o.y - c.y) < d);
-      if (!c.auto && free(5)) { c.L = L; c.bend = 1.2; c.side = -1; c.at = null; c.dodge = null; c.stuck = 0; }   // xe máy quay đầu đi đường vòng
+      if (!c.auto && free(5)) { c.L = L; c.bend = 6; c.side = -1; c.at = null; c.dodge = null; c.stuck = 0; }   // xe máy quay đầu đi đường vòng
       else if (c.auto && c.auto !== BAGAC && c.slip == null && !cars.some(o => o !== c && o.auto && o.L === c.L && ahead(o))) { c.slip = across(c) + (c.L.lane > 2.5 ? 1.5 : -1.5); c.slipT = 5; c.stuck = 0; } // ô tô lách nhẹ ra phía lề
       else c.stuck = 2;
     }
     if (c.slip != null && (c.slipT -= dt) <= 0) c.slip = null;
     c.held = mine && !queue && !excused ? (c.held || 0) + dt : 0;   // bị mình chắn: chửi xong thì lách qua
     if (c.held > 2.4 && (!c.auto || c.auto === BAGAC)) c.dodge = gapPast(c); // ô tô to không lách được: đứng chờ, bóp còi tới khi mình đi
-    c.v += Math.max(-12 * dt, Math.min(4 * dt, (queue || cross || mine || thu ? 0 : c.dodge != null || c.slip != null ? Math.min(c.top, 2.2) : c.turn || c.bend ? Math.min(c.top, 3.4) : c.top) - c.v));
-    if (c.bend) {                                                 // đang ôm cua: xoay dần rồi nắn vào giữa làn mới
-      c.h = turn(c.h, c.L.h, 6 * dt); c.bend = Math.max(0, c.bend - dt); if (!c.bend) c.h = c.L.h;
-      c[k] += (across(c) - c[k]) * Math.min(1, 5 * dt);
+    c.v += Math.max(-12 * dt, Math.min(4 * dt, (queue || cross || mine || thu ? 0 : c.dodge != null || c.slip != null ? Math.min(c.top, 2.2) : c.bend ? Math.min(c.top, 2.6) : c.turn ? Math.min(c.top, 3) : c.top) - c.v));
+    if (c.bend) {                                                 // đang ôm cua: bẻ lái dần rồi chạy theo mũi xe vào làn mới, không trượt ngang; bend: số giây tối đa
+      const e = across(c) - c[k], to = c.L.h + Math.sign(e) * Math.min(1.2, Math.abs(e)) * (c.L.ax ? -f : f);
+      c.h = turn(c.h, to, 3.2 * Math.min(1, c.v / 2) * dt); c.bend = Math.max(0, c.bend - dt);
+      if (Math.abs(e) < .5 && Math.cos(c.h - c.L.h) > .92) c.bend = 0;
     } else {                                                      // lách sang bên rồi về lại làn; đầu xe chếch theo cho dễ nhìn
       const e = (c.dodge ?? c.slip ?? across(c)) - c[k], most = Math.max(.9 * c.v, c.slip != null ? .7 : 0) * dt;
       c[k] += Math.max(-most, Math.min(most, e));
