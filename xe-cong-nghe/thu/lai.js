@@ -13,7 +13,9 @@
   const ui = document.createElement('div'); ui.id = 'laiUI';
   ui.style.cssText = 'position:fixed;left:8px;bottom:110px;z-index:99;background:rgba(20,24,32,.82);color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;width:236px;touch-action:auto;pointer-events:auto;user-select:none';
   const row = (lab, html) => `<label style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:3px 0;white-space:nowrap">${lab}${html}</label>`;
-  ui.innerHTML = `<details open><summary data-o=grip title="Kéo để di chuyển, bấm để thu gọn" style="cursor:move;font-weight:700;touch-action:none;padding:4px 0">🤖 Bộ lái thử <input type=checkbox data-k=on aria-label="Bật lái" title="Bật / tắt lái" style="width:18px;height:18px;margin:0 0 0 6px;vertical-align:-4px;cursor:pointer"> <span style="float:right;opacity:.6">⠿</span></summary>
+  ui.innerHTML = `<style>#laiUI summary{list-style:none}#laiUI summary::-webkit-details-marker{display:none}#laiUI summary::before{content:'+';display:inline-block;width:18px;height:18px;margin-right:6px;border:1px solid #fff8;border-radius:4px;font:700 16px/16px system-ui;text-align:center}#laiUI details[open]>summary::before{content:'−'}
+      #laiUI [data-o=play]{width:36px;height:28px;min-width:0;min-height:0;margin:-4px 0 -4px 6px;padding:0;border:0;border-radius:6px;background:#ffd84a;vertical-align:middle;cursor:pointer}#laiUI [data-o=play]::before{content:'';display:inline-block;width:0;height:12px;box-sizing:border-box;border:solid transparent;border-width:6px 0 6px 11px;border-left-color:#14181f;vertical-align:middle}#laiUI [data-o=play].on::before{width:12px;border:solid #14181f;border-width:0 4px}</style>
+    <details open><summary data-o=grip title="Kéo để di chuyển, bấm để thu gọn" style="cursor:move;font-weight:700;touch-action:none;padding:4px 0">🤖 Bộ lái thử <button type=button data-o=play></button> <span style="float:right;opacity:.6">⠿</span></summary>
     ${row('Vi phạm <b data-o=bad></b>', '<input type=range min=0 max=100 step=10 data-k=bad style="width:90px">')}
     ${row('· Vượt đèn đỏ', '<input type=checkbox data-k=den>')}
     ${row('· Leo vỉa hè', '<input type=checkbox data-k=he>')}
@@ -35,7 +37,9 @@
       <div data-o=perf style="white-space:pre-line;font-variant-numeric:tabular-nums"></div></details>`;
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'keydown']) ui.addEventListener(ev, e => e.stopPropagation()); // không để joystick của game nhận nhầm
   P.mo = +(localStorage.laiMo ?? 0); const fade = () => { ui.style.opacity = 1 - P.mo / 100; localStorage.laiMo = P.mo; }; fade(); // nhớ độ mờ qua các lần tải lại
-  ui.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; el.type === 'checkbox' ? el.checked = P[k] : el.value = P[k]; el.oninput = () => { P[k] = el.type === 'checkbox' ? el.checked : +el.value; localStorage.laiP = JSON.stringify(P); if (k === 'mo') fade(); if (k === 'bad') nextBad = Math.min(nextBad, 3); if (k === 'on' && !P.on) T.stick.on = false; }; });
+  ui.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; el.type === 'checkbox' ? el.checked = P[k] : el.value = P[k]; el.oninput = () => { P[k] = el.type === 'checkbox' ? el.checked : +el.value; localStorage.laiP = JSON.stringify(P); if (k === 'mo') fade(); if (k === 'bad') nextBad = Math.min(nextBad, 3); }; });
+  const play = ui.querySelector('[data-o=play]'), mark = () => { play.classList.toggle('on', P.on); play.title = P.on ? 'Dừng tự chạy' : 'Tự chạy'; play.setAttribute('aria-label', play.title); }; mark();
+  play.onclick = e => { e.preventDefault(); P.on = !P.on; localStorage.laiP = JSON.stringify(P); if (!P.on) T.stick.on = false; mark(); };
   ui.querySelector('[data-o=troi]').onclick = () => { T.sky = T.dark > .5 ? 286 : 121; };   // nhảy tới lúc chạng vạng hoặc rạng sáng, xem luôn đoạn chuyển
   document.body.appendChild(ui);
   // Đo hiệu năng: bọc requestAnimationFrame, draw và drawImage của game một lần duy nhất
@@ -64,10 +68,10 @@
   // Kéo thanh tiêu đề để di chuyển bảng; nhớ vị trí qua các lần tải lại
   const grip = ui.querySelector('[data-o=grip]'); let from = null, moved = false;
   const place = (x, y) => { const b = ui.getBoundingClientRect(); x = Math.max(0, Math.min(innerWidth - b.width, x)); y = Math.max(0, Math.min(innerHeight - Math.min(b.height, 40), y)); Object.assign(ui.style, { left: x + 'px', top: y + 'px', bottom: 'auto' }); return [x, y]; };
-  grip.onpointerdown = e => { if (e.target.dataset.k) return; const b = ui.getBoundingClientRect(); from = [e.clientX, e.clientY, b.left, b.top]; moved = false; grip.setPointerCapture(e.pointerId); };
+  grip.onpointerdown = e => { if (e.target === play) return; const b = ui.getBoundingClientRect(); from = [e.clientX, e.clientY, b.left, b.top]; moved = false; grip.setPointerCapture(e.pointerId); };
   grip.onpointermove = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (moved ||= Math.hypot(dx, dy) > 5) localStorage.laiCho = JSON.stringify(place(from[2] + dx, from[3] + dy)); };
   grip.onpointerup = grip.onpointercancel = () => { from = null; };
-  grip.onclick = e => { if (e.target.dataset.k) return; if (moved) e.preventDefault(); moved = false; };                          // kéo xong thì không thu gọn bảng
+  grip.onclick = e => { if (e.target === play) return; if (moved) e.preventDefault(); moved = false; };                          // kéo xong thì không thu gọn bảng
   const back = () => { if (localStorage.laiCho) place(...JSON.parse(localStorage.laiCho)); }; back(); window.addEventListener('resize', back);
   const out = k => ui.querySelector(`[data-o=${k}]`);
   clearInterval(window.__laiUIt); window.__laiUIt = setInterval(() => {

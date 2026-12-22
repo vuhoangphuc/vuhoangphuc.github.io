@@ -393,19 +393,24 @@ function dress(car, x = car.x, y = car.y) {
   const q = fresh(BIKES * 2, x, y, cars.filter(o => o !== car && !o.auto && !o.cop), o => o.k + BIKES * o.dye, q => q % BIKES !== me.k && often(OFTEN.xe[q % BIKES]));
   return Object.assign(car, { k: q % BIKES, dye: q / BIKES | 0 });
 }
+// Khung nhìn: không thứ gì được tự hiện ra hay tự biến mất khi còn trong khung (chừa thêm cỡ hình ở bốn mép)
+const camera = () => [!playing && H <= 520 ? W * .25 : W / 2, playing ? H * .5 : H * (H <= 520 ? .5 : .27)];
+const inView = (x, y) => { const [px, py] = proj(x - me.x, y - me.y), [ox, oy] = camera(), a = ox + px * Z, b = oy + py * Z; return a > -110 * Z && a < W + 110 * Z && b > -50 * Z && b < H + 150 * Z; };
+const reach = () => Math.max(27, Math.min(W / 2 / HX, H / 2 / HY) / Z + 9); // bán kính giữ xe và người quanh mình, màn hình lớn thì rộng ra
+const gone = o => Math.hypot(o.x - me.x, o.y - me.y) > reach() && !inView(o.x, o.y);
 function spawn(car, first) {
   const away = { auto: 0, turn: null, dodge: null, bend: 0, x: me.x + 999, y: me.y, h: 0, L: LANES[0], v: 0, top: 0, k: 0, dye: 0, wait: 0 }; // cất xe đi, khung sau thử lại
   if (car.id && cars.filter(o => o !== car && Math.hypot(o.x - me.x, o.y - me.y) < 40).length >= Math.round(cars.length * (1 - .45 * dark()))) return Object.assign(car, away); // đêm khuya đường vắng gần một nửa
   car.cop = !car.id && Math.random() < .15 + .3 * (1 - luck);                        // chỉ xe số 0, và thỉnh thoảng mới là CSGT tuần tra
-  for (let n = 0; n < 20; n++) {
+  for (let n = 0; n < 40; n++) {
     const L = LANES[Math.random() * 4 | 0], k = L.ax ? 0 : 1, road = cell(k, L.ax ? me.x : me.y).i + (Math.random() * 3 | 0) - 1;
     const auto = !car.cop && big(k, road) && Math.random() < .4 ? 1 + Math.random() * AUTOS | 0 : 0; // 0 là xe máy
     // xuất hiện ngoài màn hình, trừ lúc mới mở game
-    const far = (first ? 5 + Math.random() * 15 : 17 + Math.random() * 6) * (Math.random() < .5 ? -1 : 1);
+    const far = (first ? 5 + Math.random() * 15 : 8 + Math.random() * (reach() - 9)) * (Math.random() < .5 ? -1 : 1);
     const along = (L.ax ? me.y : me.x) + far, side = start(k, road) + laneAt(L, wide(k, road), auto);
     const x = L.ax ? side : along, y = L.ax ? along : side;
     const dist = Math.hypot(x - me.x, y - me.y);
-    if (dist < 5 || dist > 26 || cars.some(o => o !== car && Math.hypot(o.x - x, o.y - y) < (auto || o.auto ? 4.6 : 2.2))) continue;
+    if (dist < 5 || dist > reach() - 1 || !first && inView(x, y) || cars.some(o => o !== car && Math.hypot(o.x - x, o.y - y) < (auto || o.auto ? 4.6 : 2.2))) continue;
     const rest = cars.filter(o => o !== car);
     const kind = auto && 1 + fresh(AUTOS, x, y, rest, o => o.auto - 1);
     return Object.assign(dress(car, x, y), { auto: kind, x, y, h: L.h, L, v: 0, top: kind === BAGAC ? 2.1 : 2.6 + Math.random() * 1.6, wait: 0, turn: null, dodge: null, bend: 0, at: '' });
@@ -413,11 +418,12 @@ function spawn(car, first) {
   return Object.assign(car, away);                             // hết chỗ
 }
 // Người đi bộ: đi dọc vỉa hè, gặp ngã tư thì chờ đèn rồi qua vạch
-function spawnPed(p, first) {
+function spawnPed(p, first, tries = 40) {
   const ax = Math.random() * 2 | 0, s = Math.random() < .5 ? -1 : 1, k = ax ? 0 : 1, i = cell(k, ax ? me.x : me.y).i + (Math.random() * 3 | 0) - 1;
   const line = start(k, i) + (Math.random() < .5 ? -.45 : wide(k, i) + .45);
-  const along = (ax ? me.y : me.x) + (first ? 3 + Math.random() * 16 : 17 + Math.random() * 6) * (Math.random() < .5 ? -1 : 1);
-  const x = ax ? line : along, y = ax ? along : line, n = p.pet ? 4 : WALKERS, q = fresh(p.pet ? 4 : n * 2, x, y, peds.filter(o => o !== p && o.pet === p.pet), o => o.k + n * o.dye, q => p.pet || often(OFTEN.nguoi[q % n]));
+  const along = (ax ? me.y : me.x) + (first ? 3 + Math.random() * 16 : 8 + Math.random() * (reach() - 9)) * (Math.random() < .5 ? -1 : 1);
+  const x = ax ? line : along, y = ax ? along : line; if (!first && (inView(x, y) || Math.hypot(x - me.x, y - me.y) > reach())) return tries ? spawnPed(p, first, tries - 1) : p; // hết lượt thì khung sau thử lại
+  const n = p.pet ? 4 : WALKERS, q = fresh(p.pet ? 4 : n * 2, x, y, peds.filter(o => o !== p && o.pet === p.pet), o => o.k + n * o.dye, q => p.pet || often(OFTEN.nguoi[q % n]));
   if (p.pet) { p.road = i; p.dart = null; p.fall = 0; }
   return Object.assign(p, { ax, s, x, y, v: 0, k: q % n, dye: q / n | 0 });
 }
@@ -439,7 +445,7 @@ function roam(p, dt) {
   }
 }
 function walk(p, dt) {
-  if (Math.hypot(p.x - me.x, p.y - me.y) > 27) spawnPed(p);
+  if (gone(p)) spawnPed(p);
   p.gait = ((p.gait || 0) + Math.min(p.v, p.pet ? 3 : 1.6) * dt * (p.pet ? 5 : 3.5)) % 4; // nhịp chân theo quãng đường đi được
   if (p.pet) { roam(p, dt); return hitPed(p); }
   const n = next(p.x, p.y, p.ax, p.s), road = cell(p.ax ? 1 : 0, p.ax ? p.y : p.x), crossing = road.a < road.w;
@@ -502,7 +508,7 @@ function stopAt(ks, lo, hi, old = []) {
   for (let i = i0 - 2; i <= i0 + 2; i++) for (let j = j0 - 4; j <= j0 + 4; j++) for (let q = 0; q < 8; q++) {
     const k = lotAt(i, j, q); if (q === alley(i, j) || !ks.includes(k) || shut(k)) continue;
     const at = start(0, i) + wide(0, i) + 2.5 + q * 3 + (k in BIG ? 1.5 : 0), edge = start(1, j + 1), d = Math.abs(at - me.x) + Math.abs(edge + 1.25 - me.y);
-    const place = `${PLACE[k]}, ${street(1, j + 1)}`;
+    const place = `${PLACE[k]}, ${street(1, j + 1)}`; if (inView(at, edge - .45)) continue; // khách phải đứng sẵn ở ngoài khung nhìn
     if (d >= lo && d <= hi && !parts({ place }).some(n => old.includes(n))) found.push([{ k, side: 0, f: -1, hem: false, place, cx: at, cy: edge - .45, x: at, y: edge + 1.25 }, d]);
   }
   return found[Math.random() * found.length | 0];
@@ -511,7 +517,7 @@ function stopAt(ks, lo, hi, old = []) {
 function newStop() {
   let s, d; const r = rank(), [lo, hi] = order.on ? [40 + r * 3, 75 + r * 5] : [14 + r * 2, 46 + r * 5]; // đang chở thì cuốc phải đủ dài, còn điểm đón thì ở gần; cấp càng cao càng xa
   const ks = (order.ride ? order.trip : SOLD[order.item])[+order.on].filter(k => !shut(k)), old = order.old, near = differ(ks, k => !old.includes(PLACE[k]) && (order.ride || !old.includes(LIVES[k]))),
-    fit = stopAt([any(near)], lo, hi, old) || stopAt(near, lo, hi, old) || stopAt(near, lo * .7, hi * 1.4, old) || stopAt(ks, lo, hi); // bốc loại nơi trước để nơi hiếm cũng có phần
+    fit = stopAt([any(near)], lo, hi, old) || stopAt(near, lo, hi, old) || stopAt(near, lo * .7, hi * 1.4, old) || stopAt(ks, lo, hi * 2); // bốc loại nơi trước để nơi hiếm cũng có phần
   let tries = 0; if (fit) [s, d] = fit; else do {                                // bốn mặt của khu phố, hoặc trong hẻm nếu khu đó có
     const i = cell(0, me.x).i + (Math.random() * 5 | 0) - 2, j = cell(1, me.y).i + (Math.random() * 7 | 0) - 3, A = alley(i, j), hem = Math.random() < .35;
     if (hem && A < 0) { d = 0; continue; }
@@ -521,7 +527,7 @@ function newStop() {
     const stop = hem ? edge + 1.9 : edge - f * 1.25, who = hem ? edge + .5 : edge + f * .45;
     s = { side, f, hem, place: hem ? alleyName(i, j) : side ? street(0, f < 0 ? i + 1 : i) : street(1, f < 0 ? j + 1 : j), cx: side ? who : at, cy: side ? at : who, x: side ? stop : at, y: side ? at : stop };
     d = Math.abs(s.x - me.x) + Math.abs(s.y - me.y);
-  } while (d < lo || d > hi || tries++ < 200 && parts(s).some(n => old.includes(n)));
+  } while (d < lo || d > hi || tries++ < 200 && (inView(s.cx, s.cy) || parts(s).some(n => old.includes(n))));
   console.assert(!blocked(s.x, s.y) && (s.hem ? inAlley : onRoad)(s.x, s.y), 'điểm dừng phải nằm trên đường hoặc trong hẻm');
   if (order.on && !order.ride && LIVES[s.k] !== undefined && LIVES[s.k] !== order.g) order.to = LIVES[s.k];
   goal = s; order.seen.push(...parts(s), ...(order.ride ? [order.g] : [order.item, order.on ? order.to : sender()])); order.dist = d; order.t = 0; order.par = (d / 3 + 12) * (order.rush ? .7 : 1);    // par: quá số giây này là trễ
@@ -756,7 +762,7 @@ function review(o, g, e, pay, tip, extra) {
   $('review').open || $('review').show(); $('review').shown = performance.now(); // game vẫn chạy phía sau, chạm đâu cũng tắt
 }
 function updateOrder(dt) {
-  for (const n of npcs) n.t -= dt; npcs = npcs.filter(n => n.t > 0);
+  for (const n of npcs) n.t -= dt; npcs = npcs.filter(n => n.t > 0 || inView(n.cx, n.cy)); // xong việc thì đứng đó tới khi mình đi khuất
   const o = order;
   if (o.wait > 0) { if ((o.wait -= dt) <= 0) { snd('pick'); say(o.ride ? 'Có khách mới!' : 'Có đơn hàng mới!'); } return; }
   o.t += dt;
@@ -986,14 +992,14 @@ function update(dt) {
     if (!caught) updateOrder(dt);
     trail(me, dt);
   }
-  if (guard && !(caught && caught.cop === guard)) { const [x, y] = chot(guard.i, guard.j); if (Math.hypot(guard.x - me.x, guard.y - me.y) > 28 || goTo(guard, x, y, .1, 2.2, dt)) guard = null; } // phạt xong đi bộ về chốt
+  if (guard && !(caught && caught.cop === guard)) { const [x, y] = chot(guard.i, guard.j); if (gone(guard) || goTo(guard, x, y, .1, 2.2, dt)) guard = null; } // phạt xong đi bộ về chốt
   for (const p of peds) if (!lying(p, dt)) { walk(p, dt); if (!p.pet) grudge(p, 1.3, dt); }
   const front = (c, o) => {                                      // o nằm ngay trước mũi xe c
     const d = ((c.L.ax ? o.y - c.y : o.x - c.x)) * c.L.s, side = Math.abs(c.L.ax ? o.x - c.x : o.y - c.y);
     return d > 0 && d < 2.6 + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 2.1 : c.auto || o.auto ? 1.3 : 1); // hai ô tô: tính đủ bề ngang, để xe đang lách không chui vào xe trước
   };
   for (const c of cars) {
-    if (Math.hypot(c.x - me.x, c.y - me.y) > 27) { c.fall = 0; spawn(c); continue; }
+    if (gone(c)) { c.fall = 0; spawn(c); continue; }
     if (lying(c, dt)) continue;
     if (caught && caught.cop === c) { trail(c, dt); continue; }    // đang tới lập biên bản, bỏ qua làn đường
     const f = c.L.s, ahead = o => front(c, o);
@@ -1230,7 +1236,7 @@ function drawProp(p) {
 }
 const behind = (p, x, y) => { const b = p.k in BIG; return Math.abs(x - p.sx + (b ? 60 : 20)) < (b ? 185 : 120) && y < p.sy && y > p.sy - (b ? 560 : isHouse(p.k) ? 330 : 150); }; // điểm (x, y) trên màn hình có nằm sau hình nhà không
 function draw(now) {
-  const [cx, cy] = proj(me.x, me.y), offY = playing ? H * .5 : H * (H <= 520 ? .5 : .27), offX = !playing && H <= 520 ? W * .25 : W / 2;
+  const [cx, cy] = proj(me.x, me.y), [offX, offY] = camera();
   lights = []; beams = []; g.fillStyle = '#4a4550'; g.fillRect(0, 0, W, H);
   const sh = calm ? 0 : (me.shake || 0) * 24;
   g.save(); g.translate(offX + (Math.random() - .5) * sh, offY + (Math.random() - .5) * sh); g.scale(Z, Z); g.translate(-cx, -cy);
@@ -1306,9 +1312,9 @@ function draw(now) {
   if (me.down) list.push({ d: me.x + me.y, pose: 1 }, { d: me.rx + me.ry + .01, rider: 1 }, ...(order.on && order.ride ? [{ d: me.px + me.py + .02, guest: 1 }] : [])); else list.push({ d: me.x + me.y, c: me });
   for (const b of bits) list.push({ d: b.x + b.y + (b.k === BURST ? 3 : 0), bit: b });
   const stand = (n, e) => { const [x, y] = proj(n.cx, n.cy); if (vis(x, y, 60, 150)) list.push({ d: n.cx + n.cy, stand: n, x, y, e }); };
-  for (const n of npcs) stand(n, n.e);
+  for (const n of npcs) stand(n, n.t > 0 && n.e);
   // chờ sẵn: khách đi xe, người gửi (đang cầm hàng), người nhận (tay không); nơi trả khách thì không có ai
-  if (playing && !(order.wait > 0) && !(order.on && order.ride) && !(order.bom && order.ride !== order.on)) stand({ ...goal, g: order.on ? order.to : order.ride ? order.g : sender(), hold: !order.on && !order.ride }, order.t > order.par ? '😤' : order.on || order.ride ? '🙋' : '📦');
+  if (playing && !(order.on && order.ride) && !(order.bom && order.ride !== order.on)) stand({ ...goal, g: order.on ? order.to : order.ride ? order.g : sender(), hold: !order.on && !order.ride }, order.wait > 0 ? null : order.t > order.par ? '😤' : order.on || order.ride ? '🙋' : '📦');
   list.sort((a, b) => a.d - b.d);
   for (const o of list) {
     if (o.prop) drawProp(o);
@@ -1350,7 +1356,7 @@ function draw(now) {
     dusk(cx, cy, offX, offY);
   }
   // bong bóng vẽ sau cùng để không bị nhà hay xe che
-  for (const o of list) if (o.stand) bubble(o.x, o.y - 84 + Math.sin(now / 250) * 2, o.e);
+  for (const o of list) if (o.e) bubble(o.x, o.y - 84 + Math.sin(now / 250) * 2, o.e);
   for (const b of [...cars, ...peds]) if (b.mad > 0 && !b.say) { const [x, y] = proj(b.x, b.y); if (vis(x, y, 60, 170)) bubble(x, y - (b.L ? 100 : 76), b.curse); }
   if (playing && order.face) { const [x, y] = me.down ? proj(me.px, me.py) : proj(me.x, me.y); bubble(x, y - (me.down ? 88 : 104), order.face.e); }
   g.restore();
@@ -1527,7 +1533,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'kien', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong'].map(n => load(n + '.webp?1797955446'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'kien', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong'].map(n => load(n + '.webp?1797955817'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost] = r;
   load('khach_mat.webp').then(i => faces = i);                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
