@@ -3,7 +3,8 @@
 // Tăng PX thì dãy phố dài thêm.
 const PX = 31, PY = 13, ROAD = 5, HX = 40, HY = 20;
 // lai: file lai_*.webp; thứ tự = cột mũ trong hieu_ung.webp = cột trong nga.webp
-const WHO = [{ name: 'Boy phố', lai: 'boypho' }, { name: 'Anh shipper', lai: 'shipper' }, { name: 'Dân văn phòng', lai: 'vanphong' }, { name: 'Cụ già', lai: 'cugia' }, { name: 'Chị ninja', lai: 'ninja' }];
+// o: cột của nhân vật trong nga.webp, hieu_ung.webp, bien_ban.webp (cột 3 là cụ già đã bỏ); nu: xế nữ, đổi xưng hô
+const WHO = [{ name: 'Boy phố', lai: 'boypho', o: 0 }, { name: 'Anh shipper', lai: 'shipper', o: 1 }, { name: 'Dân văn phòng', lai: 'vanphong', o: 2 }, { name: 'Chị ninja', lai: 'ninja', o: 4, nu: true }];
 const RIDES = ['Quây', 'Đờ Rim', 'Vi Giần', 'Ét Hát', 'Ẹc Xi Tơ', 'Uyn Nơ', 'Rai Đờ', 'Cúp']; // cột trong xe.webp
 // START: xe có sẵn là Cúp. SPEC theo thứ tự RIDES: [giá mở khoá (nghìn), tốc độ tối đa, độ bốc, độ bẻ lái]
 const START = 7, SPEC = [[100, 8.6, 7, 6], [150, 8.8, 6.5, 6], [300, 9.2, 8, 6.3], [1200, 11, 9.5, 7], [600, 10.2, 8.5, 6], [500, 10, 7.5, 6.2], [800, 11, 9, 5.3], [0, 8.2, 6, 6.5]];
@@ -197,7 +198,7 @@ console.assert(hourAt(DAY + DUSK / 2) === '18:00' && hourAt(CYCLE - DUSK / 2) ==
 const dark = () => darkAt(save.sky), night = () => dark() > .5;
 // Độ hay gặp [ngày, đêm] theo thứ tự GUEST và GOODS: đêm vắng dân văn phòng, sinh viên, thầy bói; đông KTV, bợm nhậu; hàng chủ yếu là đồ ăn
 const GUEST_ODDS = [[3, .6], [3, .4], [3, .7], [2, 2], [.6, 4], [.5, 4], [2, .4], [2, 1], [2, 2.5], [1.5, 2.5], [.3, 3], [1, 3]], GOODS_ODDS = [[2, 5], [2, 4], [1.5, 1.5], [2, .4], [2, .2], [2, 1], [2, 5], [1.5, .6], [1, 5], [.4, 4], [.6, 4], [.6, 2]];
-const lot = (odds, n = odds.length, skip = -1) => { const w = odds.slice(0, n).map((o, i) => i === skip ? 0 : o[+night()]); let r = Math.random() * w.reduce((a, b) => a + b); return w.findIndex(v => (r -= v) < 0); };
+const lot = (odds, n = odds.length, skip = []) => { const w = odds.slice(0, n).map((o, i) => skip.includes(i) ? 0 : o[+night()]); let r = Math.random() * w.reduce((a, b) => a + b); return w.findIndex(v => (r -= v) < 0); };
 console.assert(GUEST_ODDS.length === GUEST.length && GOODS_ODDS.length === GOODS.length && KEEPER.length === GOODS.length, 'độ hay gặp phải đủ khách và hàng');
 // Ánh đèn: cả cảnh được nhân với bản đồ sáng vẽ ở 1/4 độ nét, chỗ có đèn thì sáng lại. Nhờ vậy hình ban ngày dùng luôn cho ban đêm
 // WIN: tâm các cửa sổ sáng của từng nhà so với điểm neo, khớp nha_den.webp. SHOP: màu đèn của quán mở đêm; không có tên là đêm đóng cửa
@@ -235,7 +236,6 @@ const BULB_MOVE = [
   {0:[95,99],2:[125,107],3:[120,105],6:[137,124],8:[98,99],9:[130,104],10:[131,104],11:[126,104],12:[141,86],16:[96,93],18:[125,100],19:[120,99],23:[96,138],27:[129,125],32:[95,101],33:[128,105],34:[128,105],35:[124,108],36:[144,95],40:[95,101],41:[128,106],42:[128,106],43:[119,109],47:[95,112],48:[95,116],50:[134,120],51:[118,123],55:[95,111],56:[96,97],57:[122,100],58:[123,97],59:[115,98],60:[137,89],62:[135,133],63:[96,125]},
   {2:[125,107],3:[116,106],6:[136,126],8:[95,102],9:[129,104],10:[129,104],11:[120,105],12:[133,86],13:[24,114],17:[124,100],18:[124,100],19:[115,100],26:[134,129],27:[131,127],33:[128,106],34:[129,105],35:[118,107],36:[133,96],37:[31,114],38:[138,125],40:[94,104],42:[129,105],44:[135,96],48:[95,118],50:[135,119],51:[116,122],52:[144,107],56:[96,98],57:[116,100],58:[142,91],59:[109,101],60:[136,89],62:[134,135],63:[95,125]},
   {2:[126,107],6:[127,127],8:[96,100],9:[128,104],10:[142,106],11:[126,103],12:[141,86],16:[95,93],17:[124,99],18:[125,100],19:[120,103],25:[135,128],26:[148,129],27:[128,132],30:[144,117],33:[128,106],34:[130,106],35:[113,108],36:[144,95],41:[128,106],42:[133,107],43:[119,107],46:[137,110],48:[95,117],50:[135,120],51:[117,121],54:[138,112],56:[96,98],57:[121,101],58:[133,96],59:[111,102],60:[137,89],62:[135,135],63:[95,126]},
-  {1:[126,106],2:[125,111],3:[117,109],4:[139,93],6:[128,129],8:[95,101],9:[129,104],10:[131,105],11:[111,103],12:[140,88],14:[147,134],18:[126,100],19:[106,107],20:[131,85],25:[136,128],26:[139,128],27:[122,130],33:[128,106],34:[128,106],35:[107,106],36:[141,98],38:[140,124],42:[128,105],43:[110,109],44:[141,97],48:[96,118],49:[132,119],50:[133,119],51:[106,119],56:[96,98],57:[129,102],58:[132,100],59:[122,107],60:[138,89],62:[135,133],63:[95,126]},
   {1:[126,106],2:[126,106],3:[121,108],6:[134,127],8:[97,101],9:[131,103],10:[127,104],11:[124,106],12:[134,86],13:[24,114],14:[141,133],17:[123,97],18:[125,99],19:[122,100],20:[133,83],25:[136,128],26:[136,128],32:[95,103],33:[128,105],34:[130,106],35:[119,104],36:[138,95],38:[139,125],41:[128,105],42:[130,105],43:[116,105],46:[138,111],47:[95,112],48:[95,118],49:[133,119],50:[136,119],51:[118,120],55:[96,111],56:[96,97],57:[121,98],58:[133,96],59:[113,99],60:[137,88],62:[136,133],63:[95,125]}];
 // Hai đèn trong ô 400x335 của từng ô tô: [đèn pha khi chạy về phía mình, đèn hậu khi chạy ra xa]
 const BULBS_AUTO = [[[267, 250, 351, 229], [49, 222, 138, 250]], [[240, 232, 320, 205], [80, 190, 164, 224]], [[270, 248, 361, 220], [48, 208, 135, 238]], [[280, 243, 366, 215], [29, 217, 132, 260]], [[272, 245, 363, 215], [38, 195, 138, 235]], [[280, 267, 357, 236], [50, 260, 135, 295]], [[317, 207], [53, 257, 118, 287]], [[254, 256, 344, 243], [56, 222, 152, 242]]];
@@ -270,7 +270,6 @@ console.assert(BULBS_AUTO.length === AUTOS && BULBS.every(l => l.length === 16) 
 const BLINK_MOVE = [{},
   {0:86,1:98,2:106,3:98,12:103,13:105,14:129,15:104,18:36,19:105,28:80,29:100,30:112,31:101,38:139,39:97,40:100,41:106,42:134,43:96,44:125,45:87,46:24,47:114,56:81,57:124,58:109,59:124,64:116,65:133,66:141,67:130,68:107,69:131,70:134,71:129,84:78,85:117,86:115,87:116,92:115,93:115,94:154,95:129,98:144,99:120,112:87,113:100,114:105,115:100,120:110,121:98,124:104,125:103,126:130,127:102,128:127,129:93,130:30,131:115,140:87,141:100,142:105,143:100,152:102,153:101,154:128,155:100,156:130,157:93,158:35,159:102,164:84,165:114,166:107,167:114,168:82,169:112,170:112,171:112,180:102,181:116,182:130,183:115,184:132,185:105,192:86,193:113,194:107,195:113,200:100,201:100,202:136,203:96,204:126,205:94,206:150,207:84,208:92,209:101,210:126,211:98},
   {10:138,11:103,12:108,13:105,14:135,15:103,28:80,29:98,30:112,31:98,36:124,37:107,38:153,39:98,64:119,65:132,66:145,67:129,68:116,69:131,70:139,71:128,92:126,93:117,94:167,95:130,96:112,97:120,98:150,99:123,120:111,121:100,122:139,123:97,124:101,125:104,126:125,127:103,148:119,149:101,150:141,151:100,152:105,153:100,154:130,155:99,176:118,177:116,178:144,179:114,180:102,181:114,182:131,183:113,202:140,203:97,204:119,205:99,206:144,207:94,208:96,209:102,210:126,211:101},
-  {0:87,1:98,2:106,3:98,10:137,11:105,12:104,13:107,14:131,15:105,16:132,17:90,18:36,19:105,22:148,23:138,28:79,29:99,30:111,31:99,38:141,39:98,40:94,41:104,42:127,43:98,44:131,45:88,50:154,51:138,56:81,57:124,64:117,65:132,66:141,67:129,68:95,69:134,70:122,71:131,74:27,75:121,78:148,79:142,84:78,85:116,92:118,93:114,94:157,95:128,96:99,97:122,98:137,99:124,106:157,107:131,112:88,113:99,114:105,115:100,124:98,125:104,126:115,127:104,128:135,129:94,130:24,131:116,140:87,141:99,142:106,143:99,152:98,153:102,154:121,155:100,160:123,161:130,162:152,163:124,168:82,169:112,170:112,171:112,180:91,181:111,182:121,183:111,184:135,185:106,186:32,187:103,188:125,189:132,190:152,191:126,200:115,201:104,202:138,203:97,204:118,205:103,206:139,207:95,208:108,209:106,210:134,211:106},
   {0:87,1:97,2:106,3:97,4:113,5:102,6:135,7:101,8:111,9:102,10:137,11:102,12:109,13:106,14:134,15:104,18:33,19:103,28:82,29:99,30:113,31:100,38:138,39:97,42:137,43:98,44:126,45:87,46:23,47:114,64:116,65:132,66:141,67:129,68:113,69:130,70:136,71:127,84:78,85:116,86:114,87:116,92:116,93:115,94:155,95:128,98:146,99:123,112:87,113:99,114:105,115:99,122:139,123:98,124:107,125:100,126:130,127:99,128:132,129:92,140:87,141:99,142:105,143:99,150:138,151:99,152:105,153:99,154:127,155:97,168:82,169:112,170:112,171:112,176:118,177:116,178:145,179:114,180:102,181:113,182:132,183:113,200:105,201:98,202:139,203:93,204:119,205:99,206:145,207:93,208:98,209:99,210:130,211:98},
   {0:87,1:98,2:106,3:98,8:128,9:96,10:144,11:97,12:109,13:105,14:135,15:102,28:83,29:100,30:115,31:100,32:113,33:108,34:142,35:101,36:118,37:107,38:147,39:96,40:111,41:110,42:143,43:98,44:135,45:89,46:19,47:115,58:111,59:124,66:142,67:130,70:135,71:130,84:78,85:116,86:115,87:116,94:158,95:130,96:108,97:121,98:146,99:122,112:88,113:99,114:106,115:99,116:116,117:97,118:139,119:97,120:138,121:100,122:151,123:100,124:107,125:104,126:132,127:102,128:138,129:90,130:23,131:113,140:87,141:99,142:106,143:99,148:124,149:98,150:144,151:97,152:104,153:101,154:129,155:98,164:84,165:115,166:106,167:115,168:82,169:112,170:112,171:112,176:126,177:117,178:148,179:113,180:106,181:114,182:135,183:113,192:85,193:114,194:107,195:114,196:83,197:101,198:110,199:100,200:121,201:107,202:147,203:100,204:116,205:105,206:146,207:103,208:112,209:112,210:137,211:104,212:141,213:89,216:123,217:143,218:150,219:135,220:80,221:145,222:112,223:145}];
 function blinkers(b, m) {                                         // m: 1 phải, -1 trái. Bóng ở phía bị thân xe che thì không có
@@ -281,7 +280,7 @@ function blinkers(b, m) {                                         // m: 1 phải
   }
   const [row, flip] = dirOf(b.h), f = flip ? -1 : 1, l = BLINK[b.cop ? BIKES : b.k] || BLINK[0], s = 108 / CELL, c = row === 1 ? wheelCol(b, row, flip) : 0;
   const i = row === 2 ? 16 : [0, c === 4 ? 8 : c === 5 ? 12 : 4, 0, 20, 24][row] + (row > 2 === (m * f > 0) ? 2 : 0);
-  const w = b.cop ? 0 : b === me ? who : 5, at = j => BLINK_MOVE[w][b.k * 28 + j] ?? l[j];
+  const w = b.cop ? 0 : b === me ? who : WHO.length, at = j => BLINK_MOVE[w][b.k * 28 + j] ?? l[j];
   return (row === 2 ? m * f > 0 ? [i, i + 2] : [] : [i]).map(j => [(at(j) - CELL / 2) * s * f, (at(j + 1) - CELL + FEET) * s - (b === me ? me.lift || 0 : 0)]);
 }
 function drawSignal(b, x, y) {
@@ -327,7 +326,7 @@ function dusk(cx, cy, offX, offY) {
 
 // ---- Trạng thái
 let luck = .5, luckT = 4, me, cars, peds, caught = null, guard = null, paused = false, goal, order, npcs = [], money = 0, trips = 0, rated = 0, playing = false, who = 0, pick = 0, hat = 0, best = 0, msgT = 0, bits = [], shift = 0, rainT = 0, wet = 0;
-try { best = +localStorage.getItem('vongpho-tien') || 0; who = mod(+localStorage.getItem('vongpho-nguoi') || 0, WHO.length); pick = mod(+localStorage.getItem('vongpho-xe') || 0, RIDES.length); hat = mod(+localStorage.getItem('vongpho-mu') || 0, HATS.length); } catch {}
+try { best = +localStorage.getItem('vongpho-tien') || 0; { const v = localStorage.getItem('vongpho-nguoi'); who = Math.max(0, WHO.findIndex(w => w.lai === v || w.o === +v)); } /* bản cũ lưu số thứ tự */ pick = mod(+localStorage.getItem('vongpho-xe') || 0, RIDES.length); hat = mod(+localStorage.getItem('vongpho-mu') || 0, HATS.length); } catch {}
 // ví, xe đã mua, điểm và số chuyến: giữ lại qua các ca. Người chơi cũ được tính sẵn tiền bằng kỷ lục
 let save = { wallet: Math.max(0, best), stars: [], trips: 0, owned: [START], warned: false, log: [], day: {}, sky: 0 };
 try { const o = JSON.parse(localStorage.getItem('sippo') || '{}'); for (const k in save) if (typeof o[k] === typeof save[k] && Array.isArray(o[k]) === Array.isArray(save[k])) save[k] = o[k]; } catch {}
@@ -478,34 +477,39 @@ const LIVES = { 2: 2, 15: 2, 30: 2, 36: 2, 7: 3, 9: 3, 13: 0, 5: 0 };    // ngư
 const TRIPS = [
   [[HOME, [5, 1], 1, 'Ăn sáng lẹ rồi còn chấm công!'], [[5], [13], 1, 'Cuối tháng rồi, {t} đi... thăm cái xe!'], [[5, 1], HOME, 0, 'Tan làm rồi, về nhà thôi {x}!'], [[1, 24], HOME, 2, 'Tăng ca xong ăn vội hộp cơm, về ngủ!']],
   [[HOME, [12], 0, 'Cho ngoại đi hốt thang thuốc!'], [[0], HOME, 0, 'Ngoại mua chai nước mắm, chạy êm nha con!'], [HOME, [17], 1, 'Đêm qua ngoại nằm mơ thấy số!'], [HOME, [11], 1, 'Ngoại đi uốn cái tóc cho trẻ!']],
-  [[[30, 31], [36], 1, 'Tới Bôn Ba lẹ anh ơi, sắp điểm danh!'], [[36], [30, 31], 1, 'Học xong rồi, về trọ nấu mì thôi!'], [[36], [15, 10, 26], 1, 'Thầy cho nghỉ sớm, đi xoã thôi anh!'], [[15], [36], 1, 'Cày game quên mất hôm nay thi!'], [[30], [2], 1, 'Mua sách xong là hết tiền ăn luôn!'], [[30, 2], [15], 0, 'Em đi... học nhóm ở tiệm nét!'], [[2, 5], [10, 26], 1, 'Học xong rồi, trà đá thôi anh!'], [[15, 10], [30], 2, 'Về lẹ anh ơi, chủ trọ sắp khoá cổng!']],
+  [[[30, 31], [36], 1, 'Tới Bôn Ba lẹ {x} ơi, sắp điểm danh!'], [[36], [30, 31], 1, 'Học xong rồi, về trọ nấu mì thôi!'], [[36], [15, 10, 26], 1, 'Thầy cho nghỉ sớm, đi xoã thôi {x}!'], [[15], [36], 1, 'Cày game quên mất hôm nay thi!'], [[30], [2], 1, 'Mua sách xong là hết tiền ăn luôn!'], [[30, 2], [15], 0, 'Em đi... học nhóm ở tiệm nét!'], [[2, 5], [10, 26], 1, 'Học xong rồi, trà đá thôi {x}!'], [[15, 10], [30], 2, 'Về lẹ {x} ơi, chủ trọ sắp khoá cổng!']],
   [[[7], [4, 6, 16], 0, 'Tôi muốn ăn mắm tôm... thử thôi!'], [[7], [0, 28, 5], 1, 'Tôi đi mua nón lá!'], [[9, 25], [7], 2, 'Về khách sạn, tôi một hai ba dô rồi!'], [[5, 4], [7], 0, 'Cà phê sữa đá, tôi thức ba ngày!']],
-  [[[30, 31], [8], 0, 'Tới quán lẹ nha anh, em sắp vô ca!'], [[8], [30, 31], 0, 'Tan ca rồi, chở em về nha anh!'], [[8], [7], 2, 'Chở em qua nhà nghỉ Tuỳ Anh nha!'], [[30, 31], [7], 0, 'Qua nhà nghỉ Tuỳ Anh nha anh!'], [[7], [8, 30, 31], 0, 'Xong việc rồi, đi thôi anh!'], [[11, 29], [8], 0, 'Tóc mới làm đó, anh chạy êm nha!'], [[8], [6, 4, 24, 35], 2, 'Hát đói bụng quá, đi ăn khuya!']],
+  [[[30, 31], [8], 0, 'Tới quán lẹ nha {x}, em sắp vô ca!'], [[8], [30, 31], 0, 'Tan ca rồi, chở em về nha {x}!'], [[8], [7], 2, 'Chở em qua nhà nghỉ Tuỳ Anh nha!'], [[30, 31], [7], 0, 'Qua nhà nghỉ Tuỳ Anh nha {x}!'], [[7], [8, 30, 31], 0, 'Xong việc rồi, đi thôi {x}!'], [[11, 29], [8], 0, 'Tóc mới làm đó, {x} chạy êm nha!'], [[8], [6, 4, 24, 35], 2, 'Hát đói bụng quá, đi ăn khuya!']],
   [[HOME, [9, 25, 16], 0, 'Anh đi họp... tổ dân phố!'], [[9, 25, 16], HOME, 0, 'Chở anh về, vợ gọi mười cuộc rồi!'], [[9, 25], [8], 2, 'Tăng hai! Hôm nay anh hát!'], [[8, 9], [4, 6], 2, 'Làm tô phở cho tỉnh đã!'], [[9, 25], [7], 2, 'Vợ khoá cửa rồi, cho anh ra nhà nghỉ!']],
   [[HOME, [14, 12], 0, 'Thầy đi xem giờ cho người ta!'], [[14, 12], [17], 1, 'Thầy bấm được con số đẹp lắm!'], [[17], HOME, 0, 'Trật một số thôi con ơi...'], [[12], HOME, 2, 'Nhà này có vong, thầy tới cúng!']],
   [[HOME, [5, 9], 0, 'Anh đi hội thảo đổi đời, em đi luôn không?'], [[5], HOME, 0, 'Anh tới tư vấn cho một gia đình!'], [[13], [5], 1, 'Anh vừa... tái cơ cấu tài sản xong!'], [[9], [7], 2, 'Tuyến trên bao anh khách sạn năm sao!']],
   [[[11, 29], [5, 26], 0, 'Tóc xong rồi, đi check in liền!'], [HOME, [11, 28], 1, 'Cả nhà theo em đi làm đẹp nha!'], [[5, 26], [9, 16], 0, 'Đi review quán ăn nè cả nhà!'], [[8, 9], HOME, 2, 'Live xong rồi, mặt em cười muốn đơ!']],
-  [[HOME, [12], 1, 'Em vô ca trực nhà thuốc nha anh!'], [[12], HOME, 1, 'Trực xong rồi, chân em hết là của em!'], [HOME, HOME, 2, 'Em đi chích thuốc tại nhà cho bệnh nhân!'], [[24, 4, 6], HOME, 2, 'Ăn khuya xong rồi, về ngủ bù thôi!'], [HOME, [37], 2, 'Ghé mua ly cà phê, đêm nay em trực!']],
+  [[HOME, [12], 1, 'Em vô ca trực nhà thuốc nha {x}!'], [[12], HOME, 1, 'Trực xong rồi, chân em hết là của em!'], [HOME, HOME, 2, 'Em đi chích thuốc tại nhà cho bệnh nhân!'], [[24, 4, 6], HOME, 2, 'Ăn khuya xong rồi, về ngủ bù thôi!'], [HOME, [37], 2, 'Ghé mua ly cà phê, đêm nay em trực!']],
   [[HOME, [8, 9], 2, 'Đêm nay anh lên nhạc, chạy lẹ nha!'], [[8, 9], HOME, 2, 'Xả nhạc xong, tai anh còn ù!'], [[8], [24, 35], 2, 'Hết ca rồi, đi ăn khuya!'], [[30, 31], [5], 1, 'Ngủ tới trưa, giờ kiếm ly cà phê!'], [HOME, [3], 1, 'Anh đi mua dây loa!']],
   [[HOME, [31, 37], 2, 'Chú vô ca đêm, trễ là bị trừ lương!'], [[31, 37], HOME, 1, 'Gác xong đêm rồi, về ngủ ngày!'], [HOME, [36], 1, 'Chú gác cổng trường Bôn Ba!'], [[31], [10, 24], 2, 'Đổi ca rồi, đi uống trà đá!']],
 ];
-const trip = g => any(TRIPS[g].filter(t => !t[2] || t[2] === 1 + night()));
+// Hai cuốc liền nhau tránh trùng khách, món, loại nơi và tên đường: order.seen ghi những gì cuốc này đã dùng, order.old là của cuốc trước
+const differ = (list, ok) => { const f = list.filter(ok); return f.length ? f : list; };  // hết lựa chọn khác thì đành trùng
+const parts = s => s.place.split(', ');
+const trip = (g, old = []) => any(differ(TRIPS[g].filter(t => !t[2] || t[2] === 1 + night()), t => [t[0], t[1]].every(ks => ks.some(k => !shut(k) && !old.includes(PLACE[k])))));
 console.assert(GOODS.every(n => SOLD[n]) && TRIPS.length === GUEST.length && TRIPS.every(l => [1, 2].every(w => l.some(t => !t[2] || t[2] === w))), 'món nào cũng có chỗ bán, khách nào ngày hay đêm cũng có chuyến');
 // Tìm điểm dừng trước một trong các kiến trúc ks, cách xe từ lo tới hi; đêm thì bỏ quán đã đóng cửa
-function stopAt(ks, lo, hi) {
+function stopAt(ks, lo, hi, old = []) {
   const found = [], i0 = cell(0, me.x).i, j0 = cell(1, me.y).i;
   for (let i = i0 - 2; i <= i0 + 2; i++) for (let j = j0 - 4; j <= j0 + 4; j++) for (let q = 0; q < 8; q++) {
     const k = lotAt(i, j, q); if (q === alley(i, j) || !ks.includes(k) || shut(k)) continue;
     const at = start(0, i) + wide(0, i) + 2.5 + q * 3 + (k in BIG ? 1.5 : 0), edge = start(1, j + 1), d = Math.abs(at - me.x) + Math.abs(edge + 1.25 - me.y);
-    if (d >= lo && d <= hi) found.push([{ k, side: 0, f: -1, hem: false, place: `${PLACE[k]}, ${street(1, j + 1)}`, cx: at, cy: edge - .45, x: at, y: edge + 1.25 }, d]);
+    const place = `${PLACE[k]}, ${street(1, j + 1)}`;
+    if (d >= lo && d <= hi && !parts({ place }).some(n => old.includes(n))) found.push([{ k, side: 0, f: -1, hem: false, place, cx: at, cy: edge - .45, x: at, y: edge + 1.25 }, d]);
   }
   return found[Math.random() * found.length | 0];
 }
 // Điểm dừng: khách đứng (cx, cy) trên vỉa hè mặt trước để không bị nhà che, xe tấp vào (x, y) ở làn sát đó
 function newStop() {
   let s, d; const r = rank(), [lo, hi] = order.on ? [40 + r * 3, 75 + r * 5] : [14 + r * 2, 46 + r * 5]; // đang chở thì cuốc phải đủ dài, còn điểm đón thì ở gần; cấp càng cao càng xa
-  const ks = (order.ride ? order.trip : SOLD[order.item])[+order.on].filter(k => !shut(k)), fit = stopAt([any(ks)], lo, hi) || stopAt(ks, lo, hi); // bốc loại nơi trước để nơi hiếm cũng có phần
-  if (fit) [s, d] = fit; else do {                                // bốn mặt của khu phố, hoặc trong hẻm nếu khu đó có
+  const ks = (order.ride ? order.trip : SOLD[order.item])[+order.on].filter(k => !shut(k)), old = order.old, near = differ(ks, k => !old.includes(PLACE[k]) && (order.ride || !old.includes(LIVES[k]))),
+    fit = stopAt([any(near)], lo, hi, old) || stopAt(near, lo, hi, old) || stopAt(near, lo * .7, hi * 1.4, old) || stopAt(ks, lo, hi); // bốc loại nơi trước để nơi hiếm cũng có phần
+  let tries = 0; if (fit) [s, d] = fit; else do {                                // bốn mặt của khu phố, hoặc trong hẻm nếu khu đó có
     const i = cell(0, me.x).i + (Math.random() * 5 | 0) - 2, j = cell(1, me.y).i + (Math.random() * 7 | 0) - 3, A = alley(i, j), hem = Math.random() < .35;
     if (hem && A < 0) { d = 0; continue; }
     const X0 = start(0, i) + wide(0, i), X1 = start(0, i + 1), Y0 = start(1, j) + wide(1, j), Y1 = start(1, j + 1);
@@ -514,16 +518,16 @@ function newStop() {
     const stop = hem ? edge + 1.9 : edge - f * 1.25, who = hem ? edge + .5 : edge + f * .45;
     s = { side, f, hem, place: hem ? alleyName(i, j) : side ? street(0, f < 0 ? i + 1 : i) : street(1, f < 0 ? j + 1 : j), cx: side ? who : at, cy: side ? at : who, x: side ? stop : at, y: side ? at : stop };
     d = Math.abs(s.x - me.x) + Math.abs(s.y - me.y);
-  } while (d < lo || d > hi);
+  } while (d < lo || d > hi || tries++ < 200 && parts(s).some(n => old.includes(n)));
   console.assert(!blocked(s.x, s.y) && (s.hem ? inAlley : onRoad)(s.x, s.y), 'điểm dừng phải nằm trên đường hoặc trong hẻm');
   if (order.on && !order.ride && LIVES[s.k] !== undefined && LIVES[s.k] !== order.g) order.to = LIVES[s.k];
-  goal = s; order.dist = d; order.t = 0; order.par = (d / 3 + 12) * (order.rush ? .7 : 1);    // par: quá số giây này là trễ
+  goal = s; order.seen.push(...parts(s), ...(order.ride ? [order.g] : [order.item, order.on ? order.to : sender()])); order.dist = d; order.t = 0; order.par = (d / 3 + 12) * (order.rush ? .7 : 1);    // par: quá số giây này là trễ
 }
 const WAIT = [3, 32];                                             // giây chờ cuốc mới: hên nhất 3, xui nhất (vận may 20%) khoảng 23, rồi nhân theo cấp, ban đêm lâu thêm 40%, lệch ngẫu nhiên 20%
 const idle = (l = luck, k = rank(), r = Math.random()) => (WAIT[0] + WAIT[1] * (1 - l) ** 2) * RANKS[k][4] * (1 + .4 * dark()) * (.8 + r * .4);
 function newOrder() {
-  const ride = Math.random() < .5, g = lot(GUEST_ODDS, ride ? GUEST.length : REGULAR);
-  order = { rush: Math.random() < .2, ride, g, to: lot(GUEST_ODDS, REGULAR, g), item: GOODS[lot(GOODS_ODDS)], trip: ride && trip(g), bom: Math.random() < .25 * (1 - luck), on: false, stars: 5, why: '', face: null, talk: null, chat: 2.5 };
+  const ride = Math.random() < .5, old = order?.seen || [], g = lot(GUEST_ODDS, ride ? GUEST.length : REGULAR, old);
+  order = { rush: Math.random() < .2, ride, g, to: lot(GUEST_ODDS, REGULAR, [g, ...old]), item: GOODS[lot(GOODS_ODDS, GOODS.length, [...GOODS.keys()].filter(i => old.includes(GOODS[i]) || old.includes(KEEPER[i])))], trip: ride && trip(g, old), old, seen: [], bom: Math.random() < .25 * (1 - luck), on: false, stars: 5, why: '', face: null, talk: null, chat: 2.5 };
   newStop();
 }
 const sender = () => goal.k == null ? order.g : KEEPER[GOODS.indexOf(order.item)]; // lấy hàng ở quán thì chủ quán đứng giao, chỗ khác thì khách gửi
@@ -602,7 +606,11 @@ function news(title, text, button, sound) {
 // Hộp đánh giá sau mỗi đơn: tự tắt sau 4 giây hoặc khi chạm vào, không dừng game
 // Xưng hô theo thứ tự GUEST: khách tự xưng {t}, khách gọi tài xế {x}, tài xế tự xưng {d}, tài xế gọi khách {k}
 const WORDS = [['chị', 'em', 'em', 'chị'], ['ngoại', 'con', 'con', 'ngoại'], ['em', 'anh', 'anh', 'chú'], ['tôi', 'bạn', 'em', 'anh'], ['em', 'anh', 'em', 'chị'], ['anh', 'chú', 'em', 'anh'], ['thầy', 'con', 'con', 'thầy'], ['anh', 'em', 'em', 'anh'], ['em', 'anh', 'em', 'chị'], ['em', 'anh', 'em', 'chị'], ['anh', 'em', 'em', 'anh'], ['chú', 'con', 'con', 'chú']];
-const speak = (s, g) => { s = s.replace(/\{([txdk])\}/g, (_, k) => WORDS[g]['txdk'.indexOf(k)]); return s[0].toUpperCase() + s.slice(1); };
+// Xế nữ: chỉ những khách gọi hoặc nghe xưng theo nam mới cần dòng riêng
+const WORDS_NU = { 2: ['em', 'chị', 'chị', 'chú'], 4: ['em', 'chị', 'chị', 'em'], 5: ['anh', 'em', 'em', 'anh'], 8: ['em', 'chị', 'chị', 'em'], 9: ['em', 'chị', 'chị', 'em'] };
+const words = g => WHO[who].nu && WORDS_NU[g] || WORDS[g];
+const yell = why => quip(CURSE[why]).replace('{o}', WHO[who].nu ? 'bà' : 'ông').replace('{n}', WHO[who].nu ? 'bà nội' : 'cha nội'); // người đi đường gọi xế
+const speak = (s, g) => { s = s.replace(/\{([txdk])\}/g, (_, k) => words(g)['txdk'.indexOf(k)]); return s[0].toUpperCase() + s.slice(1); };
 // Lời khách theo lý do trừ sao, bốc ngẫu nhiên một câu; hàng hỏng thì nói theo món (HURT), không có câu riêng thì dùng câu chung
 const HURT = {
   'phở': ['Phở đổ hết nước, còn mỗi bánh!', 'Phở hay canh rau đây?', 'Nước lèo chảy ướt hết túi!'],
@@ -634,21 +642,21 @@ const SAID = {
 const PRAISE = [
   ['Kịp giờ chấm công rồi!', 'Sếp chưa kịp gọi đã tới nơi!', 'Son phấn vẫn y nguyên, giỏi!'],
   ['Con chạy ngoan quá, ngoại ưng!', 'Ngoại cho thêm cái kẹo nè!', 'Lưng ngoại không đau chút nào!'],
-  ['Kịp điểm danh rồi, cảm ơn anh!', 'Anh cứu em một môn rồi!', 'Anh thạc sĩ có khác, chạy êm ghê!'],
+  ['Kịp điểm danh rồi, cảm ơn {x}!', '{x} cứu em một môn rồi!', '{x} thạc sĩ có khác, chạy êm ghê!'],
   ['Tuyệt vời ông mặt trời!', 'Number one Việt Nam!', 'Tôi sống sót rồi, cảm ơn bạn!'],
-  ['Anh chạy êm như bản ballad!', 'Đúng tông, đúng nhịp, 5 sao!', 'Tới kịp ca, em lên sân khấu liền!', 'Hôm nào ghé quán, em giảm giá phòng!', 'Tới nơi mà tóc em vẫn đẹp!'],
-  ['Chú chạy êm tới tỉnh cả rượu!', 'Dô! 5 sao cho chú!', 'Bữa nào anh mời, chú nhớ tới nha!'],
+  ['{x} chạy êm như bản ballad!', 'Đúng tông, đúng nhịp, 5 sao!', 'Tới kịp ca, em lên sân khấu liền!', 'Hôm nào ghé quán, em giảm giá phòng!', 'Tới nơi mà tóc em vẫn đẹp!'],
+  ['{x} chạy êm tới tỉnh cả rượu!', 'Dô! 5 sao cho {x}!', 'Bữa nào anh mời, {x} nhớ tới nha!'],
   ['Thầy bấm quẻ rồi, con sắp giàu!', 'Xe con hợp mệnh thầy ghê!', 'Quẻ nói 5 sao thì là 5 sao!'],
   ['Em có tố chất triệu phú đấy!', 'Tư duy tích cực, chạy cũng tích cực!', 'Anh chấm em làm tuyến kim cương!'],
-  ['Cả nhà ơi, xế này đỉnh quá!', 'Clip này lên xu hướng chắc luôn!', 'Em gắn thẻ anh rồi đó nha!'],
-  ['Chạy êm vầy khỏi cần em băng bó!', 'Huyết áp em ổn định suốt đường!', 'Em kê toa cho anh: 5 sao, ngày ba lần!'],
+  ['Cả nhà ơi, xế này đỉnh quá!', 'Clip này lên xu hướng chắc luôn!', 'Em gắn thẻ {x} rồi đó nha!'],
+  ['Chạy êm vầy khỏi cần em băng bó!', 'Huyết áp em ổn định suốt đường!', 'Em kê toa cho {x}: 5 sao, ngày ba lần!'],
   ['Chạy đúng beat luôn em ơi!', 'Vô ga mượt như chuyển bài!', 'Cho em một tràng pháo tay nào!'],
   ['Chạy đàng hoàng, chú mở cổng cho con hoài!', 'Đúng giờ, chú khỏi bị trừ lương!', 'Xe con chú giữ, khỏi lấy vé!'],
 ];
 // Lời khách khó đoán chê vô cớ, theo thứ tự GUEST từ REGULAR
 const UNFAIR = [
   ['Tài xế không chịu dê khách!', 'Rủ song ca mà tài xế không chịu!', 'Em hát cả đường mà không ai vỗ tay!', 'Gió bay hết tóc mới làm!', 'Xe xóc quá, em hát lệch tông!', 'Tài xế không chịu đặt phòng ủng hộ em!'],
-  ['Rủ nhậu mà chú không chịu!', 'Mời một ly chú cũng từ chối, chán!', 'Ơ, sao có hai anh tài xế?', 'Anh bảo rẽ trái hồi nào... ợ!', 'Xe này không có mồi à?'],
+  ['Rủ nhậu mà {x} không chịu!', 'Mời một ly {x} cũng từ chối, chán!', 'Ơ, sao có hai {x} tài xế?', 'Anh bảo rẽ trái hồi nào... ợ!', 'Xe này không có mồi à?'],
   ['Thầy xem bói mà tài xế không tin!', 'Biển số xe không hợp mệnh thầy!', 'Hôm nay thầy bấm quẻ: chấm thấp!', 'Dừng xe sai hướng phong thủy!'],
   ['Rủ đi hội thảo mà tài xế không đi!', 'Em từ chối cơ hội triệu đô của anh!', 'Tài xế thiếu tư duy tích cực!', 'Không chịu làm tuyến dưới của anh!'],
   ['Nhờ quay clip mà tài xế quay ngón tay!', 'Tài xế không chịu bấm theo dõi!', 'Xe rung, hỏng cái live của em!', 'Tài xế không chịu nhảy trend!', 'Góc này lên hình xấu quá!'],
@@ -663,12 +671,12 @@ const TALK = [
   ['Thằng Tí nhà ngoại cũng cỡ tuổi con!', 'Chạy từ từ thôi con!', 'Con ăn cơm chưa?'],
   ['Tối nay lại mì tôm!', 'Em ngủ có ba tiếng à!', 'Môn này học lại lần ba rồi!'],
   ['Ô mai gót, nhiều xe quá!', 'Tôi yêu phở!', 'Không cay, không cay... cay quá!'],
-  ['Cái nghề này nó silver lắm!', 'Tối nay phòng VIP kín lịch rồi!', 'Khách hát dở mà em vẫn phải vỗ tay!', 'Bài này em hát ba chục lần một tối!', 'Hôm qua em hát được 100 điểm đó!', 'Anh thích bài gì, tối ghé em mở cho!', 'Hát nhiều quá, giọng em khàn rồi!'],
-  ['Một hai ba... dô!', 'Anh chưa say, đường nó say!', 'Chú đừng nói vợ anh nhé!', 'Về nhà là anh ngủ chuồng gà!'],
+  ['Cái nghề này nó silver lắm!', 'Tối nay phòng VIP kín lịch rồi!', 'Khách hát dở mà em vẫn phải vỗ tay!', 'Bài này em hát ba chục lần một tối!', 'Hôm qua em hát được 100 điểm đó!', '{x} thích bài gì, tối ghé em mở cho!', 'Hát nhiều quá, giọng em khàn rồi!'],
+  ['Một hai ba... dô!', 'Anh chưa say, đường nó say!', '{x} đừng nói vợ anh nhé!', 'Về nhà là anh ngủ chuồng gà!'],
   ['Thầy thấy số con vất vả!', 'Sắp có đèn đỏ, thầy linh lắm!', 'Mai con trúng... gió!', 'Năm nay sao chiếu bánh xe!'],
   ['Em có muốn tự do tài chính?', 'Chỉ cần rủ thêm hai người thôi!', 'Một tháng là mua được nhà!', 'Đây không phải đa cấp đâu!'],
-  ['Cả nhà thả tim cho em nha!', 'Chốt đơn liền tay nào!', 'Anh ơi, chào mọi người đi!', 'Đang có hai người xem live!'],
-  ['Hôm nay em chích ba chục mũi!', 'Anh nhớ uống đủ nước nha!', 'Nhìn anh là biết thiếu ngủ rồi!'],
+  ['Cả nhà thả tim cho em nha!', 'Chốt đơn liền tay nào!', '{x} ơi, chào mọi người đi!', 'Đang có hai người xem live!'],
+  ['Hôm nay em chích ba chục mũi!', '{x} nhớ uống đủ nước nha!', 'Nhìn {x} là biết thiếu ngủ rồi!'],
   ['Tai anh còn ù từ tối qua!', 'Drop nè, bám chắc nha em!', 'Đời là một bản remix em ơi!'],
   ['Chú gác cổng ba chục năm rồi đó!', 'Xe con có gửi vé chưa?', 'Chú nhớ mặt hết mọi người à nha!'],
 ];
@@ -686,10 +694,10 @@ const CHAT_DEM = ['Đêm mát ghê {x} ha!', 'Giờ này còn chạy hả {x}?',
 const TALK_DEM = [
   ['Tăng ca tới giờ này luôn đó!', 'Sếp về từ năm giờ, {t} thì chưa!', 'Mai tám giờ lại chấm công!'],
   ['Ngoại đi canh nồi bánh chưng về!', 'Khuya rồi, mặc áo ấm vô con!', 'Già rồi khó ngủ lắm con ơi!'],
-  ['Mai thi mà giờ mới học!', 'Thư viện đóng cửa đuổi em về!', 'Khuya rồi còn ai bán mì không anh?'],
+  ['Mai thi mà giờ mới học!', 'Thư viện đóng cửa đuổi em về!', 'Khuya rồi còn ai bán mì không {x}?'],
   ['Phố đêm vui quá!', 'Tôi uống bia hơi, hơi nhiều!', 'Khách sạn tôi ở đâu rồi?'],
   ['Giờ này em mới vô ca!', 'Đêm nay kín phòng, hát tới sáng!', 'Khách hát một bài mười lần luôn!', 'Tan ca là em đi ăn cháo liền!'],
-  ['Tăng hai xong rồi, tăng ba đi chú!', 'Vợ anh khoá cửa rồi!', 'Trăng hôm nay có hai cái hả chú?', 'Anh uống có một... thùng thôi!'],
+  ['Tăng hai xong rồi, tăng ba đi {x}!', 'Vợ anh khoá cửa rồi!', 'Trăng hôm nay có hai cái hả {x}?', 'Anh uống có một... thùng thôi!'],
   ['Đêm nay thầy thấy có bóng... đèn!', 'Giờ Tý đừng quay đầu lại nha con!', 'Thầy đi cúng về, còn miếng xôi nè!'],
   ['Triệu phú không ngủ trước nửa đêm!', 'Người ta ngủ, mình gọi khách!', 'Hội thảo đêm nay cháy vé luôn!'],
   ['Live đêm mới đông người xem!', 'Mắt thâm rồi, bật filter lên!', 'Cả nhà ngủ chưa, chưa thì thả tim!'],
@@ -701,10 +709,10 @@ const DRIVER_DEM = ['Đêm hôm {k} đi đâu đó?', '{d} chạy ca đêm, tỉ
 // Tài xế bắt chuyện với khách
 const DRIVER = ['{k} ngồi chắc chưa?', '{k} cho {d} xin 5 sao nha!', '{d} chạy êm không {k}?', 'Nay {d} mới chạy cuốc đầu!', '{k} đi đâu mà vui thế?', '{d} chạy từ sáng giờ chưa ăn gì!'];
 // Riêng chở sinh viên thì tài xế hay kể chuyện ngày xưa
-const BRAG = ['Xưa anh thạc sĩ Bách Khoa!', 'Hồi đó anh thủ khoa đầu vào đấy!', 'Ráng học đi chú, đừng như anh!', 'Môn đó anh qua ngay lần đầu!', 'Bằng của anh giờ lót cốp xe!'];
+const BRAG = ['Xưa {d} thạc sĩ Bách Khoa!', 'Hồi đó {d} thủ khoa đầu vào đấy!', 'Ráng học đi {k}, đừng như {d}!', 'Môn đó {d} qua ngay lần đầu!', 'Bằng của {d} giờ lót cốp xe!'];
 const grumble = k => {                                           // đang chở khách: khách nói một nửa, còn lại tài xế nói với khách hoặc tự than
   const r = order.on && order.ride ? Math.random() : 1; order.face = null;
-  order.talk = { s: speak(any(OUCH[(r < .5 ? 'khách ' : r < .85 ? 'xế ' : '') + k]), order.g), t: 3.6 };
+  order.talk = { s: speak(quip(OUCH[(r < .5 ? 'khách ' : r < .85 ? 'xế ' : '') + k]), order.g), t: 3.6 };
 };
 // Câu chốt sau lời chê khi được 3 sao trở xuống, n là số sao
 const PUNCH = {
@@ -713,6 +721,9 @@ const PUNCH = {
   chung: n => [`Khách không sao, xế ${n} sao!`, `${n} sao là còn thương đó!`, 'Sao trên trời nhiều, sao này thì ít!', 'Sao rơi rồi, ước gì đi xế!', `Tặng ${n} sao về làm kỷ niệm!`],
 };
 const any = list => list[Math.random() * list.length | 0];
+// Bốc câu thoại: né 12 câu vừa nói; nhóm nào nói hết rồi thì lấy câu lâu nhất chưa nhắc lại
+let heard = [];                                                   // cũ trước, mới sau
+const quip = list => { const f = list.filter(l => !heard.includes(l)), l = f.length ? any(f) : list.reduce((a, b) => heard.indexOf(b) < heard.indexOf(a) ? b : a); heard = [...heard.filter(o => o !== l), l].slice(-12); return l; };
 // Lời khen 5 sao riêng của từng món, bốc xen với câu chung
 const TASTY = {
   'phở': ['Nước lèo còn bốc khói!', 'Nước để riêng, bánh không nở, chuẩn!', 'Không đổ giọt nước lèo nào!', 'Húp một miếng là tỉnh cả người!'],
@@ -726,7 +737,7 @@ const TASTY = {
   'hoa hồng': ['Hoa còn tươi, thôi tha cho ảnh lần này!', 'Đẹp quá, hết giận rồi nha!', 'Hoa thì đẹp, mà ảnh lại làm gì có lỗi vậy?'],
   'kem trộn': ['Hũ kem nguyên vẹn, trắng tinh!', 'Kem tới rồi, mai đi làm trắng sáng!', 'Giao nhanh, da {t} chưa kịp đen thêm!', 'Hũ kem chắc nịch, không móp nắp!'],
 };
-const remark = o => speak(any(o.why === 'xui' ? UNFAIR[o.g - REGULAR] : o.why === 'Hỏng hàng' && HURT[o.item] || SAID[o.why] || o.ride && Math.random() < .5 && PRAISE[o.g] || !o.ride && Math.random() < .5 && TASTY[o.item] || SAID[o.ride ? 'khách' : /trà sữa|matcha/.test(o.item) ? 'đồ uống' : /phở|bánh mì|cơm tấm|ốc|cháo/.test(o.item) ? 'đồ ăn' : 'hàng']), o.ride ? o.g : o.to);
+const remark = o => speak(quip(o.why === 'xui' ? UNFAIR[o.g - REGULAR] : o.why === 'Hỏng hàng' && HURT[o.item] || SAID[o.why] || o.ride && Math.random() < .5 && PRAISE[o.g] || !o.ride && Math.random() < .5 && TASTY[o.item] || SAID[o.ride ? 'khách' : /trà sữa|matcha/.test(o.item) ? 'đồ uống' : /phở|bánh mì|cơm tấm|ốc|cháo/.test(o.item) ? 'đồ ăn' : 'hàng']), o.ride ? o.g : o.to);
 const hideReview = () => $('review').open && $('review').close();
 function review(o, g, e, pay, tip, extra) {
   const c = $('reviewPic').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 144, 96); // vẽ gấp đôi cho hình to vẫn nét
@@ -736,7 +747,7 @@ function review(o, g, e, pay, tip, extra) {
   // ghi rõ món vừa giao, vì thanh nhiệm vụ đã nhảy sang đơn mới
   const what = o.ride ? `Chở ${GUEST[g]}` : `Giao ${o.item} cho ${GUEST[g]}`; $('reviewWho').textContent = what; $('reviewStars').textContent = '★'.repeat(o.stars) + '☆'.repeat(5 - o.stars); $('reviewStars').setAttribute('aria-label', o.stars + ' sao');
   $('reviewExtra').textContent = extra;
-  $('reviewText').textContent = remark(o) + (o.stars < 4 ? ' ' + any((PUNCH[o.why] || PUNCH.chung)(o.stars)) : ''); $('reviewTip').textContent = tip ? `Tip +${vnd(tip)}` : ''; $('reviewPay').textContent = '+' + vnd(pay);
+  $('reviewText').textContent = remark(o) + (o.stars < 4 ? ' ' + quip((PUNCH[o.why] || PUNCH.chung)(o.stars)) : ''); $('reviewTip').textContent = tip ? `Tip +${vnd(tip)}` : ''; $('reviewPay').textContent = '+' + vnd(pay);
   note(pay + tip, what, { stars: o.stars, why: o.stars === 5 ? '' : o.why === 'xui' ? 'Khách khó tính' : o.why, tip, said: $('reviewText').textContent });
   snd(o.stars === 5 ? 'good' : o.stars === 4 ? 'okay' : 'bad'); $('review').classList.toggle('bad', o.stars < 4); $('msg').classList.remove('on'); msgT = 0;
   $('review').open || $('review').show(); $('review').shown = performance.now(); // game vẫn chạy phía sau, chạm đâu cũng tắt
@@ -749,7 +760,7 @@ function updateOrder(dt) {
   if (o.face && (o.face.t -= dt) <= 0) o.face = null;
   if (o.talk && (o.talk.t -= dt) <= 0) o.talk = null;
   for (const k of [1, 1.5, 2]) if (o.on && o.t > o.par * k && o.t - dt <= o.par * k) { lose(1, 'Trễ giờ'); react(k > 1 ? '😡' : '😤'); say('Trễ giờ! −1 sao'); snd('late'); } // trễ càng lâu càng mất sao
-  if (!me.down && (o.chat -= dt) < 0) { o.chat = 5 + Math.random() * 4; if (o.face || o.talk) ; else if (o.on && o.ride && Math.random() < .65) { const r = Math.random(); o.talk = { s: speak(any(r < .5 ? (night() && Math.random() < .7 ? TALK_DEM : TALK)[o.g] : r < .75 ? night() ? CHAT_DEM : CHAT : o.g === 2 && r < .92 ? BRAG : night() ? DRIVER_DEM : DRIVER), o.g), t: 3.4 }; } else react(o.t > o.par - 6 ? '⏰' : me.v < 1 ? '🥱' : me.v > 8 && Math.random() < .5 ? '😆' : FACES[Math.random() * FACES.length | 0]); }
+  if (!me.down && (o.chat -= dt) < 0) { o.chat = 5 + Math.random() * 4; if (o.face || o.talk) ; else if (o.on && o.ride && Math.random() < .65) { const r = Math.random(); o.talk = { s: speak(quip(r < .5 ? (night() && Math.random() < .7 ? TALK_DEM : TALK)[o.g] : r < .75 ? night() ? CHAT_DEM : CHAT : o.g === 2 && r < .92 ? BRAG : night() ? DRIVER_DEM : DRIVER), o.g), t: 3.4 }; } else react(o.t > o.par - 6 ? '⏰' : me.v < 1 ? '🥱' : me.v > 8 && Math.random() < .5 ? '😆' : FACES[Math.random() * FACES.length | 0]); }
   if (me.down || Math.hypot(me.x - goal.x, me.y - goal.y) > 2) return;
   if (me.v < 3.5) arrive(); else if (msgT <= 0) say(o.on ? 'Dừng lại để trả!' : 'Dừng lại để đón!');
 }
@@ -842,18 +853,18 @@ function crash(c) {
 // Người đi đường chửi: bị lướt sát mà chưa va (vào rồi ra khỏi tầm r lúc mình đang chạy nhanh), hoặc bị chắn đường. Mỗi người cách nhau 6 giây
 // Lời chửi của người đi đường: suýt đụng, bị chắn đường, bị tông ngã
 const CURSE = {
-  suýt: ['Biết chạy xe không?', 'Hồi xưa thầy nào dạy chạy xe vậy?', 'Mắt để ở đâu vậy?', 'Đường nhà ông à?', 'Chạy gì như giặc vậy!', 'Hú hồn, rớt tim ra ngoài!', 'Vội đi đầu thai à?', 'Xém nữa là lên phường rồi!', 'Đi đứng kiểu gì đấy?', 'Trời ơi, thót cả tim!'],
+  suýt: ['Biết chạy xe không?', 'Hồi xưa thầy nào dạy chạy xe vậy?', 'Mắt để ở đâu vậy?', 'Đường nhà {o} à?', 'Chạy gì như giặc vậy!', 'Hú hồn, rớt tim ra ngoài!', 'Vội đi đầu thai à?', 'Xém nữa là lên phường rồi!', 'Đi đứng kiểu gì đấy?', 'Trời ơi, thót cả tim!'],
   kẹt: ['Có đi không thì bảo?', 'Đậu giữa đường ngủ hả?', 'Xe hết xăng hay người hết pin?', 'Tránh ra cho người ta đi!', 'Đứng đó làm tượng đài à?', 'Kẹt cả phố rồi kìa!', 'Đường chứ có phải cái sân đâu!', 'Cắm trại luôn ở đây hả?', 'Trễ làm rồi, trời ơi!'],
   ngã: ['Đền xe cho tôi!', 'Đâm người ta rồi đứng nhìn à?', 'Trời ơi, cái lưng tôi!', 'Mới mua xe hôm qua đó!', 'Bữa nay xui dữ vậy trời!'],
   'ô tô': ['Trầy sơn xe tôi rồi!', 'Xe này vay ngân hàng đó!', 'Móp cửa rồi, đền đi!', 'Chạy vậy mà cũng chạy!'],
   'ba gác': ['Đổ hết hàng của tôi rồi!', 'Xe chở nệm mà còn đâm vào!', 'Chở nặng muốn chết còn bị đụng!', 'Bể đồ khách, ai đền đây?'],
-  pha: ['Cụp cái pha xuống!', 'Pha gì mà như đèn sân khấu!', 'Chói mắt quá cha nội!', 'Cốt đi, đừng pha nữa!', 'Đèn hay mặt trời vậy trời?', 'Pha vô mặt người ta hoài!'],
+  pha: ['Cụp cái pha xuống!', 'Pha gì mà như đèn sân khấu!', 'Chói mắt quá {n}!', 'Cốt đi, đừng pha nữa!', 'Đèn hay mặt trời vậy trời?', 'Pha vô mặt người ta hoài!'],
   'ngã bộ': ['Đi bộ mà cũng không yên!', 'Trời ơi, cái lưng tôi!', 'Tôi đang đi bộ mà!', 'Đâm người ta rồi đứng nhìn à?', 'Rớt mất chiếc dép rồi!'],
 };
 const swear = (b, why) => {
   if (b.mad > -4 || !playing) return; b.mad = 2; b.say = '';
   // mỗi lúc chỉ một người nói thành lời, còn lại hiện emoji, để kẹt xe đông không bị chữ đè chữ
-  if (Math.random() < .7 && Math.hypot(b.x - me.x, b.y - me.y) < 10 && ![...cars, ...peds].some(o => o.mad > 0 && o.say)) { b.say = any(CURSE[why]); b.mad = 3; }
+  if (Math.random() < .7 && Math.hypot(b.x - me.x, b.y - me.y) < 10 && ![...cars, ...peds].some(o => o.mad > 0 && o.say)) { b.say = yell(why); b.mad = 3; }
   b.curse = any(['🤬', '😡', '😠', '😤']);
 };
 let glareAt = 0;                                                  // ban đêm, xe ngược chiều đi tới trước mặt thỉnh thoảng nhắc hạ đèn pha: cả phố cách nhau 40-80 giây mới có một câu
@@ -861,7 +872,7 @@ function glare(b) {
   if (!playing || !night() || clock < glareAt || !b.L || b.fall > 0 || b.mad > -4 || me.hurt || caught || order.talk) return;
   const dx = b.x - me.x, dy = b.y - me.y, d = Math.hypot(dx, dy), [fx, fy] = step(me.h, 1);
   if (d < 3 || d > 7 || dx * fx + dy * fy < d * .8 || Math.cos(b.h - me.h) > -.9 || cars.some(o => o.mad > 0 && o.say)) return;
-  b.mad = 3; b.say = any(CURSE.pha); glareAt = clock + 40 + Math.random() * 40;
+  b.mad = 3; b.say = yell('pha'); glareAt = clock + 40 + Math.random() * 40;
 }
 function grudge(b, r, dt) {
   b.mad = Math.max(-4, (b.mad ?? -4) - dt); glare(b);
@@ -1192,7 +1203,7 @@ function drawBit(b) {
   g.save(); g.globalAlpha = Math.min(1, (1 - q) * (puff ? 2 : 6)) * (b.fade || 1); g.translate(x, y - b.z - s * .3); g.rotate(b.a);
   if (b.k === PARCEL) g.drawImage(parcel, 5 * FX, 0, FX, FX, -s / 2, -s / 2, s, s);
   else if (b.k === HELMET && hat) g.drawImage(hats, 5 * FX, (hat - 1) * FX, FX, FX, -s / 2, -s / 2, s, s);
-  else g.drawImage(fx, (b.k === HELMET ? who : b.k) * FX, 0, FX, FX, -s / 2, -s / 2, s, s);
+  else g.drawImage(fx, (b.k === HELMET ? WHO[who].o : b.k) * FX, 0, FX, FX, -s / 2, -s / 2, s, s);
   g.restore();
 }
 // Đèn đường: cột trên vỉa hè, cần vươn ra lòng đường. s: 1 vươn sang phải màn hình, -1 sang trái
@@ -1310,7 +1321,7 @@ function draw(now) {
     else if (o.ped) { const [x, y] = proj(o.ped.x, o.ped.y); if (vis(x, y, 60, 90)) drawPed(o.ped, x, y); }
     else if (o.bit) drawBit(o.bit);
     else if (o.pose) drawPose(falls, me.k, 0, ...proj(me.x, me.y), 0, 0, Math.cos(me.h) < 0);
-    else if (o.rider) drawFaller(...proj(me.rx, me.ry), [falls, who, 1], [falls, who, 2], Math.cos(me.h) < 0);
+    else if (o.rider) drawFaller(...proj(me.rx, me.ry), [falls, WHO[who].o, 1], [falls, WHO[who].o, 2], Math.cos(me.h) < 0);
     else if (o.guest) drawFaller(...proj(me.px, me.py), [guests, 5, order.g], [guests, 6, order.g], Math.cos(me.h) >= 0);
     else if (o.stand) {
       g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(o.x + 2, o.y, 14, 6, 0, 0, 7); g.fill();
@@ -1449,7 +1460,7 @@ function choose(dWho, dBike, dHat) {
   $('next').textContent = up ? `Lên ${up[0]}: ${Math.min(save.trips, up[1])}/${up[1]} chuyến, từ ${up[2]}★` : 'Bạn đã ở cấp cao nhất';
   $('go').disabled = !people[who] || !own && save.wallet < price;
   $('go').textContent = !people[who] ? 'Đang tải…' : own ? 'Chạy' : save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`;
-  try { localStorage.setItem('vongpho-nguoi', who); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
+  try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
 // Hộp thoại nộp phạt: game dừng hẳn cho tới khi đóng; hết tiền thì ghi nợ
 function fine() {
@@ -1459,7 +1470,7 @@ function fine() {
   $('fineWhy').textContent = why;
   $('fineSum').textContent = `−${vnd(sum)}`; $('fineLeft').textContent = save.wallet < 0 ? `Ví đang nợ ${purse(-save.wallet)}, chạy thêm chuyến để trả nhé.` : `Ví còn ${purse(save.wallet)}.`;
   const c = $('fineCop').getContext('2d'); c.clearRect(0, 0, 400, 260);
-  c.drawImage(ticket, 5 * 200, 0, 200, 260, 0, 0, 200, 260); c.drawImage(ticket, who * 200, 0, 200, 260, 200, 0, 200, 260); // CSGT ghi biên bản, nhân vật gãi đầu
+  c.drawImage(ticket, 5 * 200, 0, 200, 260, 0, 0, 200, 260); c.drawImage(ticket, WHO[who].o * 200, 0, 200, 260, 200, 0, 200, 260); // CSGT ghi biên bản, nhân vật gãi đầu
   $('fine').showModal(); $('fine').shown = performance.now(); snd('fine'); buzz(250);
 }
 // Không có nút: chạm đâu cũng đóng, bỏ qua chạm đang dở lúc hộp vừa hiện. Bàn phím: Enter, dấu cách hoặc Esc
