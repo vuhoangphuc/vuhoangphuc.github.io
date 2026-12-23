@@ -1654,7 +1654,7 @@ function choose(dWho, dBike, dHat) {
   try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
 // Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT đứng cùng mặt đất, cao ngang các nhân vật khác, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
-const SIDE = '0010000110001001010011010000001010000'; // 1: tranh có vật chạm mép trái nên CSGT đứng bên phải (tranh.py tự ghi)
+const SIDE = '0010000100001101010011010110001011000'; // 1: tranh có vật chạm mép trái nên CSGT đứng bên phải (tranh.py tự ghi)
 function scene(c, k) {
   const own = k === COPPED, right = SIDE[k] === '1', w = own ? 500 : 444, h = w / NW * NH, X = own ? 50 : right ? 0 : 156; // cảnh có vật chạm mép trái thì CSGT đứng bên phải
   const e = 6 * NW + 3 + k * 8;                                       // dải nền sạch của tranh này, để nối nền và mặt đất ra hết khung
