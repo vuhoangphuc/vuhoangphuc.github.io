@@ -157,7 +157,7 @@
     const den = T.sig(ax, ii, jj), stopAt = 2.2; redAhead = !inX && edge > 0 && edge < 12 && den < 2 && bad?.kind !== 'đèn';            // dừng trước vạch (vạch ở 1,25-1,45) như NPC xe máy
     if (!inX && edge > 0 && edge < stopAt + roll && den < 2 && bad?.kind !== 'đèn' && (den === 0 || edge - roll > 1.5)) { m = 0; info = 'chờ đèn'; } // đèn vàng mà phanh không kịp trước vạch thì đi luôn
     else if (!inX && edge < 3) m = .5;
-    if (!inX && edge < 2.2 && m) for (const q of T.cars) if (q.L.ax !== ax && Math.hypot(q.x - me.x, q.y - me.y) < 6 && q.v > .3) { m = 0; info = 'nhường xe ngang'; }
+    if (!inX && edge < 2.2 && m) for (const q of T.cars) if (q.L.ax !== ax && Math.hypot(q.x - me.x, q.y - me.y) < 6 && q.v > .3 && (ax ? me.x - q.x : me.y - q.y) * q.L.s > -1) /* xe đã qua khỏi làn mình thì thôi */ { m = 0; info = 'nhường xe ngang'; }
     for (const q of T.cars) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > 0 && f < (dodge ? 1.2 : 2.4 + me.v * .3 + (q.auto ? 1.2 : 0)) && l < (dodge ? .7 : q.auto ? 1.5 : 1.1)) { m = 0; info = 'nhường xe'; } }
     for (const q of T.peds) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > -.3 && f < 4 && l < 1.8 && T.onRoad(q.x, q.y)) { m = 0; info = 'nhường người đi bộ'; } }
     if (m) { /* đoán trước 1,2 giây: xe hay người nào sắp chạm mình thì phanh, sắp tới gần thì chạy chậm */

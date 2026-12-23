@@ -1249,15 +1249,25 @@ function drawFlag(x, y, dir, seed, len, size = 1) {
   g.lineCap = 'round'; for (const [c, w] of [['#1d1a26', 3.4], ['#c9a063', 1.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke(); } g.lineCap = 'butt';
   g.save(); g.transform(dir * Math.cos(d), Math.sin(d), -dir * Math.sin(a), Math.cos(a), tx, ty); g.drawImage(flags, f * 96, 0, 96, 80, -2, -4, 39 * z, 32 * z); g.restore();
 }
-// Cột điện có công tơ: cot_dien.webp 3 kiểu, ô 150x420. Khoảng một nửa số dãy nhà có một cột, sát tường, né hẻm
-const powerX = (i, j) => { if (hash(i, j, 89) % 9 > 4) return null; const A = alley(i, j), q = [6, 1, 5, 7][hash(i, j, 88) % 4], x = wide(0, i) + 4 + 3 * q - 1.5; return x > PX - ROAD + wide(0, i) - 1.5 || q === A || lotAt(i, j, q) === -1 ? null : start(0, i) + x; };
+// Cột điện có công tơ: cot_dien.webp 3 kiểu, ô 150x420. Khoảng nửa số dãy nhà có một cột sát tường, né hẻm; hai khu liền nhau (i chẵn, i lẻ) cùng có hoặc cùng không để cột nào cũng có dây nối
+const powerX = (i, j) => {
+  if (hash(i >> 1, j, 89) % 9 > 3) return null;
+  const A = alley(i, j), q = [6, 1, 5, 7, 0].find(q => 3 * q + 4 <= PX - ROAD && q !== A && lotAt(i, j, q) !== -1);
+  return q === undefined ? null : start(0, i) + wide(0, i) + 2.5 + 3 * q;
+};
 function drawPower(o) {
   g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(o.sx + 3, o.sy, 13, 6, 0, 0, 7); g.fill();
   g.drawImage(grid, o.pw * 150, 0, 150, 420, o.sx - 37.5, o.sy - 205, 75, 210);
 }
-function drawWires(o) {                                            // 4 sợi dây võng nối hai cột cùng dãy phố
-  g.strokeStyle = 'rgba(24,20,30,.8)'; g.lineWidth = 1.3; g.beginPath();
-  for (let k = 0; k < 4; k++) { const [x0, y0] = o.wa, [x1, y1] = o.wb, d = k * 5; g.moveTo(x0, y0 + d); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 40 + k * 11, x1, y1 + d); } g.stroke();
+// Dây điện từ cột a sang cột b: 3 sợi từ 3 sứ và 1 sợi cáp to thấp hơn. Chia khúc 3 ô, mỗi khúc xếp lớp theo chỗ của nó để không bị nhà bên phải đè lên
+const WIRES = [[-14.5, 190, 40], [-.5, 193, 40], [13.5, 195, 40], [-3, 166, 66]];
+function wireParts(xa, xb, Y) {
+  const n = Math.ceil((xb - xa) / 3), a = proj(xa, Y), b = proj(xb, Y), at = (w, t) => [a[0] + (b[0] - a[0]) * t + w[0], a[1] + (b[1] - a[1]) * t - w[1] + 2 * t * (1 - t) * w[2]];
+  return Array.from({ length: n }, (_, m) => ({ d: xa + (xb - xa) * (m + 1) / n + Y, wire: WIRES.map(w => [at(w, m / n), at(w, (m + .5) / n), at(w, (m + 1) / n)]) }));
+}
+function drawWires(o) {
+  g.strokeStyle = '#1b1822'; g.lineJoin = 'round';
+  o.wire.forEach((p, k) => { g.lineWidth = k > 2 ? 2.4 : 1.3; g.beginPath(); p.forEach(([x, y], n) => n ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); });
 }
 // Dây cờ nhỏ giăng ngang hẻm, ngang phố: a, b là hai đầu dây trên màn hình; xe chạy dưới thì mờ đi
 function drawString(o) {
@@ -1269,7 +1279,7 @@ function drawString(o) {
 }
 function drawProp(p) {
   const k = p.k, big = k in BIG, C = big ? LCELL : k < 24 ? PCELL : PCELL2, w = C.w / 2, h = C.h / 2, [img, lamps, n, cols] = big ? [large, panes3, BIG[k], 2] : k < 24 ? [props, panes, k, 6] : [props2, panes2, k === 37 ? 7 : k > 37 ? k - 26 : k - 24, 6], X = p.sx - C.ax / 2, Y = p.sy - C.ay / 2;
-  const d = dark(), al = playing && [[me.x, me.y], [goal.cx, goal.cy]].some(([x, y]) => x + y < p.d && behind(p, ...proj(x, y))) ? .35 : 1; g.globalAlpha = al; // nhà che xe hoặc che điểm đón trả thì mờ đi
+  const d = dark(), al = veil(p); g.globalAlpha = al;
   const tree = k === HOUSES ? hash(p.d * 4 | 0, 7, 5) % 5 : 0;   // cay.webp: bàng, phượng, bằng lăng, cau; 0 là cây cũ
   if (tree) { g.fillStyle = 'rgba(25,20,35,.3)'; g.beginPath(); g.ellipse(p.sx, p.sy - 4, 34, 15, 0, 0, 7); g.fill(); g.drawImage(plants, (tree - 1) * 380, 0, 380, 400, p.sx - 95, p.sy - 198, 190, 200); }
   else g.drawImage(img, n % cols * C.w, (n / cols | 0) * C.h, C.w, C.h, X, Y, w, h);
@@ -1280,6 +1290,7 @@ function drawProp(p) {
   } else if (d && k > HOUSES && k < 24 && k !== TABLE) glow(p.sx - 20, p.sy - 45, 95, 'am', .85);
   g.globalAlpha = 1;
 }
+const veil = p => playing && [[me.x, me.y], [goal.cx, goal.cy]].some(([x, y]) => x + y < p.d && behind(p, ...proj(x, y))) ? .35 : 1; // nhà che xe hoặc che điểm đón trả thì mờ đi, kéo theo cờ treo trên nhà
 const behind = (p, x, y) => { const b = p.k in BIG; return Math.abs(x - p.sx + (b ? 60 : 20)) < (b ? 185 : 120) && y < p.sy && y > p.sy - (b ? 560 : isHouse(p.k) ? 330 : 150); }; // điểm (x, y) trên màn hình có nằm sau hình nhà không
 function draw(now) {
   const [cx, cy] = proj(me.x, me.y), [offX, offY] = camera();
@@ -1313,7 +1324,7 @@ function draw(now) {
     }
     const PW = powerX(i, j); if (PW != null) {
       const Y = Y0 + qy - .5, [sx, sy] = proj(PW, Y); if (vis(sx, sy, 60, 230)) list.push({ d: PW + Y, sx, sy, pw: hash(i, j, 87) % 3 });
-      const R = powerX(i + 1, j); if (R != null) { const b = proj(R, Y); list.push({ d: PW + Y + .1, wa: [sx, sy - 190], wb: [b[0], b[1] - 190] }); }
+      const R = powerX(i + 1, j); if (R != null) for (const o of wireParts(PW, R, Y)) if (vis(...o.wire[3][1], 80, 80)) list.push(o);
     }
     if (panel(i, j)) { const [sx, sy] = proj(X0 + qx - 1, Y0 + wy + 2.4); if (vis(sx, sy, 120, 130)) list.push({ d: X0 + qx + Y0 + wy + 1.4, sx, sy, kind: 1, tilt: -.5, text: panel(i, j) }); }
     // đèn đường dọc hai mặt phố ngang, so le nhau; né miệng hẻm
@@ -1326,7 +1337,7 @@ function draw(now) {
       if (q === A) continue;
       const k = lotAt(i, j, q), back = lotAt(i, j, q + 12);
       if (k >= 0 && isHouse(k)) put(X0 + X + (k in BIG ? 3 : 0), Y0 + qy - 1, k, SHOP[k] || k !== 36 && hash(i * 8 + q, j, 90) % 5 < 3); else if (k >= 0) put(X0 + X - 1.2, Y0 + qy - 1.3, k);
-      if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const [sx, sy] = proj(X0 + X - 2.93, Y0 + qy - .95); if (vis(sx, sy, 90, 160)) list.push({ d: X0 + X + Y0 + qy - 3.45, sx, sy: sy - (HOOK[k] || 155), flag: 1 + hash(i * 8 + q, j, 96) % 1000 }); }
+      if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const hx = X + (k in BIG ? 3 : 0), [nx, ny] = proj(X0 + hx, Y0 + qy - 1), [sx, sy] = proj(X0 + X - 2.93, Y0 + qy - .95); if (vis(sx, sy, 90, 260)) list.push({ d: X0 + X + Y0 + qy - 3.45, sx, sy: sy - (HOOK[k] || 155), flag: 1 + hash(i * 8 + q, j, 96) % 1000, nha: { k, d: X0 + hx + Y0 + qy - 3.5, sx: nx, sy: ny } }); }
       const h = hash(i * 8 + q, j, 93); if (k >= 0 && isHouse(k) && h % 5 < 2 && q !== (h & 8 ? A + 1 : A - 1)) { const [sx, sy] = proj(X0 + X - (h & 8 ? 2.6 : .4), Y0 + qy - .62); if (vis(sx, sy, 50, 90)) list.push({ d: X0 + X + Y0 + qy - 1.3, sx, sy, pot: h % 6 }); } // bồn hoa ở hai mép nhà, chừa cửa và chừa bảng đầu hẻm
       if (back > 0) put(X0 + X - 1, Y0 + wy + 2.4, back);
       // quán trà đá và xe hủ tiếu luôn có bộ bàn ghế nhựa bên cạnh
@@ -1378,10 +1389,10 @@ function draw(now) {
   list.sort((a, b) => a.d - b.d);
   for (const o of list) {
     if (o.prop) drawProp(o);
-    else if (o.flag) drawFlag(o.sx, o.sy, -1, o.flag, 36, .62);
+    else if (o.flag) { g.globalAlpha = veil(o.nha); drawFlag(o.sx, o.sy, -1, o.flag, 36, .62); g.globalAlpha = 1; }
     else if (o.a) drawString(o);
     else if (o.pw >= 0) drawPower(o);
-    else if (o.wa) drawWires(o);
+    else if (o.wire) drawWires(o);
     else if (o.pot >= 0) g.drawImage(plants, o.pot * 160, 400, 160, 160, o.sx - 40, o.sy - 76, 80, 80);
     else if (o.street) drawLamp(o);
     else if (o.post) drawPost(o);
