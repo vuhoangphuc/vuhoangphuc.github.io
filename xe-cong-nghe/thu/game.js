@@ -1582,12 +1582,12 @@ function adapt(ms) {
   before = 0; if (avg > 21 && sharp > 1) { before = avg; sharp = Math.max(1, sharp - .5); resize(); }
 }
 // Cuốc đầu tiên: nhắc từng bước theo việc người chơi đang làm, xong cuốc thì không hiện lại
-const HOC = ['Kéo cần lái để chạy', 'Chạy theo mũi tên vàng', 'Vào vòng tròn, thả tay để dừng', 'Theo mũi tên xanh tới nơi trả', 'Vào vòng xanh, dừng lại để trả'];
+const HOC = ['Chạm, giữ rồi kéo để lái xe', 'Giữ tay, chạy theo mũi tên vàng', 'Vào vòng vàng, nhấc tay để dừng', 'Chạy theo mũi tên xanh tới nơi trả', 'Vào vòng xanh, nhấc tay để trả'];
 let moved = 0;
 function lesson() {
   const near = goal && Math.hypot(me.x - goal.x, me.y - goal.y) < 9; if (playing && !paused) moved += me.v / 60;
   const k = !playing || save.hoc || me.down || caught || order.wait > 0 ? -1 : order.on ? near ? 4 : 3 : moved < 4 ? 0 : near ? 2 : 1;
-  show('hoc', k < 0 ? '' : k || matchMedia('(pointer:coarse)').matches ? HOC[k] : 'Kéo chuột hoặc bấm phím mũi tên để chạy'); $('hoc').hidden = k < 0;
+  show('hoc', k < 0 ? '' : HOC[k]); $('hoc').hidden = k < 0;
 }
 // Đang chở thì màn hình chỉ giữ điểm đến, đồng hồ và tiền ca. Khung nhiệm vụ tự thu, trả xong tự mở lại; người chơi tự bấm mở thì để yên
 let carrying = false, folded = false;
@@ -1756,7 +1756,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798006441'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798006602'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };

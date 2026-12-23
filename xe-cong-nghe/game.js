@@ -1580,12 +1580,12 @@ function adapt(ms) {
   before = 0; if (avg > 21 && sharp > 1) { before = avg; sharp = Math.max(1, sharp - .5); resize(); }
 }
 // Cuốc đầu tiên: nhắc từng bước theo việc người chơi đang làm, xong cuốc thì không hiện lại
-const HOC = ['Kéo cần lái để chạy', 'Chạy theo mũi tên vàng', 'Vào vòng tròn, thả tay để dừng', 'Theo mũi tên xanh tới nơi trả', 'Vào vòng xanh, dừng lại để trả'];
+const HOC = ['Chạm, giữ rồi kéo để lái xe', 'Giữ tay, chạy theo mũi tên vàng', 'Vào vòng vàng, nhấc tay để dừng', 'Chạy theo mũi tên xanh tới nơi trả', 'Vào vòng xanh, nhấc tay để trả'];
 let moved = 0;
 function lesson() {
   const near = goal && Math.hypot(me.x - goal.x, me.y - goal.y) < 9; if (playing && !paused) moved += me.v / 60;
   const k = !playing || save.hoc || me.down || caught || order.wait > 0 ? -1 : order.on ? near ? 4 : 3 : moved < 4 ? 0 : near ? 2 : 1;
-  show('hoc', k < 0 ? '' : k || matchMedia('(pointer:coarse)').matches ? HOC[k] : 'Kéo chuột hoặc bấm phím mũi tên để chạy'); $('hoc').hidden = k < 0;
+  show('hoc', k < 0 ? '' : HOC[k]); $('hoc').hidden = k < 0;
 }
 // Đang chở thì màn hình chỉ giữ điểm đến, đồng hồ và tiền ca. Khung nhiệm vụ tự thu, trả xong tự mở lại; người chơi tự bấm mở thì để yên
 let carrying = false, folded = false;
