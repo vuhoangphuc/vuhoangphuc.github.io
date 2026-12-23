@@ -2,9 +2,8 @@
 // ---- Bản đồ: lưới phố lặp vô tận. 1 ô = hình thoi 80x40px, mỗi chu kỳ PX x PY ô gồm đường (0..ROAD) rồi khu nhà.
 // Tăng PX thì dãy phố dài thêm.
 const PX = 31, PY = 13, ROAD = 5, HX = 40, HY = 20;
-// lai: file lai_*.webp; thứ tự = cột mũ trong hieu_ung.webp = cột trong nga.webp
-// o: thứ tự của nhân vật trong dau.js, nga.webp, hieu_ung.webp, bien_ban.webp (cột 3 là cụ già đã bỏ); nu: xế nữ, đổi xưng hô
-const WHO = [{ name: 'Boy phố', lai: 'boypho', o: 0 }, { name: 'Anh shipper', lai: 'shipper', o: 1 }, { name: 'Dân văn phòng', lai: 'vanphong', o: 2 }, { name: 'Chị ninja', lai: 'ninja', o: 4, nu: true }];
+// lai: file lai_*.webp; thứ tự trong WHO = hàng trong dau.js = cột trong nga.webp, hieu_ung.webp, bien_ban.webp; nu: xế nữ, đổi xưng hô
+const WHO = [{ name: 'Boy phố', lai: 'boypho' }, { name: 'Anh shipper', lai: 'shipper' }, { name: 'Dân văn phòng', lai: 'vanphong' }, { name: 'Chị ninja', lai: 'ninja', nu: true }];
 const RIDES = ['Quây', 'Đờ Rim', 'Vi Giần', 'Ét Hát', 'Ẹc Xi Tơ', 'Uyn Nơ', 'Rai Đờ', 'Cúp']; // cột trong xe.webp
 // START: xe có sẵn là Cúp. SPEC theo thứ tự RIDES: [giá mở khoá (nghìn), tốc độ tối đa, độ bốc, độ bẻ lái]
 const START = 7, SPEC = [[100, 8.6, 7, 6], [150, 8.8, 6.5, 6], [300, 9.2, 8, 6.3], [1200, 11, 9.5, 7], [600, 10.2, 8.5, 6], [500, 10, 7.5, 6.2], [800, 11, 9, 5.3], [0, 8.2, 6, 6.5]];
@@ -1164,7 +1163,7 @@ function update(dt) {
 // lai_*.webp: mỗi hàng một xe, cột như xe_quay.webp, thêm 14 nhìn thẳng từ trước, 15 nhìn thẳng từ sau
 function drawMe(ctx, row, o, col = [14, 0, 6, 10, 15][row], who_ = who, pick_ = pick, hat_ = hat) {
   if (!people[who_]) return;                                       // ảnh nhân vật đang tải
-  const [x, y, w] = DAU[WHO[who_].o][row][pick_], cx = x + w / 2;
+  const [x, y, w] = DAU[who_][row][pick_], cx = x + w / 2;
   const load = () => {
     if (!o || !o.on) return;
     if (o.ride) {
@@ -1319,7 +1318,7 @@ function drawBit(b) {
   if (b.item >= 0) g.drawImage(goods, b.item * 256, 256, 256, 256, -s / 2, -s / 2, s, s);
   else if (b.k === PARCEL) g.drawImage(parcel, 5 * FX, (b.row ?? 2) * FX, FX, FX, -s / 2, -s / 2, s, s);
   else if (b.k === HELMET && hat) g.drawImage(hats, 5 * FX, (hat - 1) * FX, FX, FX, -s / 2, -s / 2, s, s);
-  else g.drawImage(fx, (b.k === HELMET ? WHO[who].o : b.k) * FX, 0, FX, FX, -s / 2, -s / 2, s, s);
+  else g.drawImage(fx, (b.k === HELMET ? who : b.k) * FX, 0, FX, FX, -s / 2, -s / 2, s, s);
   g.restore();
 }
 // Đèn đường: cột trên vỉa hè, cần vươn ra lòng đường. s: 1 vươn sang phải màn hình, -1 sang trái
@@ -1497,7 +1496,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     else if (o.ped) { const [x, y] = proj(o.ped.x, o.ped.y); if (vis(x, y, 60, 90)) drawPed(o.ped, x, y); }
     else if (o.bit) drawBit(o.bit);
     else if (o.pose) drawPose(falls, me.k, 0, ...proj(me.x, me.y), 0, 0, Math.cos(me.h) < 0);
-    else if (o.rider) drawFaller(...proj(me.rx, me.ry), [falls, WHO[who].o, 1], [falls, WHO[who].o, 2], Math.cos(me.h) < 0);
+    else if (o.rider) drawFaller(...proj(me.rx, me.ry), [falls, who, 1], [falls, who, 2], Math.cos(me.h) < 0);
     else if (o.guest) drawFaller(...proj(me.px, me.py), [guests, 5, order.g], [guests, 6, order.g], Math.cos(me.h) >= 0);
     else if (o.stand) {
       g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(o.x + 2, o.y, 14, 6, 0, 0, 7); g.fill();
@@ -1685,7 +1684,7 @@ function fine() {
   $('fineWhy').textContent = acc ? `${why}: đâm ${acc[2]}` : why; $('fineSay').textContent = both ? quip(NGA[acc[0] % PANES]) : ''; $('finePart').textContent = acc ? `Đền ${acc[2]} ${vnd(acc[1])} + phạt ${vnd(sum)}` : '';
   $('fineSum').textContent = `−${vnd(sum + (acc ? acc[1] : 0))}`; $('fineLeft').textContent = save.wallet < 0 ? `Ví đang nợ ${purse(-save.wallet)}, chạy thêm chuyến để trả nhé.` : `Ví còn ${purse(save.wallet)}.`;
   const c = $('fineCop').getContext('2d'); c.clearRect(0, 0, 400, 260);
-  c.drawImage(ticket, 5 * 200, 0, 200, 260, 0, 0, 200, 260); c.drawImage(ticket, WHO[who].o * 200, 0, 200, 260, 200, 0, 200, 260); // CSGT ghi biên bản, nhân vật gãi đầu
+  c.drawImage(ticket, 5 * 200, 0, 200, 260, 0, 0, 200, 260); c.drawImage(ticket, who * 200, 0, 200, 260, 200, 0, 200, 260); // CSGT ghi biên bản, nhân vật gãi đầu
   $('fine').showModal(); $('fine').shown = performance.now(); snd('fine'); buzz(250);
 }
 // Không có nút: chạm đâu cũng đóng, bỏ qua chạm đang dở lúc hộp vừa hiện. Bàn phím: Enter, dấu cách hoặc Esc
@@ -1758,7 +1757,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798005148'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798005963'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
