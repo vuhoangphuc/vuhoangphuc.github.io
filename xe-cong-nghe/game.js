@@ -553,8 +553,9 @@ function newStop() {
   if (order.on && !order.ride && LIVES[s.k] !== undefined && LIVES[s.k] !== order.g) order.to = LIVES[s.k];
   goal = s; order.seen.push(...parts(s), ...(order.ride ? [order.g] : [order.item, order.on ? order.to : sender()])); order.dist = d; order.t = 0; order.par = d / 3 + (order.rush ? 12 : 20);    // par: quá số giây này là trễ
 }
+const WAIT_MAX = 20;
 const WAIT = [3, 32];                                             // giây chờ cuốc mới: hên nhất 3, xui nhất (vận may 20%) khoảng 23, rồi nhân theo cấp, ban đêm lâu thêm 40%, lệch ngẫu nhiên 20%
-const idle = (l = luck, k = rank(), r = Math.random()) => (WAIT[0] + WAIT[1] * (1 - l) ** 2) * RANKS[k][4] * (1 + .4 * dark()) * (.8 + r * .4);
+const idle = (l = luck, k = rank(), r = Math.random()) => Math.min(WAIT_MAX, (WAIT[0] + WAIT[1] * (1 - l) ** 2) * RANKS[k][4] * (1 + .4 * dark()) * (.8 + r * .4)); // xui mấy cũng không chờ quá WAIT_MAX giây
 // Nối cuốc trong ca. Tiện đường: khách mới ở gần chỗ vừa trả, tới đón trong TIEN giây thì cộng EXTRA_TIEN. Khách quen: khách từng chấm 5 sao gọi lại, không bao giờ ngay cuốc kế tiếp
 const TIEN = 25, EXTRA_TIEN = 10, QUEN = 1.2, NEAR_PAY = .8, HOI_GAN = 5; // HOI_GAN: chờ bao nhiêu giây thì hiện nút nhận cuốc gần
 let fans = [];
