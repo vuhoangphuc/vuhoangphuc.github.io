@@ -1544,13 +1544,14 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   const [gx, gy] = proj(goal.x, goal.y), ax = (gx - cx) * Z, ay = (gy - cy) * Z;
   if (Math.hypot(ax, ay) > 130 && !me.down && !(order.wait > 0)) {
     const a = Math.atan2(ay, ax), r = (talk && Math.sin(a) < -.1 ? 165 : 100) + Math.sin(now / 180) * 4; // khách đang nói thì mũi tên hướng lên né ra ngoài bong bóng
-    g.save(); g.translate(W / 2 + Math.cos(a) * r, offY - 30 * Z + Math.sin(a) * r); g.rotate(a);
+    const px = W / 2 + Math.cos(a) * r, py = offY - 30 * Z + Math.sin(a) * r, low = $('hoc').hidden ? H : $('hoc').offsetTop - 28, up = py > low; // màn thấp: mũi tên không chui xuống dưới khung hướng dẫn
+    g.save(); g.translate(px, up ? low : py); g.rotate(a);
     g.fillStyle = order.on ? '#3ddc68' : '#ffc83d'; g.strokeStyle = '#1d1a26'; g.lineWidth = 5; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(24, 0); g.lineTo(-14, -18); g.lineTo(-6, 0); g.lineTo(-14, 18); g.closePath(); g.stroke(); g.fill(); g.restore();
     // khoảng cách đường chim bay tới điểm đến, 1 ô ≈ 5 m, làm tròn chục mét
     const m = Math.max(10, Math.round(Math.hypot(goal.x - me.x, goal.y - me.y) * .5) * 10);
     g.font = '700 18px So0, Handjet, ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4;
-    const tx = W / 2 + Math.cos(a) * (r - 40), ty = offY - 30 * Z + Math.sin(a) * (r - 40);
+    const tx = up ? Math.min(W - 26, Math.max(26, px + (px < W / 2 ? -50 : 50))) : W / 2 + Math.cos(a) * (r - 40), ty = up ? low : offY - 30 * Z + Math.sin(a) * (r - 40);
     const km = m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + 'km' : m + 'm';
     g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.strokeText(km, tx, ty); g.fillText(km, tx, ty);
   }
