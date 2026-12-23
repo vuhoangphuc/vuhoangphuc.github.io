@@ -202,18 +202,27 @@ function makeGround(wx, wy) {
   return c;
 }
 
-// ---- Ngày đêm: save.sky là giây trong chu kỳ, lưu lại nên đêm ngày nối tiếp qua các ca. 120 giây ngày, 45 giây tối dần, 120 giây đêm, 45 giây sáng dần: ngày và đêm dài bằng nhau
+// ---- Ngày đêm: save.sky là giây trong chu kỳ, lưu lại nên đêm ngày nối tiếp qua các ca; ngủ thì sang DAWN. 120 giây ngày, 45 giây tối dần, 120 giây đêm, 45 giây sáng dần: ngày và đêm dài bằng nhau
 const DAY = 120, DUSK = 45, CYCLE = 2 * (DAY + DUSK), NIGHT_PAY = 1.3;
 const darkAt = t => { const v = Math.max(0, Math.min(1, (t - DAY) / DUSK, (CYCLE - t) / DUSK)); return v * v * (3 - 2 * v); }; // vào ra êm, không gắt
 console.assert(!darkAt(0) && !darkAt(DAY) && darkAt(DAY + DUSK) === 1 && darkAt(CYCLE - DUSK) === 1 && darkAt(CYCLE) === 0, 'ngày đêm');
 { let n = 0; for (let t = .5; t < CYCLE; t++) n += darkAt(t) > .5; console.assert(Math.abs(n - CYCLE / 2) <= 1, 'ngày và đêm phải dài bằng nhau', n); }
 // Giờ trong game: một chu kỳ là 24 giờ, tối hẳn một nửa đúng 18:00, sáng một nửa đúng 6:00; nhảy từng 10 phút
 const hourAt = t => { const m = Math.floor(mod(18 + (t - DAY - DUSK / 2) / CYCLE * 24, 24) * 6 + 1e-6) * 10; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-console.assert(hourAt(DAY + DUSK / 2) === '18:00' && hourAt(CYCLE - DUSK / 2) === '06:00', 'giờ trong game');
+const DAWN = CYCLE - DUSK / 2 - CYCLE / 24;                                // 05:00, giờ ngủ dậy: trời còn tối, 14 giây sau thì sáng
+console.assert(hourAt(DAY + DUSK / 2) === '18:00' && hourAt(DAWN) === '05:00', 'giờ trong game');
 const dark = () => darkAt(save.sky), night = () => dark() > .5;
-// Độ hay gặp [ngày, đêm] theo thứ tự GUEST và GOODS: đêm vắng dân văn phòng, sinh viên, thầy bói; đông KTV, bợm nhậu; hàng chủ yếu là đồ ăn
-const GUEST_ODDS = [[3, .6], [3, .4], [3, .7], [2, 2], [.6, 4], [.5, 4], [2, .4], [2, 1], [2, 2.5], [1.5, 2.5], [.3, 3], [1, 3]], GOODS_ODDS = [[2, 5], [2, 4], [1.5, 1.5], [2, .4], [2, .2], [2, 1], [2, 5], [1.5, .6], [1, 5], [.4, 4], [.6, 4], [.6, 2]];
-const lot = (odds, n = odds.length, skip = []) => { const w = odds.slice(0, n).map((o, i) => skip.includes(i) ? 0 : o[+night()]); let r = Math.random() * w.reduce((a, b) => a + b); return w.findIndex(v => (r -= v) < 0); };
+// Thứ trong tuần: save.thu 0 là thứ hai, sang ngày lúc nửa đêm. Cuối tuần tính từ chiều thứ sáu. buoi: 0 sáng, 1 trưa, 2 chiều tối, 3 tối, 4 khuya
+const THU = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'], MIDNIGHT = DAWN - CYCLE / 24 * 5;
+const gio = () => mod(5 + (save.sky - DAWN) / CYCLE * 24 + 1e-6, 24), buoi = (h = gio()) => h < 5 ? 4 : h < 10 ? 0 : h < 16 ? 1 : h < 20 ? 2 : 3, weekend = () => save.thu > 4 || save.thu === 4 && gio() >= 16;
+console.assert(hourAt(MIDNIGHT) === '00:00', 'nửa đêm');
+// Mệt: save.met từ 0 tới 1, đầy sau 1,25 ca; quá .55 thì buồn ngủ, tired() từ 0 tới 1 là mức khó lái; quá WORN thì cảnh nhoè; đầy thì buộc phải ngủ. Ngủ thì về 0
+const MET = CYCLE * 1.25, WORN = .8, tired = () => Math.max(0, (save.met - .55) / .45);
+const wake = () => (save.thu + (gio() >= 10)) % 7;                  // ngủ dậy là thứ mấy: chạy thâu đêm tới sáng thì vẫn là hôm đó
+function sleep() { save.thu = wake(); save.sky = DAWN; save.met = 0; keep(); }
+// Độ hay gặp. Khách theo thứ tự GUEST: [sáng, trưa, chiều tối, tối, khuya, cuối tuần nhân thêm]: sáng đông văn phòng, sinh viên, bà cụ; tối đông KTV, bợm nhậu; cuối tuần nhậu và chơi nhiều, ít đi học đi làm. Hàng theo GOODS: [ngày, đêm]
+const GUEST_ODDS = [[5, 2, 4, 1, .3, .35], [4, 2.5, 1.5, .3, .1, 1], [4.5, 3, 3, 1, .2, .2], [1, 2.5, 2, 2.5, 1.5, 1.5], [.2, .6, 3, 4, 4, 1.6], [.1, .8, 3.5, 5, 3, 2.2], [2, 2.5, 1.5, .4, .2, 1.2], [1.5, 2.5, 2, 1.2, .3, 1.2], [.6, 2.5, 3, 3, 1.5, 1.7], [3, 1.5, 2, 2, 2.5, 1], [.1, .4, 1, 3.5, 3.5, 1.8], [2.5, .8, 2.5, 1.5, 2.5, .8]], GOODS_ODDS = [[2, 5], [2, 4], [1.5, 1.5], [2, .4], [2, .2], [2, 1], [2, 5], [1.5, .6], [1, 5], [.4, 4], [.6, 4], [.6, 2]];
+const lot = (odds, n = odds.length, skip = []) => { const w = odds.slice(0, n).map((o, i) => skip.includes(i) ? 0 : o.length > 2 ? o[buoi()] * (weekend() ? o[5] : 1) : o[+night()]); let r = Math.random() * w.reduce((a, b) => a + b); return w.findIndex(v => (r -= v) < 0); };
 console.assert(GUEST_ODDS.length === GUEST.length && GOODS_ODDS.length === GOODS.length && KEEPER.length === GOODS.length, 'độ hay gặp phải đủ khách và hàng');
 // Ánh đèn: cả cảnh được nhân với bản đồ sáng vẽ ở 1/4 độ nét, chỗ có đèn thì sáng lại. Nhờ vậy hình ban ngày dùng luôn cho ban đêm
 // WIN: tâm các cửa sổ sáng của từng nhà so với điểm neo, khớp nha_den.webp. SHOP: màu đèn của quán mở đêm; không có tên là đêm đóng cửa
@@ -323,7 +332,7 @@ function drawLights(b, x, y, dim) {
   // vệt đèn cách mũi xe GAP điểm ảnh ở mọi góc; mũi xe đo trên hình vì mỗi góc vẽ dài ngắn khác nhau
   const [row, flip] = dirOf(b.h), n = Math.hypot(dx, dy), up = b.auto && b.L.s < 0, [nx, ny] = b.auto ? [dx * (up ? 98 : 82) * long(b), dy * (up ? 98 : 82) * long(b) + (up ? b.auto === BAGAC ? 9 : -8 : 0)] : [NOSE[row][0] * (flip ? -1 : 1), NOSE[row][1]];
   const two = b.auto && b.auto !== BAGAC;                          // ô tô hai vệt, mỗi vệt thẳng một đèn pha; xe máy và ba gác một vệt
-  for (const e of two ? [-29, 29] : [0]) beams.push([x + nx + dx / n * GAP - Math.sin(b.h) * e, y + ny + dy / n * GAP + Math.cos(b.h) * .5 * e, b.h, 190 * L, (two ? 45 : 82) * L, k * (two ? .85 : 1)]);
+  for (const e of two ? [-29, 29] : [0]) beams.push([x + nx + dx / n * GAP - Math.sin(b.h) * e, y + ny + dy / n * GAP + Math.cos(b.h) * .5 * e, b.h, 190 * L, (two ? 110 : 82) * L, k * (two ? .8 : 1)]);
   const e = b.auto ? 82 : 40;                                     // ô tô dài hơn, để gần thì ánh đỏ hắt lên cửa xe
   glow(x - dx * e * L, y + 2 - dy * e * L, 42 * L, 'do', .5 * k, .55, .35);
 }
@@ -346,7 +355,7 @@ try { best = +localStorage.getItem('vongpho-tien') || 0; { const v = localStorag
 const MOC = [300, 180, 1200], OVER = 60, BONUS = .2, nextMoc = (m, ok) => Math.min(MOC[2], Math.max(MOC[1], Math.round(m * (ok ? 1.15 : .85) / 10) * 10)); // mốc đầu, sàn, trần
 let ca = 0, gross = 0;                                                       // giây còn lại của ca, âm là đang chạy nốt
 // ví, xe đã mua, điểm và số chuyến: giữ lại qua các ca. Người chơi cũ được tính sẵn tiền bằng kỷ lục
-let save = { wallet: Math.max(0, best), stars: [], trips: 0, owned: [START], warned: false, log: [], day: {}, sky: 0, moc: MOC[0], hoc: 0 };
+let save = { wallet: Math.max(0, best), stars: [], trips: 0, owned: [START], warned: false, log: [], day: {}, sky: 0, thu: 0, met: 0, moc: MOC[0], hoc: 0 };
 try { const o = JSON.parse(localStorage.getItem('sippo') || '{}'); for (const k in save) if (typeof o[k] === typeof save[k] && Array.isArray(o[k]) === Array.isArray(save[k])) save[k] = o[k]; } catch {}
 if (!save.owned.includes(START)) save.owned.push(START);
 if (save.trips) save.hoc = 1;                                    // người chơi cũ biết chơi rồi, khỏi hướng dẫn
@@ -440,7 +449,7 @@ function spawnPed(p, first, tries = 40) {
   const line = start(k, i) + (Math.random() < .5 ? -.45 : wide(k, i) + .45);
   const along = (ax ? me.y : me.x) + (first ? 3 + Math.random() * 16 : 8 + Math.random() * (reach() - 9)) * (Math.random() < .5 ? -1 : 1);
   const x = ax ? line : along, y = ax ? along : line; if (!first && (inView(x, y) || Math.hypot(x - me.x, y - me.y) > reach())) return tries ? spawnPed(p, first, tries - 1) : p; // hết lượt thì khung sau thử lại
-  const n = p.pet ? 4 : WALKERS, q = fresh(p.pet ? 4 : n * 2, x, y, peds.filter(o => o !== p && o.pet === p.pet), o => o.k + n * o.dye, q => p.pet || often(OFTEN.nguoi[q % n]));
+  const n = p.pet ? 4 : WALKERS, q = fresh(p.pet ? 4 : n * 2, x, y, peds.filter(o => o !== p && o.pet === p.pet), o => o.k + n * o.dye, q => p.pet || often(OFTEN.nguoi[q % n]) && !(q % n === 2 && weekend() && Math.random() < .8));
   if (p.pet) { p.road = i; p.dart = null; p.fall = 0; }
   return Object.assign(p, { ax, s, x, y, v: 0, k: q % n, dye: q / n | 0 });
 }
@@ -499,25 +508,26 @@ const SOLD = {
   'sách': [[2], [...HOME, 36, 36, 5, 15]], 'matcha': [[5, 21, 26], [...HOME, 36, 11, 2, 28, 45, 47]], 'bánh mì': [[19, 37], [...HOME, 36, 36, 15, 2, 13, 47, 46]], 'kem trộn': [[0, 11, 29], [...HOME, 8, 11]],
   'cơm tấm': [[24, 24, 1], [...HOME, 15, 7, 8, 37, 44, 47]], 'ốc xào': [[35], [...HOME, 25, 8, 7]], 'cháo vịt': [[25, 9], [...HOME, 8, 7, 15]], 'hoa hồng': [[37, 29], [...HOME, 8, 9]] };
 const LIVES = { 2: 2, 15: 2, 30: 2, 36: 2, 7: 3, 9: 3, 13: 0, 5: 0, 44: 0, 45: 2, 47: 0 };    // người nhận hợp với nơi giao: tiệm nét là sinh viên, nhà nghỉ là anh Tây...
-// Chuyến của từng khách theo thứ tự GUEST: [đón ở, trả ở, lúc nào (0 cả ngày, 1 ngày, 2 đêm), câu nói khi lên xe]
+// Chuyến của từng khách theo thứ tự GUEST: [đón ở, trả ở, lúc nào (0 cả ngày, 1 ngày, 2 đêm), câu nói khi lên xe, { b: chỉ các buổi này, c: true chỉ cuối tuần, false chỉ ngày thường }]
 const TRIPS = [
-  [[HOME, [5, 1], 1, 'Ăn sáng lẹ rồi còn chấm công!'], [[5], [13], 1, 'Cuối tháng rồi, {t} đi... thăm cái xe!'], [[5, 1], HOME, 0, 'Tan làm rồi, về nhà thôi {x}!'], [[1, 24], HOME, 2, 'Tăng ca xong ăn vội hộp cơm, về ngủ!'], [HOME, [47, 44], 1, 'Trễ một phút trừ năm chục, lẹ {x} ơi!'], [[47], HOME, 0, 'Công ty hết hạn trách nhiệm rồi, về thôi!'], [[47, 44], [5, 26, 1], 1, 'Trốn sếp ra ngoài chút xíu nha {x}!'], [[44], HOME, 2, 'Tăng ca tự nguyện… bị ép tự nguyện!'], [[47], [45], 1, 'Em nhảy việc, đừng nói ai nha {x}!']],
+  [[HOME, [5, 1], 1, 'Ăn sáng lẹ rồi còn chấm công!', { b: [0], c: false }], [[5], [13], 1, 'Cuối tháng rồi, {t} đi... thăm cái xe!'], [[5, 1], HOME, 0, 'Tan làm rồi, về nhà thôi {x}!', { b: [2, 3], c: false }], [[1, 24], HOME, 2, 'Tăng ca xong ăn vội hộp cơm, về ngủ!'], [HOME, [47, 44], 1, 'Trễ một phút trừ năm chục, lẹ {x} ơi!', { b: [0], c: false }], [[47], HOME, 0, 'Công ty hết hạn trách nhiệm rồi, về thôi!', { b: [2, 3], c: false }], [[47, 44], [5, 26, 1], 1, 'Trốn sếp ra ngoài chút xíu nha {x}!', { b: [1], c: false }], [[44], HOME, 2, 'Tăng ca tự nguyện… bị ép tự nguyện!'], [[47], [45], 1, 'Em nhảy việc, đừng nói ai nha {x}!', { c: false }], [HOME, [28, 26], 1, 'Cuối tuần, đi xả stress bằng ví!', { c: true }], [HOME, [47], 1, 'Cuối tuần mà sếp vẫn gọi, khổ ghê!', { c: true }], [HOME, [25, 9, 8], 2, 'Cuối tuần, tối nay quẩy tới bến!', { c: true }]],
   [[HOME, [12], 0, 'Cho ngoại đi hốt thang thuốc!'], [[0], HOME, 0, 'Ngoại mua chai nước mắm, chạy êm nha con!'], [HOME, [17], 1, 'Đêm qua ngoại nằm mơ thấy số!'], [HOME, [11], 1, 'Ngoại đi uốn cái tóc cho trẻ!'], [HOME, [46], 1, 'Ngoại đi lãnh lương hưu nè con!']],
-  [[[30, 31], [36], 1, 'Tới Bôn Ba lẹ {x} ơi, sắp điểm danh!'], [[36], [30, 31], 1, 'Học xong rồi, về trọ nấu mì thôi!'], [[36], [15, 10, 26], 1, 'Thầy cho nghỉ sớm, đi xoã thôi {x}!'], [[15], [36], 1, 'Cày game quên mất hôm nay thi!'], [[30], [2], 1, 'Mua sách xong là hết tiền ăn luôn!'], [[30, 2], [15], 0, 'Em đi... học nhóm ở tiệm nét!'], [[30, 36], [45, 47], 1, 'Em đi phỏng vấn, lương trả bằng kinh nghiệm!'], [[2, 5], [10, 26], 1, 'Học xong rồi, trà đá thôi {x}!'], [[15, 10], [30], 2, 'Về lẹ {x} ơi, chủ trọ sắp khoá cổng!']],
-  [[[7], [4, 6, 16], 0, 'Tôi muốn ăn mắm tôm... thử thôi!'], [[7], [0, 28, 5], 1, 'Tôi đi mua nón lá!'], [[9, 25], [7], 2, 'Về khách sạn, tôi một hai ba dô rồi!'], [[5, 4], [7], 0, 'Cà phê sữa đá, tôi thức ba ngày!']],
-  [[[30, 31], [8], 0, 'Tới quán lẹ nha {x}, em sắp vô ca!'], [[8], [30, 31], 0, 'Tan ca rồi, chở em về nha {x}!'], [[8], [7], 2, 'Chở em qua nhà nghỉ Tuỳ Anh nha!'], [[30, 31], [7], 0, 'Qua nhà nghỉ Tuỳ Anh nha {x}!'], [[7], [8, 30, 31], 0, 'Xong việc rồi, đi thôi {x}!'], [[11, 29], [8], 0, 'Tóc mới làm đó, {x} chạy êm nha!'], [[8], [6, 4, 24, 35], 2, 'Hát đói bụng quá, đi ăn khuya!']],
-  [[HOME, [9, 25, 16], 0, 'Anh đi họp... tổ dân phố!'], [[9, 25, 16], HOME, 0, 'Chở anh về, vợ gọi mười cuộc rồi!'], [[9, 25], [8], 2, 'Tăng hai! Hôm nay anh hát!'], [[8, 9], [4, 6], 2, 'Làm tô phở cho tỉnh đã!'], [[9, 25], [7], 2, 'Vợ khoá cửa rồi, cho anh ra nhà nghỉ!']],
+  [[[30, 31], [36], 1, 'Tới Bôn Ba lẹ {x} ơi, sắp điểm danh!', { b: [0, 1], c: false }], [[36], [30, 31], 1, 'Học xong rồi, về trọ nấu mì thôi!', { b: [1, 2], c: false }], [[36], [15, 10, 26], 1, 'Thầy cho nghỉ sớm, đi xoã thôi {x}!', { b: [1, 2], c: false }], [[15], [36], 1, 'Cày game quên mất hôm nay thi!', { c: false }], [[30], [2], 1, 'Mua sách xong là hết tiền ăn luôn!'], [[30, 2], [15], 0, 'Em đi... học nhóm ở tiệm nét!'], [[30, 36], [45, 47], 1, 'Em đi phỏng vấn, lương trả bằng kinh nghiệm!', { c: false }], [[2, 5], [10, 26], 1, 'Học xong rồi, trà đá thôi {x}!', { b: [1, 2], c: false }], [[15, 10], [30], 2, 'Về lẹ {x} ơi, chủ trọ sắp khoá cổng!'], [[30, 31], [10, 26], 0, 'Cuối tuần, trốn deadline đi trà sữa!', { c: true }], [[30], [15], 0, 'Cuối tuần leo rank, thứ hai leo tường!', { c: true }]],
+  [[[7], [4, 6, 16], 0, 'Tôi muốn ăn mắm tôm... thử thôi!'], [[7], [0, 28, 5], 1, 'Tôi đi mua nón lá!'], [[9, 25], [7], 2, 'Về khách sạn, tôi một hai ba dô rồi!'], [[5, 4], [7], 0, 'Cà phê sữa đá, tôi thức ba ngày!'], [[7], [25, 8], 2, 'Cuối tuần, tôi học nói dô dô!', { c: true }]],
+  [[[30, 31], [8], 0, 'Tới quán lẹ nha {x}, em sắp vô ca!'], [[8], [30, 31], 0, 'Tan ca rồi, chở em về nha {x}!'], [[8], [7], 2, 'Chở em qua nhà nghỉ Tuỳ Anh nha!'], [[30, 31], [7], 0, 'Qua nhà nghỉ Tuỳ Anh nha {x}!'], [[7], [8, 30, 31], 0, 'Xong việc rồi, đi thôi {x}!'], [[11, 29], [8], 0, 'Tóc mới làm đó, {x} chạy êm nha!'], [[8], [6, 4, 24, 35], 2, 'Hát đói bụng quá, đi ăn khuya!'], [[30, 31], [8], 0, 'Cuối tuần đông khách, chạy lẹ nha {x}!', { c: true }]],
+  [[HOME, [9, 25, 16], 0, 'Anh đi họp... tổ dân phố!'], [[9, 25, 16], HOME, 0, 'Chở anh về, vợ gọi mười cuộc rồi!'], [[9, 25], [8], 2, 'Tăng hai! Hôm nay anh hát!'], [[8, 9], [4, 6], 2, 'Làm tô phở cho tỉnh đã!'], [[9, 25], [7], 2, 'Vợ khoá cửa rồi, cho anh ra nhà nghỉ!'], [HOME, [25, 9], 0, 'Cuối tuần, không say không về nha!', { c: true }], [[25], [9], 2, 'Tăng hai! Cuối tuần mà, lo gì!', { c: true }], [HOME, [25], 0, 'Thứ mấy cũng là thứ nhậu!', { c: false }]],
   [[HOME, [14, 12], 0, 'Thầy đi xem giờ cho người ta!'], [[14, 12], [17], 1, 'Thầy bấm được con số đẹp lắm!'], [[17], HOME, 0, 'Trật một số thôi con ơi...'], [[12], HOME, 2, 'Nhà này có vong, thầy tới cúng!']],
   [[HOME, [5, 9], 0, 'Anh đi hội thảo đổi đời, em đi luôn không?'], [[5], HOME, 0, 'Anh tới tư vấn cho một gia đình!'], [[13], [5], 1, 'Anh vừa... tái cơ cấu tài sản xong!'], [[5], [46], 1, 'Anh đi vay... à không, đi đầu tư!'], [[45], [9], 0, 'Vừa gọi vốn xong, chưa ai bắt máy!'], [[9], [7], 2, 'Tuyến trên bao anh khách sạn năm sao!']],
-  [[[11, 29], [5, 26], 0, 'Tóc xong rồi, đi check in liền!'], [HOME, [11, 28], 1, 'Cả nhà theo em đi làm đẹp nha!'], [[5, 26], [9, 16], 0, 'Đi review quán ăn nè cả nhà!'], [[8, 9], HOME, 2, 'Live xong rồi, mặt em cười muốn đơ!']],
+  [[[11, 29], [5, 26], 0, 'Tóc xong rồi, đi check in liền!'], [HOME, [11, 28], 1, 'Cả nhà theo em đi làm đẹp nha!'], [[5, 26], [9, 16], 0, 'Đi review quán ăn nè cả nhà!'], [[8, 9], HOME, 2, 'Live xong rồi, mặt em cười muốn đơ!'], [HOME, [26, 28], 1, 'Cuối tuần đông người, live mới đã!', { c: true }]],
   [[HOME, [12], 1, 'Em vô ca trực nhà thuốc nha {x}!'], [[12], HOME, 1, 'Trực xong rồi, chân em hết là của em!'], [HOME, HOME, 2, 'Em đi chích thuốc tại nhà cho bệnh nhân!'], [[24, 4, 6], HOME, 2, 'Ăn khuya xong rồi, về ngủ bù thôi!'], [HOME, [37], 2, 'Ghé mua ly cà phê, đêm nay em trực!']],
-  [[HOME, [8, 9], 2, 'Đêm nay anh lên nhạc, chạy lẹ nha!'], [[8, 9], HOME, 2, 'Xả nhạc xong, tai anh còn ù!'], [[8], [24, 35], 2, 'Hết ca rồi, đi ăn khuya!'], [[30, 31], [5], 1, 'Ngủ tới trưa, giờ kiếm ly cà phê!'], [HOME, [3], 1, 'Anh đi mua dây loa!']],
+  [[HOME, [8, 9], 2, 'Đêm nay anh lên nhạc, chạy lẹ nha!'], [[8, 9], HOME, 2, 'Xả nhạc xong, tai anh còn ù!'], [[8], [24, 35], 2, 'Hết ca rồi, đi ăn khuya!'], [[30, 31], [5], 1, 'Ngủ tới trưa, giờ kiếm ly cà phê!'], [HOME, [3], 1, 'Anh đi mua dây loa!'], [HOME, [8, 9], 2, 'Cuối tuần cháy vé, chạy lẹ nha!', { c: true }]],
   [[HOME, [31, 37], 2, 'Chú vô ca đêm, trễ là bị trừ lương!'], [[31, 37], HOME, 1, 'Gác xong đêm rồi, về ngủ ngày!'], [HOME, [47, 46], 2, 'Chú gác công ty, đêm nào cũng có người ở lại!'], [HOME, [36], 1, 'Chú gác cổng trường Bôn Ba!'], [[31], [10, 24], 2, 'Đổi ca rồi, đi uống trà đá!']],
 ];
 // Hai cuốc liền nhau tránh trùng khách, món, loại nơi và tên đường: order.seen ghi những gì cuốc này đã dùng, order.old là của cuốc trước
 const differ = (list, ok) => { const f = list.filter(ok); return f.length ? f : list; };  // hết lựa chọn khác thì đành trùng
 const parts = s => s.place.split(', ');
-const trip = (g, old = []) => any(differ(TRIPS[g].filter(t => !t[2] || t[2] === 1 + night()), t => [t[0], t[1]].every(ks => ks.some(k => !shut(k) && !old.includes(PLACE[k])))));
+const fits = ([, , , , { b, c } = {}]) => (!b || b.includes(buoi())) && (c === undefined || c === weekend()); // hợp buổi và hợp ngày trong tuần
+const trip = (g, old = []) => any(differ(differ(TRIPS[g].filter(t => !t[2] || t[2] === 1 + night()), fits), t => [t[0], t[1]].every(ks => ks.some(k => !shut(k) && !old.includes(PLACE[k])))));
 console.assert(GOODS.every(n => SOLD[n]) && TRIPS.length === GUEST.length && TRIPS.every(l => [1, 2].every(w => l.some(t => !t[2] || t[2] === w))), 'món nào cũng có chỗ bán, khách nào ngày hay đêm cũng có chuyến');
 const CURB = .8;                                                    // tâm vòng đón trả cách mép vỉa hè; vòng rộng .7 nên nằm sát lề
 // Mép nhà nào có bồn hoa: 0 không, âm ở mép trái, dương ở mép phải, độ lớn là 1 + mẫu bồn. Chừa cửa và chỗ khách đứng ở giữa, chừa cả bảng đầu hẻm
@@ -745,6 +755,7 @@ const DRIVER_DEM = ['Đêm hôm {k} đi đâu đó?', '{d} chạy ca đêm, tỉ
 // Tài xế bắt chuyện với khách
 const DRIVER = ['{k} ngồi chắc chưa?', '{k} cho {d} xin 5 sao nha!', '{d} chạy êm không {k}?', 'Nay {d} mới chạy cuốc đầu!', '{k} đi đâu mà vui thế?', '{d} chạy từ sáng giờ chưa ăn gì!'];
 // Riêng chở sinh viên thì tài xế hay kể chuyện ngày xưa
+const YAWN = ['Oáp…', 'Oáp… mắt díp lại rồi!', 'Thèm cái gối quá…', 'Oáp… ráng nốt rồi ngủ!'];
 const BRAG = ['Xưa {d} thạc sĩ Bách Khoa!', 'Hồi đó {d} thủ khoa đầu vào đấy!', 'Ráng học đi {k}, đừng như {d}!', 'Môn đó {d} qua ngay lần đầu!', 'Bằng của {d} giờ lót cốp xe!'];
 const grumble = k => {                                           // đang chở khách: khách nói một nửa, còn lại tài xế nói với khách hoặc tự than
   const r = order.on && order.ride ? Math.random() : 1; order.face = null;
@@ -804,7 +815,7 @@ function reset() {
   me = { x: 3.75, y: 3.75, h: Math.PI / 4, v: 0, k: pick, hurt: 0, down: 0 }; bits = [];
   luck = .35 + Math.random() * .65;    // ít khi vào ca đã xui tận mạng
   luckT = 4; cops.clear();                // may mắn: xui thì hay bị bom, gặp khách khó tính và CSGT; đổi dần trong ca
-  shift = Math.random() < .5 ? 0 : night() || Math.random() < .5 ? 1 : 2;  // 0 thường, 1 mưa, 2 giờ cao điểm (chỉ ban ngày)
+  shift = Math.random() < .5 ? 0 : night() && save.sky < DAWN || Math.random() < .5 ? 1 : 2;  // 0 thường, 1 mưa, 2 giờ cao điểm (chỉ ban ngày, tính từ 5 giờ sáng)
   rainT = 40 + Math.random() * 80; wet = shift === 1 ? 1 : 0;   // mưa tạnh giữa ca sau 40-120 giây
   cars = []; for (let i = 0; i < (shift === 2 ? 24 : 16); i++) { const c = { id: i }; cars.push(c); spawn(c, true); }
   peds = []; for (let i = 0; i < (shift === 2 ? 18 : 14); i++) peds.push(spawnPed({}, true)); for (let i = 0; i < 5; i++) peds.push(spawnPed({ pet: 1 }, true)); caught = guard = null;
@@ -1042,7 +1053,8 @@ function update(dt) {
       let want = Math.atan2(jy, jx);
       const axis = Math.round((want - Math.PI / 4) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 4;
       if (Math.abs(want - axis) < .26) want = axis;                 // hút nhẹ về hướng phố cho dễ đi thẳng
-      me.h = turn(me.h, want, SPEC[me.k][3] * (shift === 1 ? .75 : 1) * dt); // mưa: cua chậm hơn
+      want += Math.sin(clock * 1.3) * .2 * tired();                 // buồn ngủ: tay lái lảo đảo, cua cũng chậm
+      me.h = turn(me.h, want, SPEC[me.k][3] * (shift === 1 ? .75 : 1) * (1 - .35 * tired()) * dt); // mưa: cua chậm hơn
     }
     const hem = inAlley(me.x, me.y), pave = !hem && !onRoad(me.x, me.y);
     if (pave !== !!me.pave && !me.down && me.v > 1) { me.hop = .2; me.v *= pave ? .6 : .85; buzz(45); } // leo lên, tụt xuống lề: giật một cái, mất đà
@@ -1151,7 +1163,14 @@ function update(dt) {
     if (ca > 30 && ca - dt <= 30) say('Còn 30 giây là hết ca');
     if (ca > 0 && ca - dt <= 0) { snd('late'); if (order.on) say('Hết giờ! Chạy nốt cuốc này'); else order.wait = 1e9; } // chưa đón thì bỏ cuốc
     if ((ca -= dt) <= 0) { if (!order.on) order.wait = 1e9; if ((!order.on && !me.down && !caught || ca < -OVER) && !$('review').open) return endShift(); }
-    const was = night(); save.sky = (save.sky + dt) % CYCLE;
+    const was = night(), hom = save.sky; save.sky = (save.sky + dt) % CYCLE; if (hom < MIDNIGHT && save.sky >= MIDNIGHT) save.thu = (save.thu + 1) % 7;
+    save.met = Math.min(1, save.met + dt / MET);
+    if (save.met > WORN && !me.worn && !me.down) { me.worn = me.sleepy = true; say('Mệt lả rồi! Sắp phải ngủ'); }
+    if (save.met >= 1 && !order.on && !me.down && !caught && !$('review').open) return endShift(); // kiệt sức: đang chở thì giao nốt rồi mới gục
+    if (tired() && !me.down && !caught && (me.yawn = (me.yawn ?? 2) - dt) <= 0) { // ngáp: lúc đầu thưa, càng mệt càng dày
+      if (!me.sleepy) { me.sleepy = true; say('Buồn ngủ rồi! Khó giữ lái'); }
+      me.yawn = 24 - 12 * tired() + Math.random() * 8; snd('yawn', WHO[who].nu); if (!order.face && !order.talk) order.talk = { s: any(YAWN), t: 2.6 };
+    }
     if (night() !== was) { const rush = shift === 2 && !was; if (rush) shift = 0; say(was ? 'Trời sáng rồi! Hết cước đêm' : rush ? 'Trời tối, hết cao điểm. Cước đêm +30%' : 'Trời tối rồi! Cước đêm +30%'); }
   }
   if (playing && shift === 1 && (rainT -= dt) <= 0) { shift = 0; say('Tạnh mưa rồi! Hết tiền mưa +20%'); }
@@ -1603,12 +1622,13 @@ function frame(now) {
   const r = rank(), up = RANKS[r + 1], left = up && up[1] - save.trips; // cấp hiện tại và còn bao nhiêu cuốc nữa thì lên
   show('levelName', RANKS[r][0]); show('levelNext', !up ? 'Cấp cao nhất' : left > 0 ? `${left} cuốc nữa lên ${up[0]}` : `Cần ${up[2]}★ để lên ${up[0]}`);
   show('caNow', playing ? `Ca: ${gross}/${save.moc}k · ${ca > 0 ? `${ca / 60 | 0}:${String(ca % 60 | 0).padStart(2, '0')}` : `nốt ${Math.max(0, Math.ceil(OVER + ca))}s`}` : ''); $('caNow').classList.toggle('dat', gross >= save.moc); lesson();
-  show('gio', hourAt(save.sky)); $('gio').classList.toggle('toi', night());
+  { const z = playing && save.met > WORN ? Math.round((save.met - WORN) / (1 - WORN) * (calm ? 1 : 2 + Math.sin(clock * 1.1)) * 2) / 2 : 0, f = z ? `blur(${z}px)` : ''; if (cv.style.filter !== f) cv.style.filter = f; } // mệt lả: cảnh nhoè theo nhịp, chữ và nút vẫn rõ
+  show('gio', (save.thu === 6 ? 'CN ' : `T${save.thu + 2} `) + hourAt(save.sky)); $('gio').classList.toggle('toi', night());
   gauge('level', '--up', up ? Math.min(1, (save.trips - RANKS[r][1]) / (up[1] - RANKS[r][1])) : 1);
   $('gan').hidden = !(playing && ca > 0 && order.wait > 2 && order.cho > HOI_GAN); carry(playing && order.on);
   show('order', ca <= 0 && !order.on ? 'Hết giờ, tan ca thôi!' : order.wait > 0 ? order.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…' : (order.ride ? (order.on ? 'Chở ' : 'Đón ') + GUEST[order.g] : (order.on ? 'Giao ' : 'Lấy ') + order.item) + (order.on ? ' ' + '★'.repeat(order.stars) + '☆'.repeat(5 - order.stars) : '') + '\n' + goal.place);
   $('order').classList.toggle('on', order.on); $('order').classList.toggle('hang', !order.ride && !(order.wait > 0)); gauge('order', '--hang', GOODS.indexOf(order.item)); gauge('order', '--left', order.on ? Math.max(0, 1 - order.t / order.par) : 0); // vạch thời gian còn lại trước khi bị trễ
-  const tag = playing ? [shift === 1 && 'mua|Mưa +20%', shift === 2 && 'cao|Cao điểm +20%', night() && 'dem|Đêm +30%', order.rush && !(order.wait > 0) && 'gap|Hoả tốc x1,5', order.quen && !(order.wait > 0) && 'quen|Khách quen +20%', order.tien && !order.on && !(order.wait > 0) && `quen|Đón nhanh +${EXTRA_TIEN}k: ${Math.ceil(TIEN - order.t)}s`].filter(Boolean).join(';') : ''; // trạng thái ca và đơn, dựng lại khi đổi
+  const tag = playing ? [shift === 1 && 'mua|Mưa +20%', shift === 2 && 'cao|Cao điểm +20%', night() && 'dem|Đêm +30%', tired() && (save.met > WORN ? 'met|Mệt lả' : 'met|Buồn ngủ'), order.rush && !(order.wait > 0) && 'gap|Hoả tốc x1,5', order.quen && !(order.wait > 0) && 'quen|Khách quen +20%', order.tien && !order.on && !(order.wait > 0) && `quen|Đón nhanh +${EXTRA_TIEN}k: ${Math.ceil(TIEN - order.t)}s`].filter(Boolean).join(';') : ''; // trạng thái ca và đơn, dựng lại khi đổi
   const leaf = Math.round(luck * 4); if ($('luck').dataset.n != leaf) { $('luck').dataset.n = leaf; clover($('luck'), leaf); $('luck').title = $('luck').ariaLabel = `May mắn ${Math.round(luck * 100)}%`; }
   if ($('tags').dataset.k !== tag) { $('tags').dataset.k = tag; $('tags').replaceChildren(...(tag ? tag.split(';') : []).map(t => Object.assign(document.createElement('b'), { className: t.split('|')[0], textContent: t.split('|')[1] }))); }
   if (playing) {                                                  // báo trước đèn ở ngã tư sắp tới
@@ -1710,14 +1730,15 @@ function showHistory() {
 }
 $('purse').onclick = $('card').onclick = showHistory; $('history').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
 function endShift() {
-  const late = order.on, ok = gross >= save.moc, got = gross, lost = gross - money, bonus = ok ? Math.round(got * BONUS) : 0, m = save.moc, row = (a, b, c = '') => { const li = document.createElement('li'); li.className = c; li.append(Object.assign(document.createElement('span'), { textContent: a }), Object.assign(document.createElement('b'), { textContent: b })); return li; };
+  const kiet = save.met >= 1, late = order.on, ok = gross >= save.moc, got = gross, lost = gross - money, bonus = ok ? Math.round(got * BONUS) : 0, m = save.moc, row = (a, b, c = '') => { const li = document.createElement('li'); li.className = c; li.append(Object.assign(document.createElement('span'), { textContent: a }), Object.assign(document.createElement('b'), { textContent: b })); return li; };
   paused = true; release(); keys.clear();
   if (bonus) { earn(bonus); note(bonus, 'Thưởng đạt mốc ca'); }
   save.moc = nextMoc(m, ok); keep();
-  $('caTitle').textContent = ok ? 'Tan ca, đạt mốc!' : 'Tan ca!';
-  $('caList').replaceChildren(row('Số cuốc', trips + (trips ? ` · ${(rated / trips).toFixed(1)}★` : '')), row('Kiếm được', `${got}k / ${m}k`, ok ? 'dat' : ''), ...lost > 0 ? [row('Phạt, đền', '−' + vnd(lost), 'mat')] : [], ...bonus ? [row('Thưởng đạt mốc', '+' + vnd(bonus), 'dat')] : [], row('Mốc ca sau', save.moc + 'k'));
+  $('caTitle').textContent = kiet ? 'Kiệt sức rồi!' : ok ? 'Tan ca, đạt mốc!' : 'Tan ca!';
+  $('caList').replaceChildren(row('Số cuốc', trips + (trips ? ` · ${(rated / trips).toFixed(1)}★` : '')), row('Kiếm được', `${got}k / ${m}k`, ok ? 'dat' : ''), ...lost > 0 ? [row('Phạt, đền', '−' + vnd(lost), 'mat')] : [], ...bonus ? [row('Thưởng đạt mốc', '+' + vnd(bonus), 'dat')] : [], row('Mốc ca sau', save.moc + 'k'), row('Độ mệt', Math.round(save.met * 100) + '%', tired() ? 'mat' : ''));
+  $('caGo').hidden = $('caRest').hidden = kiet; $('caHoi').textContent = kiet ? 'Mắt mở hết lên, phải ngủ thôi!' : tired() ? 'Mắt díp lại rồi, ngủ một giấc không?' : 'Bạn có muốn ngủ một giấc không?'; $('caNgu').textContent = `Ngủ tới 5h sáng ${THU[wake()].toLowerCase()}`;
   $('caWhy').textContent = late ? 'Quá giờ, cuốc cuối không kịp giao nên không có tiền.' : ok ? '' : `Còn thiếu ${m - got}k.${save.moc < m ? ' Ca sau mốc nhẹ hơn nhé!' : ''}`;
-  $('ca').showModal(); snd(ok ? 'good' : 'okay');
+  $('ca').returnValue = ''; $('ca').showModal(); snd(ok ? 'good' : 'okay');
 }
 function over(title) {                                                 // người chơi tự bấm nghỉ
   ngaT = 0;
@@ -1736,12 +1757,13 @@ $('stop').onclick = () => { paused = true; release(); keys.clear(); $('stop').bl
 const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { const [name, need] = TASKS[i], li = Object.assign(document.createElement('li'), { textContent: `${n >= need ? '✔' : '○'} ${name} ${Math.min(n, need)}/${need}` }); li.classList.toggle('xong', n >= need); return li; })) || show('nvSum', `${daily().filter(([i, n]) => n >= TASKS[i][1]).length}/3`);
 $('mix').onclick = () => $('mixer').showModal();
 $('pause').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); $('wipe').className = ''; $('wipe').textContent = 'Xoá dữ liệu'; });  // cả ba nút và phím Esc đều đóng hộp thoại
-$('ca').addEventListener('cancel', e => e.preventDefault()); $('caGo').onclick = () => { $('ca').close(); paused = false; over(); $('go').click(); }; $('caRest').onclick = () => { $('ca').close(); paused = false; over(); };
+$('ca').addEventListener('close', () => { if ($('ca').returnValue !== 'ok') $('ca').showModal(); }); // Esc hay nút Quay lại không trốn được, phải chọn
+ $('caNgu').onclick = () => { sleep(); $('caGo').click(); }; $('caGo').onclick = () => { $('ca').close('ok'); paused = false; over(); $('go').click(); }; $('caRest').onclick = () => { $('ca').close('ok'); paused = false; over(); };
 $('again').onclick = () => { over(); $('go').click(); }; $('rest').onclick = over; // over() để lưu kỷ lục trước
 // Xoá sạch mọi thứ đã lưu (kể cả âm thanh) rồi tải lại, phải bấm hai lần; chỉ giữ dịp lễ ép trong bộ chạy thử
 $('wipe').onclick = () => {
   if (!$('wipe').className) { $('wipe').className = 'sure'; $('wipe').textContent = 'Bấm lần nữa để xoá'; return; }
-  try { for (const k of Object.keys(localStorage)) if (/^(sippo|vongpho-)/.test(k) && k !== 'vongpho-dip') localStorage.removeItem(k); } catch {}
+  try { for (const k of ['sippo', 'sippo-cu', 'sippo-datlai', 'vongpho-tien', 'vongpho-nguoi', 'vongpho-xe', 'vongpho-mu', 'vongpho-tatieng', 'vongpho-amluong']) localStorage.removeItem(k); } catch {}
   location.reload();
 };
 $('who-').onclick = () => choose(-1, 0, 0); $('who+').onclick = () => choose(1, 0, 0); $('ride-').onclick = () => choose(0, -1, 0); $('ride+').onclick = () => choose(0, 1, 0);
@@ -1752,7 +1774,7 @@ $('go').onclick = () => {
     save.wallet -= SPEC[pick][0]; save.owned.push(pick); note(-SPEC[pick][0], 'Mua xe ' + RIDES[pick]); snd('good'); return choose(0, 0, 0);
   }
   people = people.map((p, i) => i === who ? p : null);            // nhả bộ nhớ các nhân vật chỉ xem qua
-  reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
+  reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(!save.met && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
 Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp'))).then(r => {

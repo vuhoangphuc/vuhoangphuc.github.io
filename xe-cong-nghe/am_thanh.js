@@ -60,6 +60,13 @@ const SOUND = {
   okay: () => notes('sine', [440, 523], .12, .15),
   bad: () => notes('triangle', [294, 247, 196], .16, .16),
   late: () => notes('sine', [523, 523], .15, .13),
+  yawn: nu => {                                                  // ngáp: giọng trượt lên rồi thả dài xuống, miệng mở ra khép lại, kèm hơi thở
+    const at = AC.currentTime, o = AC.createOscillator(), e = AC.createGain(), k = nu ? 1.7 : 1;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(120 * k, at); o.frequency.linearRampToValueAtTime(210 * k, at + .5); o.frequency.exponentialRampToValueAtTime(88 * k, at + 1.9);
+    e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(.5, at + .45); e.gain.linearRampToValueAtTime(.32, at + 1.1); e.gain.linearRampToValueAtTime(0, at + 1.95); e.connect(BUS || OUT);
+    for (const [a, b, c, v] of [[420, 820, 380, 1], [900, 1250, 750, .45]]) { const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 5; f.frequency.setValueAtTime(a, at); f.frequency.linearRampToValueAtTime(b, at + .7); f.frequency.linearRampToValueAtTime(c, at + 1.9); const g = AC.createGain(); g.gain.value = v; o.connect(f); f.connect(g); g.connect(e); }
+    o.start(at); o.stop(at + 2); hiss(1500, .5, 1.5, .1);
+  },
   gasp: () => tone('sine', 280, 560, 0, .28, .2),
   whistle: () => { if (honks) { clip(TUYT, 0, .4); clip(TUYT, .62, .4); return; } for (let i = 0; i < 12; i++) { const f = i % 2 ? 1050 : 1180; tone('sine', f, f, (i < 3 ? 0 : .08) + i * .045, .07, .08); } }, // còi có bi: hai cao độ rung xen nhau
   brake: () => { if (hits) clip(VA.phanh, 0, .3, hits); },
