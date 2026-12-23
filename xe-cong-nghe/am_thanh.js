@@ -75,6 +75,7 @@ const SOUND = {
     o.start(at); o.stop(at + 2); hiss(1500, .5, 1.5, .1);
   },
   snore: nu => { if (sleeps) snoring = clip(NGU.ngay, .3, .6, sleeps, nu ? 1.18 : 1); },
+  alarm: () => { try { snoring?.stop(); } catch {} snoring = null; for (const t of [0, .6, 1.2]) for (const i of [0, 1, 2]) tone('square', 1320, 1320, t + i * .11, .07, .05); }, // dậy trưa, chiều, tối: chuông báo thức điện thoại
   rooster: () => { try { snoring?.stop(); } catch {} snoring = null; if (sleeps) clip(NGU.ga, .5, .5, sleeps); },
   gasp: () => tone('sine', 280, 560, 0, .28, .2),
   whistle: () => { if (honks) { clip(TUYT, 0, .4); clip(TUYT, .62, .4); return; } for (let i = 0; i < 12; i++) { const f = i % 2 ? 1050 : 1180; tone('sine', f, f, (i < 3 ? 0 : .08) + i * .045, .07, .08); } }, // còi có bi: hai cao độ rung xen nhau

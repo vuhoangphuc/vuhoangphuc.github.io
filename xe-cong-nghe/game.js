@@ -216,11 +216,12 @@ const dark = () => darkAt(save.sky), night = () => dark() > .5;
 const THU = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'], MIDNIGHT = DAWN - CYCLE / 24 * 5;
 const gio = () => mod(5 + (save.sky - DAWN) / CYCLE * 24 + 1e-6, 24), buoi = (h = gio()) => h < 5 ? 4 : h < 10 ? 0 : h < 16 ? 1 : h < 20 ? 2 : 3, weekend = () => save.thu > 4 || save.thu === 4 && gio() >= 16;
 console.assert(hourAt(MIDNIGHT) === '00:00', 'nửa đêm');
-// Mệt: save.met từ 0 tới 1, đầy sau 1,25 ca; quá .55 thì buồn ngủ, tired() từ 0 tới 1 là mức khó lái; quá WORN thì cảnh nhoè; đầy thì buộc phải ngủ. Ngủ thì về 0
+// Mệt: save.met từ 0 tới 1, đầy sau 1,25 ca; quá .55 thì buồn ngủ, tired() từ 0 tới 1 là mức khó lái; quá WORN thì cảnh nhoè; đầy thì buộc phải ngủ
 const MET = CYCLE * 1.25, WORN = .8, tired = () => Math.max(0, (save.met - .55) / .45);
-// Ngủ 4 tới 8 tiếng, càng mệt ngủ càng lâu; đồng hồ chạy tới giờ dậy, qua nửa đêm thì sang ngày
-const nap = () => Math.round(4 + 4 * save.met), wake = () => { const t = save.sky + nap() * CYCLE / 24; return { sky: t % CYCLE, thu: (save.thu + (save.sky < MIDNIGHT && t >= MIDNIGHT)) % 7 }; };
-function sleep() { Object.assign(save, wake()); save.met = 0; keep(); }
+// Ngủ h tiếng: đồng hồ chạy tới giờ dậy, qua nửa đêm thì sang ngày. Thời gian tỉnh táo tỉ lệ với giấc ngủ: đủ 8 tiếng thì hết mệt, 4 tiếng thì mau buồn ngủ lại gấp đôi
+const SANG = () => mod(DAWN - save.sky, CYCLE) / CYCLE * 24;       // số tiếng từ giờ tới 5 giờ sáng gần nhất
+const wake = h => { const t = save.sky + h * CYCLE / 24, dem = x => Math.floor((x - MIDNIGHT) / CYCLE); return { sky: t % CYCLE, thu: (save.thu + dem(t) - dem(save.sky)) % 7, met: Math.min(save.met, .55 * Math.max(0, 1 - h / 8)) }; };
+function sleep(h) { Object.assign(save, wake(h)); keep(); }
 // Độ hay gặp. Khách theo thứ tự GUEST: [sáng, trưa, chiều tối, tối, khuya, cuối tuần nhân thêm]: sáng đông văn phòng, sinh viên, bà cụ; tối đông KTV, bợm nhậu; cuối tuần nhậu và chơi nhiều, ít đi học đi làm. Hàng theo GOODS: [ngày, đêm]
 const GUEST_ODDS = [[5, 2, 4, 1, .3, .35], [4, 2.5, 1.5, .3, .1, 1], [4.5, 3, 3, 1, .2, .2], [1, 2.5, 2, 2.5, 1.5, 1.5], [.2, .6, 3, 4, 4, 1.6], [.1, .8, 3.5, 5, 3, 2.2], [2, 2.5, 1.5, .4, .2, 1.2], [1.5, 2.5, 2, 1.2, .3, 1.2], [.6, 2.5, 3, 3, 1.5, 1.7], [3, 1.5, 2, 2, 2.5, 1], [.1, .4, 1, 3.5, 3.5, 1.8], [2.5, .8, 2.5, 1.5, 2.5, .8]], GOODS_ODDS = [[2, 5], [2, 4], [1.5, 1.5], [2, .4], [2, .2], [2, 1], [2, 5], [1.5, .6], [1, 5], [.4, 4], [.6, 4], [.6, 2]];
 const lot = (odds, n = odds.length, skip = []) => { const w = odds.slice(0, n).map((o, i) => skip.includes(i) ? 0 : o.length > 2 ? o[buoi()] * (weekend() ? o[5] : 1) : o[+night()]); let r = Math.random() * w.reduce((a, b) => a + b); return w.findIndex(v => (r -= v) < 0); };
@@ -371,43 +372,19 @@ try {
 } catch {}
 const keep = () => { try { localStorage.setItem('sippo', JSON.stringify(save)); } catch {} };
 // Sổ ví: 60 dòng gần nhất, mới nhất ở đầu. n: số tiền, what: việc gì, stars và why: khách chấm mấy sao, vì sao, said: lời khách
-// Cỏ may mắn pixel 16x16: n lá (0 là chỉ còn cuống), lá trên, phải, dưới, trái
-const LEAF = ['##.##', '#####', '#####', '.###.', '..#..']; // lá hình tim, khía ở mép ngoài
-function clover(cv, n) {
-  const c = cv.getContext('2d'); c.clearRect(0, 0, 16, 16);
-  const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
-  [[8, 9], [9, 10], [10, 11], [10, 12], [11, 13], [11, 14]].forEach(([x, y]) => { px(x + 1, y, '#1f4d24'); px(x, y, '#5a8f3a'); }); // cuống
-  const at = [[5, 1], [9, 5], [5, 9], [1, 5]];
-  for (let k = 0; k < n; k++) for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) {
-    const [rr, cc] = [[r, q], [4 - q, r], [4 - r, 4 - q], [q, 4 - r]][k];   // xoay hình lá về phía tâm
-    if (LEAF[rr][cc] !== '#') continue;
-    const x = at[k][0] + q, y = at[k][1] + r;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nr = r + dy, nq = q + dx, [a, b] = [[nr, nq], [4 - nq, nr], [4 - nr, 4 - nq], [nq, 4 - nr]][k]; if (!(LEAF[a] && LEAF[a][b] === '#')) px(x + dx, y + dy, '#1f4d24'); }
-  }
-  for (let k = 0; k < n; k++) for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) {
-    const [rr, cc] = [[r, q], [4 - q, r], [4 - r, 4 - q], [q, 4 - r]][k];
-    if (LEAF[rr][cc] === '#') px(at[k][0] + q, at[k][1] + r, (rr === 1 && cc === 1 || rr === 0 && cc === 0) ? '#9be37a' : '#3fa34d');
-  }
-  if (n) px(7, 7, '#2b7a35');
-}
-// Emoji pixel 16x16 cùng kiểu với cỏ may mắn: mỗi chữ một màu, dấu / là xuống hàng, viền ngoài tự thêm khi vẽ (trừ b: giọt mưa). Mỗi hình kèm tên và lời chú thích
-const MUC = { K: '#1d1a26', W: '#ffffff', w: '#c3cfe2', B: '#3f8fe8', b: '#3f8fe8', C: '#a8e0ff', Y: '#ffd23f', O: '#f09a1a', R: '#e2382f', P: '#ff9c92', G: '#3fa34d', g: '#8fae3f', L: '#c5dc6a', S: '#ffd23f', d: '#4b4a5e' };
+// Nhãn trạng thái: tên và lời chú thích. Tranh nằm trong nhan.webp, một hàng 13 ô: 5 ô đầu là cỏ từ 0 tới 4 lá, rồi theo đúng thứ tự dưới đây
 const NHAN = {
-  mua: ['......WWWW/.....WWWWWW/...WWWWWWWWW/..WWWWWWWWWWW/..WWWWWWWWWWw/..wwwwwwwwwww///...b...b...b/..bb..bb..bb/..b...b...b//.....b...b/....bb..bb/....b...b', 'Mưa', 'Tiền cuốc +20%, đường trơn'],
-  cao: ['....dddddddd/....ddRRRRdd/....dRPRRRRd/....dRRRRRRd/....ddRRRRdd/....ddYYYYdd/....dYWYYYYd/....dYYYYYYd/....ddYYYYdd/....ddGGGGdd/....dGWGGGGd/....dGGGGGGd/....ddGGGGdd/....dddddddd', 'Cao điểm', 'Tiền cuốc +20%, đường đông xe'],
-  dem: ['.....YYYY/...YYYYO.....W/..YYYYO.....WWW/..YYYO.......W/.YYYYO/.YYYYO/.YYYYO/.YYYYYO/.YYYYYYO....O/..YYYYYYYYYYO/..YYYYYYYYYO/...YYYYYYYO/.....YYYO', 'Đêm', 'Tiền cuốc +30%'],
-  gap: ['.......RR/......RRRR/......RRRR/.....WWWWww/.....WWWWww/.....WBBBww/.....WBCBww/.....WBBBww/.....WWWWww/....RWWWWwwR/...RRWWWWwwRR/...RRWWWWwwRR/...R..OOOO..R/......OYYO/.......YY', 'Hoả tốc', 'Tiền cuốc x1,5, phải tới sớm hơn'],
-  quen: ['/...RRR....RRR/..RPPRR..RRRRR/.RRPRRRRRRRRRRR/.RRRRRRRRRRRRRR/.RRRRRRRRRRRRRR/..RRRRRRRRRRRR/...RRRRRRRRRR/....RRRRRRRR/.....RRRRRR/......RRRR/.......RR', 'Khách quen', 'Khách cũ gọi lại, tiền cuốc +20%'],
-  nhanh: ['......dddd/.......dd/.....BBBBBB..d/....BWWWWWWBd/...BWWWKWWWWB/..BWWWWKWWWWWB/..BWWWWKWWWWWB/..BWWWWKKKKWWB/..BWWWWWWWWWWB/..BWWWWWWWWWWB/...BWWWWWWWWB/....BWWWWWWB/.....BBBBBB', 'Tiện đường', 'Đón kịp trước khi hết giây, +10k'],
-  ngu: ['.....SSSSSS/...SSSSSSSSSS/..SSSSSSSSSSSS/..SSSSSSSSSSSS/.SSKKKSSSSKKKSS/.SSSSSSSSSSSSBS/.SSSSSSKKSSSSBS/.SSSSSKRRKSSSSS/.SSSSSKRRKSSSSS/.SSSSSKRRKSSSSO/..SSSSSKKSSSSO/..OSSSSSSSSSOO/...OOSSSSSOOO/.....OOOOOO', 'Buồn ngủ', 'Tay lái lảo đảo, cua chậm'],
-  la: ['.....LLLLLL/...LLLLLLLLLL/..LLLLLLLLLLLL/..LKLKLLLLKLKL/.LLLKLLLLLLKLLL/.LLKLKLLLLKLKLL/.LLLLLLLLLLLLLL/.LLLLLLLLLLLLLL/.LLLLKKKKKKLLLL/.LLLLLLLRRLLLLg/..LLLLLLRRLLLg/..gLLLLLLLLLgg/...ggLLLLLggg/.....gggggg', 'Mệt lả', 'Mắt nhoè đi, sắp phải ngủ'],
+  mua: ['Mưa', 'Tiền cuốc +20%, đường trơn'],
+  cao: ['Cao điểm', 'Tiền cuốc +20%, đường đông xe'],
+  dem: ['Đêm', 'Tiền cuốc +30%'],
+  gap: ['Hoả tốc', 'Tiền cuốc x1,5, phải tới sớm hơn'],
+  quen: ['Khách quen', 'Khách cũ gọi lại, tiền cuốc +20%'],
+  nhanh: ['Tiện đường', 'Đón kịp trước khi hết giây, +10k'],
+  ngu: ['Buồn ngủ', 'Tay lái lảo đảo, cua chậm'],
+  la: ['Mệt lả', 'Mắt nhoè đi, sắp phải ngủ'],
 };
-function pixel(k) {
-  const cv = document.createElement('canvas'), c = cv.getContext('2d'), m = NHAN[k][0].split('/'), at = (x, y) => (m[y] || '')[x] || '.'; cv.width = cv.height = 16;
-  const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (at(x, y) !== '.') px(x, y, MUC[at(x, y)]); else if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !'.b'.includes(at(x + a, y + b)))) px(x, y, MUC.K);
-  return cv;
-}
+const hinh = (n, e = document.createElement('i')) => { e.className = 'hinh'; e.style.backgroundPositionX = n / 12 * 100 + '%'; return e; };
+const tranh = k => hinh(5 + Object.keys(NHAN).indexOf(k));
 const note = (n, what, more) => { save.log = [{ n, what, at: Date.now(), ...more }, ...save.log].slice(0, 60); keep(); };
 const earn = n => { money += n; if (n > 0) gross += n; // gross: tiền kiếm trong ca, chưa trừ phạt và đền; mốc ca tính theo số này để khỏi bị phạt hai lần
   save.wallet += n; keep(); };
@@ -1497,7 +1474,8 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     const a = sig(0, i, j), b = sig(1, i, j), rx = wx + .3, ry = wy + .3;
     // vạch dừng đổi màu theo đèn, để nhìn rõ cả khi cột đèn quay lưng
     bar(-1.45, wy / 2 + .1, -1.25, wy - .1, LAMP[a]); bar(wx + 1.25, .1, wx + 1.45, wy / 2 - .1, LAMP[a]); bar(.1, -1.45, wx / 2 - .1, -1.25, LAMP[b]); bar(wx / 2 + .1, wy + 1.25, wx - .1, wy + 1.45, LAMP[b]);
-    post(-.3, -.3, 7, 0, a); post(rx, -.3, 4 + a, 0, a); post(-.3, ry, 7, 1, b); post(rx, ry, 4 + b, 1, b);
+    // cột quay lưng ngó về phía xe đang tới ở vạch dừng ngay cạnh nó, nên mang màu của vạch đó
+    post(-.3, -.3, 7, 0, b); post(rx, -.3, 4 + a, 0, a); post(-.3, ry, 7, 1, a); post(rx, ry, 4 + b, 1, b);
     if (hasCop(i, j) && !(guard && guard.i === i && guard.j === j)) post(-2.4, -.4, 0, 0); // góc này phía trước là lòng đường, không có gì che
   }
   if (guard) {                                                    // CSGT rời chốt: thổi còi, đi bộ, ghi biên bản
@@ -1564,7 +1542,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     for (const o of posts) if (o.on >= 0) {                              // đèn tín hiệu: quầng đúng màu, đúng bóng đang sáng, hắt xuống đường; cột quay lưng chỉ hở chút sáng ở mép
       const c = ['do', 'vang', 'la'][o.on], back = o.k === 7, m = o.flip ? -1 : 1, x = o.sx + (back ? 15 : 5) * m, y = o.sy - [83, 67, 50][o.on];
       if (!back) { glow(x, y, 16, 'trang', 1); glow(o.sx + (o.flip ? 22 : 27), o.sy - (o.flip ? 50 : 64), 24, 'la', .6, 1, .35); }
-      glow(x, y, back ? 26 : 58, c, back ? .5 : .9, 1, back ? .3 : .6); glow(o.sx + 14 * m, o.sy + 6, 90, c, back ? .25 : .5, .5, back ? .12 : .28);
+      glow(x, y, back ? 26 : 58, c, back ? .5 : .9, 1, back ? .3 : .6); glow(o.sx + 14 * m, o.sy + (back ? -7 : 6), 90, c, back ? .25 : .5, .5, back ? .12 : .28);
     } else if (o.names) glow(o.sx, o.sy - 70, 60, 'trang', .35); else if (o.text) glow(o.sx, o.sy - 130, 120, 'trang', .45);
     for (const o of list) if (o.stand) glow(o.x, o.y - 32, 62, 'am', .7);
     if (playing && !(order.wait > 0)) { const [x, y] = proj(goal.x, goal.y); glow(x, y, 80, order.on ? 'la' : 'vang', .7, .55); }
@@ -1614,7 +1592,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
 
 let last = 0;
 // Chỉ ghi khi có thay đổi: ghi lại mỗi khung hình làm trình duyệt dàn trang liên tục, máy yếu bị giật
-const nhan = (e, k, so = '') => { e.className = k; e.replaceChildren(pixel(k), so); e.title = e.ariaLabel = NHAN[k][1]; e.role = 'button'; e.tabIndex = 0; return e; };
+const nhan = (e, k, so = '') => { e.className = k; e.replaceChildren(tranh(k), so); e.title = e.ariaLabel = NHAN[k][0]; e.role = 'button'; e.tabIndex = 0; return e; };
 const show = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 const gauge = (id, name, v) => { const e = $(id), t = v.toFixed(2); if (e.style.getPropertyValue(name) !== t) e.style.setProperty(name, t); };
 // Máy không theo kịp thì giảm độ nét từng nấc; giảm mà không nhanh hơn (vd máy khoá 30 hình/giây) thì trả lại và thôi
@@ -1657,7 +1635,7 @@ function frame(now) {
   $('order').classList.toggle('on', order.on); $('order').classList.toggle('hang', !order.ride && !(order.wait > 0)); gauge('order', '--hang', GOODS.indexOf(order.item)); gauge('order', '--left', order.on ? Math.max(0, 1 - order.t / order.par) : 0); // vạch thời gian còn lại trước khi bị trễ
   const tag = playing ? [shift === 1 && 'mua', shift === 2 && 'cao', night() && 'dem', order.rush && !(order.wait > 0) && 'gap', order.quen && !(order.wait > 0) && 'quen', order.tien && !order.on && !(order.wait > 0) && `nhanh|${Math.ceil(TIEN - order.t)}`].filter(Boolean).join(';') : ''; // trạng thái ca và đơn, dựng lại khi đổi
   $('met').hidden = !playing || !tired(); { const k = save.met > WORN ? 'la' : 'ngu'; if ($('met').className !== k) nhan($('met'), k); }
-  const leaf = Math.round(luck * 4); if ($('luck').dataset.n != leaf) { $('luck').dataset.n = leaf; clover($('luck'), leaf); $('luck').title = $('luck').ariaLabel = `May mắn ${Math.round(luck * 100)}%`; }
+  const leaf = Math.round(luck * 4); if ($('luck').dataset.n != leaf) { $('luck').dataset.n = leaf; hinh(leaf, $('luck').firstChild); $('luck').title = $('luck').ariaLabel = `May mắn ${Math.round(luck * 100)}%`; }
   if ($('tags').dataset.k !== tag) { $('tags').dataset.k = tag; $('tags').replaceChildren(...(tag ? tag.split(';') : []).map(t => nhan(document.createElement('b'), ...t.split('|')))); }
   if (playing) {                                                  // báo trước đèn ở ngã tư sắp tới
     const [dx, dy] = step(me.h, 1), ax = Math.abs(dy) > Math.abs(dx) ? 1 : 0, n = next(me.x, me.y, ax, Math.sign(ax ? dy : dx)), k = sig(ax, n.i, n.j);
@@ -1758,9 +1736,9 @@ function showHistory() {
 }
 // Bấm một nhãn bất kỳ: hiện chú thích của tất cả, nhãn đang có thì tô nền. Game dừng nhưng tiếng phố, tiếng máy vẫn chạy
 function legend() {
-  const on = new Set([...$('tags').children, $('met').hidden ? 0 : $('met')].map(e => e.className)), leaf = document.createElement('canvas'); leaf.width = leaf.height = 16; clover(leaf, Math.round(luck * 4));
+  const on = new Set([...$('tags').children, $('met').hidden ? 0 : $('met')].map(e => e.className));
   paused = true; release(); keys.clear(); hideReview();
-  $('chuList').replaceChildren(...[[leaf, `May mắn ${Math.round(luck * 100)}%`, 'Nhiều lá thì ít bị tông, dễ được tip', false], ...Object.entries(NHAN).map(([k, e]) => [pixel(k), e[1], e[2], on.has(k)])].map(([cv, ten, y, co]) => {
+  $('chuList').replaceChildren(...[[hinh(Math.round(luck * 4)), `May mắn ${Math.round(luck * 100)}%`, 'Nhiều lá thì ít bị tông, dễ được tip', false], ...Object.entries(NHAN).map(([k, e]) => [tranh(k), ...e, on.has(k)])].map(([cv, ten, y, co]) => {
     const li = document.createElement('li'), p = document.createElement('p'); p.append(Object.assign(document.createElement('b'), { textContent: ten }), y); li.append(cv, p); li.classList.toggle('co', co); return li;
   }));
   $('chu').showModal(); $('chu').shown = performance.now(); snd('click');
@@ -1775,7 +1753,12 @@ function endShift() {
   save.moc = nextMoc(m, ok); keep();
   $('caTitle').textContent = kiet ? 'Kiệt sức rồi!' : ok ? 'Tan ca, đạt mốc!' : 'Tan ca!';
   $('caList').replaceChildren(row('Số cuốc', trips + (trips ? ` · ${(rated / trips).toFixed(1)}★` : '')), row('Kiếm được', `${got}k / ${m}k`, ok ? 'dat' : ''), ...lost > 0 ? [row('Phạt, đền', '−' + vnd(lost), 'mat')] : [], ...bonus ? [row('Thưởng đạt mốc', '+' + vnd(bonus), 'dat')] : [], row('Mốc ca sau', save.moc + 'k'), row('Độ mệt', Math.round(save.met * 100) + '%', tired() ? 'mat' : ''));
-  $('caGo').hidden = $('caRest').hidden = kiet; $('caHoi').textContent = kiet ? 'Mắt mở hết lên, phải ngủ thôi!' : tired() ? 'Mắt díp lại rồi, ngủ một giấc không?' : 'Bạn có muốn ngủ một giấc không?'; $('caNgu').textContent = `Ngủ ${nap()} tiếng, dậy ${hourAt(wake().sky)}`;
+  $('caGo').hidden = $('caRest').hidden = kiet; $('caHoi').textContent = kiet ? 'Mắt mở hết lên, phải ngủ thôi!' : tired() ? 'Mắt díp lại rồi, ngủ một giấc không?' : 'Bạn có muốn ngủ một giấc không?';
+  $('caNgu').replaceChildren(...[4, 6, 8, SANG()].filter((h, i) => i < 3 || h >= 4).map((h, i) => { // còn chưa đầy 4 tiếng là sáng thì khỏi mời ngủ tới sáng
+    const w = wake(h), b = document.createElement('button'), tinh = Math.round((.55 - w.met) * MET / CYCLE * 24); b.type = 'button';
+    b.append(i < 3 ? `${h} tiếng` : 'Ngủ đến sáng mai', Object.assign(document.createElement('small'), { textContent: `Dậy ${i < 3 ? '' : THU[w.thu].toLowerCase() + ' '}${hourAt(w.sky)}${i < 3 ? '\n' : ', '}tỉnh ${tinh} tiếng` }));
+    b.onclick = () => { if ($('canh').open) return; sleep(h); dream(); }; return b;
+  }));
   $('caWhy').textContent = late ? 'Quá giờ, cuốc cuối không kịp giao nên không có tiền.' : ok ? '' : `Còn thiếu ${m - got}k.${save.moc < m ? ' Ca sau mốc nhẹ hơn nhé!' : ''}`;
   $('ca').returnValue = ''; $('ca').showModal(); snd(ok ? 'good' : 'okay');
 }
@@ -1797,19 +1780,18 @@ const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { cons
 $('mix').onclick = () => $('mixer').showModal();
 $('pause').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); $('wipe').className = ''; $('wipe').textContent = 'Xoá dữ liệu'; });  // cả ba nút và phím Esc đều đóng hộp thoại
 $('ca').addEventListener('close', () => { if ($('ca').returnValue !== 'ok') $('ca').showModal(); }); // Esc hay nút Quay lại không trốn được, phải chọn
- $('caNgu').onclick = () => { if ($('canh').open) return; sleep(); dream(); };
 // Cảnh ngủ rồi trời sáng, tự chạy hết hoặc chạm để bỏ qua từng cảnh. Đã ngủ và lưu trước khi chiếu, đóng ngang cũng không mất gì
 let canhT = 0, canhAt = 0;
 function dream(sang = false) {
   const d = $('canh'); clearTimeout(canhT); canhAt = performance.now();
   if (!sang) { $('canhNgu').style.setProperty('--x', who % 2 * 100 + '%'); $('canhNgu').style.setProperty('--y', (who >> 1) * 100 + '%'); }
-  const h = gio(), luc = h >= 4 && h < 10 ? 'som' : night() ? 'toi' : 'trua'; // dậy sớm: mặt trời mọc; dậy trưa: nắng sẵn; dậy tối: trăng lên
-  d.className = sang ? 'sang ' + luc : ''; $('canhChu').textContent = sang ? `${THU[save.thu]} ${hourAt(save.sky)}\n${{ som: 'Khoẻ re, chạy tiếp thôi!', trua: 'Ngủ nướng đã đời!', toi: 'Gà gáy lộn giờ rồi!' }[luc]}` : 'Khò… khò…';
-  if (!d.open) d.showModal(); snd(sang ? 'rooster' : 'snore', WHO[who].nu); canhT = setTimeout(sang ? () => d.close() : () => dream(true), sang ? 4800 : 4400);
+  const h = gio(), luc = h < 4 || h >= 22 ? 'khuya' : h < 7.5 ? 'som' : h < 11 ? 'sang2' : h < 15 ? 'trua' : h < 18 ? 'chieu' : 'toi'; // mỗi buổi một tranh
+  d.className = sang ? 'sang ' + luc : ''; $('canhChu').textContent = sang ? `${THU[save.thu]} ${hourAt(save.sky)}\n${{ som: 'Bình minh rồi, dậy thôi!', sang2: 'Nắng tới mông rồi!', trua: 'Ngủ nướng đã đời!', chieu: 'Dậy ngắm hoàng hôn!', toi: 'Phố lên đèn rồi!', khuya: 'Cả phố ngủ, mình dậy!' }[luc]}` : 'Khò… khò…';
+  if (!d.open) d.showModal(); snd(!sang ? 'snore' : luc === 'som' || luc === 'sang2' ? 'rooster' : 'alarm', WHO[who].nu); canhT = setTimeout(sang ? () => d.close() : () => dream(true), sang ? 4800 : 4400);
 }
 $('canh').onclick = () => { if (performance.now() - canhAt > 350) $('canh').classList.contains('sang') ? $('canh').close() : dream(true); };
 $('canh').addEventListener('close', () => { clearTimeout(canhT); $('caGo').click(); });
-for (const f of ['ngu', 'sang']) new Image().src = f + '.webp';        // tải sẵn cho cảnh khỏi trống
+for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp';        // tải sẵn cho cảnh khỏi trống
  $('caGo').onclick = () => { $('ca').close('ok'); paused = false; over(); $('go').click(); }; $('caRest').onclick = () => { $('ca').close('ok'); paused = false; over(); };
 $('again').onclick = () => { over(); $('go').click(); }; $('rest').onclick = over; // over() để lưu kỷ lục trước
 // Xoá sạch mọi thứ đã lưu (kể cả âm thanh) rồi tải lại, phải bấm hai lần; chỉ giữ dịp lễ ép trong bộ chạy thử
@@ -1826,7 +1808,7 @@ $('go').onclick = () => {
     save.wallet -= SPEC[pick][0]; save.owned.push(pick); note(-SPEC[pick][0], 'Mua xe ' + RIDES[pick]); snd('good'); return choose(0, 0, 0);
   }
   people = people.map((p, i) => i === who ? p : null);            // nhả bộ nhớ các nhân vật chỉ xem qua
-  reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(!save.met && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
+  reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
 Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp'))).then(r => {
