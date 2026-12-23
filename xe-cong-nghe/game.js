@@ -588,10 +588,10 @@ const vnd = n => {
 };
 // Ví và tổng thu nhập vẫn lưu đúng từng k, chỉ hiển thị làm tròn tới nửa lít
 const purse = n => vnd(Math.abs(n) < 100 ? n : Math.sign(n) * Math.round(Math.abs(n) / 50) * 50);
-// Nhãn ví nói kiểu miệng: gần 2 lít, hơn 4 củ. Dưới 1 lít giữ đúng số; từ 1 củ thì tròn củ. Số kỹ hơn nằm trong sổ ví
+// Nhãn ví nói kiểu miệng: gần 2 lít, hơn 4 củ rưỡi. Dưới 1 lít giữ đúng số; từ 1 củ thì tròn nửa củ. Số kỹ hơn nằm trong sổ ví
 const about = n => {
-  const a = Math.abs(n), b = a < 100 ? a : a < 1000 ? Math.round(a / 50) * 50 : Math.round(a / 1000) * 1000;
-  return (n < 0 ? 'nợ ' : '') + (b > a ? 'gần ' : b < a ? 'hơn ' : '') + vnd(b);
+  const a = Math.abs(n), b = a < 100 ? a : a < 1000 ? Math.round(a / 50) * 50 : Math.round(a / 500) * 500;
+  return (n < 0 ? 'nợ ' : '') + (b > a ? 'gần ' : b < a ? 'hơn ' : '') + (b > 1000 && b % 1000 ? Math.floor(b / 1000) + ' củ rưỡi' : vnd(b));
 };
 const TIP = .5;                                                  // 5 sao thì có một nửa khả năng được tip 5k đến 25k
 const lose = (n, why) => { const o = order; if (!o.on) return; o.stars = Math.max(1, o.stars - n); if (n > (o.worst || 0)) { o.worst = n; o.why = why; } };
