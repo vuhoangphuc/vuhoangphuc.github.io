@@ -906,6 +906,13 @@ function busy(c, n) {
     const e = next(o.x, o.y, o.L.ax, o.L.s); return o.id < c.id && o.v > .3 && e.i === n.i && e.j === n.j && e.gap < 2;
   }) || peds.some(p => { const d = (p[k] - c[k]) * c.L.s; return p.ax !== c.L.ax && onRoad(p.x, p.y) && d > 0 && d < 3 && Math.abs(p[m] - c[m]) < 1.6; });
 }
+// NPC quay đầu: mọi làn phải cắt ngang đều trống, tính cả xe đang chạy tới
+function canFlip(c, L) {
+  const k = L.ax ? 'x' : 'y', m = L.ax ? 'y' : 'x', to = across({ ...c, L }) - c[k], f = c.L.s;
+  return !cars.some(o => { const w = (o[k] - c[k]) * Math.sign(to), d = (o[m] - c[m]) * f, same = o.L.s === f; return o !== c && o.L.ax === L.ax && w > .6 && w < Math.abs(to) + 1 && d > (same ? -10 : -6) && d < (same ? 5 : 10); });
+}
+// Đang quay đầu mà có xe ngay trước mũi
+const noseHit = c => { const [x, y] = step(c.h, 1.1); return cars.some(o => { const a = Math.abs(o.L.ax ? o.y - c.y - y : o.x - c.x - x), b = Math.abs(o.L.ax ? o.x - c.x - x : o.y - c.y - y); return o !== c && !(o.fall > 0) && a < (o.auto ? 1.7 : .9) && b < (o.auto ? .9 : .5); }); };
 // Người chơi chắn đường: tìm chỗ lách bên trái hoặc phải, ưu tiên bên gần làn đang chạy; bên nào có xe tới thì bỏ. Không có chỗ thì trả về null
 function gapPast(c) {
   const ax = c.L.ax, k = ax ? 'y' : 'x', m = ax ? 'x' : 'y', r = near(ax ? 0 : 1, c[m]), base = start(ax ? 0 : 1, r), w = wide(ax ? 0 : 1, r), room = c.auto ? 1.6 : 1.3, edge = c.auto ? .9 : .4;
@@ -1016,13 +1023,13 @@ function update(dt) {
     const thu = peds.some(p => p.pet && onRoad(p.x, p.y) && ahead(p)); // chó mèo trước mũi xe thì phanh
     const mine = playing && c.dodge == null && (ahead(me) || me.down && ahead({ x: me.rx, y: me.ry }));
     // luôn chờ đèn và xe cùng làn; xe khác làn chắn trước mũi thì chờ, trừ khi hai xe chắn nhau thì số nhỏ đi trước; chờ quá 8 giây mới liều đi
-    const queue = red || cars.some(o => o !== c && o.L === c.L && ahead(o));
+    const queue = red || c.bend && c.side < 0 && noseHit(c) || cars.some(o => o !== c && o.L === c.L && ahead(o));
     const cross = !queue && c.wait < 8 && cars.some(o => o !== c && o.L !== c.L && ahead(o) && !(front(o, c) && (c.dodge != null || o.dodge == null && c.id < o.id))); // chắn nhau: xe đang lách đi trước
     c.wait = cross ? c.wait + dt : c.wait >= 8 && c.wait < 9 ? c.wait + dt : 0;
     c.stuck = queue && !red && c.v < .3 ? (c.stuck || 0) + dt : 0;
     if (c.stuck > 5 && !c.bend && !c.turn) {
-      const L = LANES.find(l => l.ax === c.L.ax && l.s === -f), free = d => !cars.some(o => o !== c && o.L === L && Math.hypot(o.x - c.x, o.y - c.y) < d);
-      if (!c.auto && free(5)) { c.L = L; c.bend = 6; c.side = -1; c.at = null; c.dodge = null; c.stuck = 0; }   // xe máy quay đầu đi đường vòng
+      const L = LANES.find(l => l.ax === c.L.ax && l.s === -f);
+      if (!c.auto && canFlip(c, L)) { c.L = L; c.bend = 6; c.side = -1; c.at = null; c.dodge = null; c.stuck = 0; }   // xe máy quay đầu đi đường vòng
       else if (c.auto && c.auto !== BAGAC && c.slip == null && !cars.some(o => o !== c && o.auto && o.L === c.L && ahead(o))) { c.slip = across(c) + (c.L.lane > 2.5 ? 1.5 : -1.5); c.slipT = 5; c.stuck = 0; } // ô tô lách nhẹ ra phía lề
       else c.stuck = 2;
     }
@@ -1534,7 +1541,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'kien', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong'].map(n => load(n + '.webp?1797956425'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'kien', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong'].map(n => load(n + '.webp?1797997919'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost] = r;
   load('khach_mat.webp').then(i => faces = i);                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
