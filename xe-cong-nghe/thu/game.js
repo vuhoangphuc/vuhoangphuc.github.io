@@ -131,7 +131,7 @@ const load = (src, left = 3) => new Promise((ok, no) => {          // mạng ch�
   const i = new Image(); i.onload = () => window.createImageBitmap ? createImageBitmap(i).then(ok, () => ok(i)) : ok(i); i.src = src; // giải nén sẵn một lần: để nguyên thẻ ảnh thì trình duyệt hết bộ đệm, giải nén lại liên tục và giật
   i.onerror = () => left ? setTimeout(() => load(src, left - 1).then(ok, no), 600) : no(new Error(src));
 });
-let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, faces, props, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, ground;
+let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, faces, props, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, ground;
 
 let sharp = Math.min(devicePixelRatio || 1, 2);                   // độ nét: số điểm ảnh thật cho mỗi điểm trên màn hình
 // Chữ trên biển nằm nghiêng: để trình duyệt tự viết thì nhích camera là dựng lại từng con chữ, gây khựng. Viết mỗi dòng một lần ra canvas rồi dán lại
@@ -506,14 +506,15 @@ const differ = (list, ok) => { const f = list.filter(ok); return f.length ? f : 
 const parts = s => s.place.split(', ');
 const trip = (g, old = []) => any(differ(TRIPS[g].filter(t => !t[2] || t[2] === 1 + night()), t => [t[0], t[1]].every(ks => ks.some(k => !shut(k) && !old.includes(PLACE[k])))));
 console.assert(GOODS.every(n => SOLD[n]) && TRIPS.length === GUEST.length && TRIPS.every(l => [1, 2].every(w => l.some(t => !t[2] || t[2] === w))), 'món nào cũng có chỗ bán, khách nào ngày hay đêm cũng có chuyến');
+const CURB = .8;                                                    // tâm vòng đón trả cách mép vỉa hè; vòng rộng .7 nên nằm sát lề
 // Tìm điểm dừng trước một trong các kiến trúc ks, cách xe từ lo tới hi; đêm thì bỏ quán đã đóng cửa
 function stopAt(ks, lo, hi, old = []) {
   const found = [], i0 = cell(0, me.x).i, j0 = cell(1, me.y).i;
   for (let i = i0 - 2; i <= i0 + 2; i++) for (let j = j0 - 4; j <= j0 + 4; j++) for (let q = 0; q < 8; q++) {
     const k = lotAt(i, j, q); if (q === alley(i, j) || !ks.includes(k) || shut(k)) continue;
-    const at = start(0, i) + wide(0, i) + 2.5 + q * 3 + (k in BIG ? 1.5 : 0), edge = start(1, j + 1), d = Math.abs(at - me.x) + Math.abs(edge + 1.25 - me.y);
+    const at = start(0, i) + wide(0, i) + 2.5 + q * 3 + (k in BIG ? 1.5 : 0), edge = start(1, j + 1), d = Math.abs(at - me.x) + Math.abs(edge + CURB - me.y);
     const place = `${PLACE[k]}, ${street(1, j + 1)}`; if (inView(at, edge - .45)) continue; // khách phải đứng sẵn ở ngoài khung nhìn
-    if (d >= lo && d <= hi && !parts({ place }).some(n => old.includes(n))) found.push([{ k, side: 0, f: -1, hem: false, place, cx: at, cy: edge - .45, x: at, y: edge + 1.25 }, d]);
+    if (d >= lo && d <= hi && !parts({ place }).some(n => old.includes(n))) found.push([{ k, side: 0, f: -1, hem: false, place, cx: at, cy: edge - .45, x: at, y: edge + CURB }, d]);
   }
   return found[Math.random() * found.length | 0];
 }
@@ -528,7 +529,7 @@ function newStop() {
     const X0 = start(0, i) + wide(0, i), X1 = start(0, i + 1), Y0 = start(1, j) + wide(1, j), Y1 = start(1, j + 1);
     const side = hem || Math.random() < .4 ? 1 : 0, f = hem || Math.random() < .5 ? -1 : 1; // side: khách đứng cạnh đường dọc; f: hướng từ lòng đường tới khách
     const at = side ? Y0 + 2 + Math.random() * 4 : X0 + 3 + Math.random() * 20, edge = hem ? X0 + 1 + A * 3 : side ? (f < 0 ? X1 : X0) : f < 0 ? Y1 : Y0;
-    const stop = hem ? edge + 1.9 : edge - f * 1.25, who = hem ? edge + .5 : edge + f * .45;
+    const stop = hem ? edge + 1.9 : edge - f * CURB, who = hem ? edge + .5 : edge + f * .45;
     s = { side, f, hem, place: hem ? alleyName(i, j) : side ? street(0, f < 0 ? i + 1 : i) : street(1, f < 0 ? j + 1 : j), cx: side ? who : at, cy: side ? at : who, x: side ? stop : at, y: side ? at : stop };
     d = Math.abs(s.x - me.x) + Math.abs(s.y - me.y);
   } while (d < lo || d > hi || tries++ < 200 && (inView(s.cx, s.cy) || parts(s).some(n => old.includes(n))));
@@ -774,7 +775,7 @@ function updateOrder(dt) {
   if (o.talk && msgT <= 0 && (o.talk.t -= dt) <= 0) o.talk = null; // nhãn lớn đang hiện thì lời khách chờ, khỏi đè nhau
   for (const k of [1, 1.5, 2]) if (o.on && o.t > o.par * k && o.t - dt <= o.par * k) { lose(1, 'Trễ giờ'); react(k > 1 ? '😡' : '😤'); say('Trễ giờ! −1 sao'); snd('late'); } // trễ càng lâu càng mất sao
   if (!me.down && (o.chat -= dt) < 0) { o.chat = 5 + Math.random() * 4; if (o.face || o.talk) ; else if (o.on && o.ride && Math.random() < .65) { const r = Math.random(); o.talk = { s: speak(quip(r < .5 ? (night() && Math.random() < .7 ? TALK_DEM : TALK)[o.g] : r < .75 ? night() ? CHAT_DEM : CHAT : o.g === 2 && r < .92 ? BRAG : night() ? DRIVER_DEM : DRIVER), o.g), t: 3.4 }; } else react(o.t > o.par - 6 ? '⏰' : me.v < 1 ? '🥱' : me.v > 8 && Math.random() < .5 ? '😆' : FACES[Math.random() * FACES.length | 0]); }
-  if (me.down || Math.hypot(me.x - goal.x, me.y - goal.y) > 2) return;
+  if (me.down || Math.hypot(me.x - goal.x, me.y - goal.y) > 1.6) return;
   if (me.v < 3.5) arrive(); else if (msgT <= 0) say(o.on ? 'Dừng lại để trả!' : 'Dừng lại để đón!');
 }
 function reset() {
@@ -824,7 +825,8 @@ function bust(i, j, why) {
   const far = o => Math.hypot(o.x - me.x, o.y - me.y), bike = cars.filter(o => o.cop && far(o) < 9).sort((a, b) => far(a) - far(b))[0];
   let cop = bike || null;
   if (hasCop(i, j)) { const [x, y] = chot(i, j), g = guard && guard.i === i && guard.j === j ? guard : { i, j, x, y, gait: 0, dx: 1, dy: 0 }; if (!bike || far(g) < far(bike)) cop = guard = g; }
-  caught = { t: .6, why, cop, late: 0, v: cop ? Math.max(cop.L ? 5 : 3.4, far(cop) / 2) : 0 }; // xa thì đi nhanh hơn, khoảng 2 giây là tới say('Tuýt! ' + why + '!'); snd('whistle'); buzz([80, 60, 80]);
+  caught = { t: .6, why, cop, late: 0, v: cop ? Math.max(cop.L ? 5 : 3.4, far(cop) / 2) : 0 }; // xa thì đi nhanh hơn, khoảng 2 giây là tới
+  say('Tuýt! ' + why + '!'); snd('whistle'); buzz([80, 60, 80]);
 }
 // Đưa CSGT tới gần (x, y), còn cách gap thì dừng và trả về true. Đường thẳng vướng nhà thì vòng qua giữa ngã tư
 function goTo(o, x, y, gap, v, dt) {
@@ -1235,26 +1237,34 @@ function drawLamp(o) {
   const { sx: x, sy: y, s } = o, d = dark(), c = s > 0 ? 0 : 1, w = 218, h = 392, hx = x + s * 43, hy = y - (s > 0 ? 153 : 109); // (hx, hy): mặt kính; cần đi theo dốc 1:2 nên chỗ sáng dưới đất lệch lên hoặc xuống
   const put = row => g.drawImage(lampPost, c * w, row * h, w, h, x - (c ? 77.5 : 31.5), y - 176.5, w / 2, h / 2);
   g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(x + 3, y, 12, 6, 0, 0, 7); g.fill();
-  if (o.co) drawFlag(x - s, y - 112, s > 0, x & 7);                // treo ngược phía cần đèn
+  if (o.co) drawFlag(x, y - 54, s, o.co, 46);                      // ngả ra đường, nằm dưới cần đèn
   put(0);
   if (d) { g.globalAlpha = d; put(1); g.globalAlpha = 1; glow(hx, hy, 46, 'am', 1); glow(hx, y - s * 21, 150, 'am', .75, .55); glow(hx, y - s * 21 - 65, 90, 'am', .25, 1.2); }
 }
-// Cờ Tổ quốc: co.webp 6 khung bay, hàng 0 bay sang phải, 1 sang trái. (x, y): đỉnh cán cờ
-function drawFlag(x, y, left, seed) {
-  const f = calm ? 0 : ((performance.now() / 130 | 0) + seed) % 6;
-  g.drawImage(flags, f * 96, left ? 80 : 0, 96, 80, left ? x - 45 : x - 3, y - 6, 48, 40);
+// Cờ Tổ quốc cán xiên: đai kẹp ở (x, y), ngả về phía dir (-1 trái, 1 phải); seed cho độ xiên, cỡ cờ, nhịp bay khác nhau. co.webp: 6 khung bay
+const HOOK = { 4: 108, 10: 108, 16: 108, 24: 134, 25: 134, 26: 195, 34: 104, 35: 138, 37: 195, 40: 112 }; // độ cao gắn cờ ở nhà trệt và nhà có tầng dưới cao; còn lại 155, tường tầng hai
+function drawFlag(x, y, dir, seed, len, size = 1) {
+  const a = .3 + seed % 7 * .075, z = (.75 + seed % 11 * .05) * size, L = len * (.55 + z / size * .45), tx = x + dir * Math.sin(a) * L, ty = y - Math.cos(a) * L, f = calm ? 0 : ((performance.now() / 150 | 0) + seed) % 6, d = .62 + seed % 3 * .1; // a: độ xiên 17-43 độ, z: cỡ cờ, d: độ rủ của lá cờ
+  g.fillStyle = '#1d1a26'; g.fillRect(x - 3.5, y - 6, 7, 3); g.fillRect(x - 3, y - 1, 6, 3);
+  g.lineCap = 'round'; for (const [c, w] of [['#1d1a26', 3.4], ['#c9a063', 1.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke(); } g.lineCap = 'butt';
+  g.save(); g.transform(dir * Math.cos(d), Math.sin(d), -dir * Math.sin(a), Math.cos(a), tx, ty); g.drawImage(flags, f * 96, 0, 96, 80, -2, -4, 39 * z, 32 * z); g.restore();
 }
-function drawPole(o) {                                            // cán cờ xiên gắn trên mặt tiền nhà, chìa ra phố; lá cờ rủ theo cán
-  const { sx: x, sy: y } = o, tx = x - 30, ty = y - 46, f = calm ? 0 : ((performance.now() / 150 | 0) + o.flag) % 6;
-  g.lineCap = 'round'; for (const [c, w] of [['#1d1a26', 5], ['#c9a063', 2.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke(); }
-  g.save(); g.transform(-.62, .74, .55, .84, tx, ty); g.drawImage(flags, f * 96, 0, 96, 80, -3, -5, 52, 43); g.restore(); g.lineCap = 'butt';
+// Cột điện có công tơ: cot_dien.webp 3 kiểu, ô 150x420. Khoảng một nửa số dãy nhà có một cột, sát tường, né hẻm
+const powerX = (i, j) => { if (hash(i, j, 89) % 9 > 4) return null; const A = alley(i, j), q = [6, 1, 5, 7][hash(i, j, 88) % 4], x = wide(0, i) + 4 + 3 * q - 1.5; return x > PX - ROAD + wide(0, i) - 1.5 || q === A || lotAt(i, j, q) === -1 ? null : start(0, i) + x; };
+function drawPower(o) {
+  g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(o.sx + 3, o.sy, 13, 6, 0, 0, 7); g.fill();
+  g.drawImage(grid, o.pw * 150, 0, 150, 420, o.sx - 37.5, o.sy - 205, 75, 210);
+}
+function drawWires(o) {                                            // 4 sợi dây võng nối hai cột cùng dãy phố
+  g.strokeStyle = 'rgba(24,20,30,.8)'; g.lineWidth = 1.3; g.beginPath();
+  for (let k = 0; k < 4; k++) { const [x0, y0] = o.wa, [x1, y1] = o.wb, d = k * 5; g.moveTo(x0, y0 + d); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 40 + k * 11, x1, y1 + d); } g.stroke();
 }
 // Dây cờ nhỏ giăng ngang hẻm, ngang phố: a, b là hai đầu dây trên màn hình; xe chạy dưới thì mờ đi
 function drawString(o) {
   const [x0, y0] = o.a, [x1, y1] = o.b, n = o.n, at = t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * 14], t0 = calm ? 0 : performance.now() / 170 | 0;
   if (playing) { const [mx, my] = proj(me.x, me.y); if (mx > Math.min(x0, x1) - 20 && mx < Math.max(x0, x1) + 20 && Math.abs(my - 35 - (y0 + y1) / 2) < 75) g.globalAlpha = .4; }
   g.strokeStyle = '#2a2430'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0, y0); for (let k = 1; k <= 8; k++) g.lineTo(...at(k / 8)); g.stroke();
-  for (let k = 0; k < n; k++) { const [x, y] = at((k + .5) / n); g.drawImage(flags, (t0 + k * 2 + o.seed) % 6 * 96, 0, 96, 80, x - 9, y - 2, 18, 15); }
+  for (let k = 0; k < n; k++) { const [x, y] = at((k + .5) / n); g.drawImage(flags, (t0 + k * 2 + o.seed) % 6 * 96, 160, 96, 80, x - 12, y - 1, 24, 20); } // hàng 2: cờ treo dọc
   g.globalAlpha = 1;
 }
 function drawProp(p) {
@@ -1296,23 +1306,27 @@ function draw(now) {
     const string = (ax, ay, bx, by, h, n) => { const a = proj(ax, ay), b = proj(bx, by), m = (a[0] + b[0]) / 2, k = (a[1] + b[1]) / 2; a[1] -= h; b[1] -= h; if (vis(m, k, 160, 260)) list.push({ d: (ax + ay + bx + by) / 2, a, b, n, seed: n + i & 3 }); };
     // trong hẻm: giăng giữa hai vách nhà; ngang phố nhỏ: chữ chi từ cột đèn bên này sang cột đèn bên kia (đầu nào không có cột thì thôi)
     const solid = q => { const k = lotAt(i, j, q); return k >= 0 ? isHouse(k) : q > 0 && lotAt(i, j, q - 1) in BIG; };
-    if (A >= 0 && hash(i, j, 98) % 3 && solid(A - 1) && solid(A + 1)) for (let k = 0; k < 3; k++) string(AX, Y0 + qy - 1.5 - k, AX + 3, Y0 + qy - (k % 2 ? 1.1 : 1.9) - k, 118, 6);
+    if (A >= 0 && hash(i, j, 98) % 3 && solid(A - 1) && solid(A + 1)) for (let k = 0; k < 2; k++) string(AX, Y0 + qy - 1.5 - k, AX + 3, Y0 + qy - (k % 2 ? 1.1 : 1.9) - k, 84, 6);
     if (wy === ROAD && hash(i, j, 99) % 3 === 0) {
       const B = alley(i, j - 1), BX = wx + 1 + B * 3, post = (n, f) => { const x = wx + 3.2 + n * 6.4 + f * 3.2, a = f ? A : B, ax = f ? AX - X0 : BX; return x > qx - 1 || a >= 0 && x > ax - .3 && x < ax + 3.3 ? null : [X0 + x, Y0 + (f ? wy + .25 : -.25)]; };
-      for (let n = 0; n < 4; n++) for (const [a, b] of [[post(n, 0), post(n, 1)], [post(n + 1, 0), post(n, 1)]]) if (a && b) string(...a, ...b, 158, 9);
+      for (let n = 0; n < 4; n++) for (const [a, b] of [[post(n, 0), post(n, 1)], [post(n + 1, 0), post(n, 1)]]) if (a && b) string(...a, ...b, 112, 9);
+    }
+    const PW = powerX(i, j); if (PW != null) {
+      const Y = Y0 + qy - .5, [sx, sy] = proj(PW, Y); if (vis(sx, sy, 60, 230)) list.push({ d: PW + Y, sx, sy, pw: hash(i, j, 87) % 3 });
+      const R = powerX(i + 1, j); if (R != null) { const b = proj(R, Y); list.push({ d: PW + Y + .1, wa: [sx, sy - 190], wb: [b[0], b[1] - 190] }); }
     }
     if (panel(i, j)) { const [sx, sy] = proj(X0 + qx - 1, Y0 + wy + 2.4); if (vis(sx, sy, 120, 130)) list.push({ d: X0 + qx + Y0 + wy + 1.4, sx, sy, kind: 1, tilt: -.5, text: panel(i, j) }); }
     // đèn đường dọc hai mặt phố ngang, so le nhau; né miệng hẻm
     for (let n = 0; n < 4; n++) for (const f of [0, 1]) {
       const X = X0 + wx + 3.2 + n * 6.4 + f * 3.2, Y = f ? Y0 + wy + .25 : Y0 + qy - .25; if (X > X0 + qx - 1 || A >= 0 && X > AX - .3 && X < AX + 3.3) continue;
-      const [sx, sy] = proj(X, Y); if (vis(sx, sy, 200, 260)) list.push({ d: X + Y, sx, sy, s: f ? 1 : -1, street: 1, co: hash(i * 9 + n, j, 95 + f) % 3 === 0 });
+      const [sx, sy] = proj(X, Y); if (vis(sx, sy, 200, 260)) list.push({ d: X + Y, sx, sy, s: f ? 1 : -1, street: 1, co: hash(i * 9 + n, j, 95 + f) % 3 ? 0 : 1 + hash(i * 9 + n, j, 92 + f) % 1000 });
     }
     // dãy nhà ống sát mặt phố trước, thỉnh thoảng chen cây hoặc quán; sân sau chỉ đặt đồ thấp để không che đường phía sau
     for (let X = wx + 4, q = 0; X <= qx - 1; X += 3, q++) {
       if (q === A) continue;
       const k = lotAt(i, j, q), back = lotAt(i, j, q + 12);
       if (k >= 0 && isHouse(k)) put(X0 + X + (k in BIG ? 3 : 0), Y0 + qy - 1, k, SHOP[k] || k !== 36 && hash(i * 8 + q, j, 90) % 5 < 3); else if (k >= 0) put(X0 + X - 1.2, Y0 + qy - 1.3, k);
-      if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const [sx, sy] = proj(X0 + X - 2.75, Y0 + qy - 1); if (vis(sx, sy, 90, 160)) list.push({ d: X0 + X + Y0 + qy - 3.45, sx, sy: sy - 78, flag: 1 + hash(i, j, q) % 6 }); }
+      if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const [sx, sy] = proj(X0 + X - 2.93, Y0 + qy - .95); if (vis(sx, sy, 90, 160)) list.push({ d: X0 + X + Y0 + qy - 3.45, sx, sy: sy - (HOOK[k] || 155), flag: 1 + hash(i * 8 + q, j, 96) % 1000 }); }
       const h = hash(i * 8 + q, j, 93); if (k >= 0 && isHouse(k) && h % 5 < 2 && q !== (h & 8 ? A + 1 : A - 1)) { const [sx, sy] = proj(X0 + X - (h & 8 ? 2.6 : .4), Y0 + qy - .62); if (vis(sx, sy, 50, 90)) list.push({ d: X0 + X + Y0 + qy - 1.3, sx, sy, pot: h % 6 }); } // bồn hoa ở hai mép nhà, chừa cửa và chừa bảng đầu hẻm
       if (back > 0) put(X0 + X - 1, Y0 + wy + 2.4, back);
       // quán trà đá và xe hủ tiếu luôn có bộ bàn ghế nhựa bên cạnh
@@ -1346,8 +1360,8 @@ function draw(now) {
   list.push(...posts);
   for (const p of peds) list.push(p.fall > 0 && !p.pet ? { d: p.x + p.y, fell: p, pic: [p.dye ? dyed.falls2 : falls2, p.k < 4 ? p.k : p.k + 4, 1], flip: p.ax } : { d: p.x + p.y, ped: p });
   if (playing && !(order.wait > 0)) {
-    const [x, y] = proj(goal.x, goal.y), t = now / 300, r = 70 + Math.sin(t) * 6, c = order.on ? '61,220,104' : '255,200,61'; // vàng: đón, xanh: trả
-    g.lineWidth = 8; g.strokeStyle = `rgb(${c})`; g.beginPath(); g.ellipse(x, y, r, r / 2, 0, 0, 7); g.stroke();
+    const [x, y] = proj(goal.x, goal.y), t = now / 300, r = 38 + Math.sin(t) * 3, c = order.on ? '61,220,104' : '255,200,61'; // vàng: đón, xanh: trả
+    g.lineWidth = 5; g.strokeStyle = `rgb(${c})`; g.beginPath(); g.ellipse(x, y, r, r / 2, 0, 0, 7); g.stroke();
     g.fillStyle = `rgba(${c},.28)`; g.fill();
   }
   for (const c of cars) {
@@ -1364,8 +1378,10 @@ function draw(now) {
   list.sort((a, b) => a.d - b.d);
   for (const o of list) {
     if (o.prop) drawProp(o);
-    else if (o.flag) drawPole(o);
+    else if (o.flag) drawFlag(o.sx, o.sy, -1, o.flag, 36, .62);
     else if (o.a) drawString(o);
+    else if (o.pw >= 0) drawPower(o);
+    else if (o.wa) drawWires(o);
     else if (o.pot >= 0) g.drawImage(plants, o.pot * 160, 400, 160, 160, o.sx - 40, o.sy - 76, 80, 80);
     else if (o.street) drawLamp(o);
     else if (o.post) drawPost(o);
@@ -1402,7 +1418,7 @@ function draw(now) {
       glow(x, y, back ? 26 : 58, c, back ? .5 : .9, 1, back ? .3 : .6); glow(o.sx + 14 * m, o.sy + 6, 90, c, back ? .25 : .5, .5, back ? .12 : .28);
     } else if (o.names) glow(o.sx, o.sy - 70, 60, 'trang', .35); else if (o.text) glow(o.sx, o.sy - 130, 120, 'trang', .45);
     for (const o of list) if (o.stand) glow(o.x, o.y - 32, 62, 'am', .7);
-    if (playing && !(order.wait > 0)) { const [x, y] = proj(goal.x, goal.y); glow(x, y, 125, order.on ? 'la' : 'vang', .7, .55); }
+    if (playing && !(order.wait > 0)) { const [x, y] = proj(goal.x, goal.y); glow(x, y, 80, order.on ? 'la' : 'vang', .7, .55); }
     dusk(cx, cy, offX, offY);
   }
   // bong bóng vẽ sau cùng để không bị nhà hay xe che
@@ -1444,7 +1460,7 @@ function draw(now) {
   }
 }
 
-window.T = { arrive, inAlley, get npcs() { return npcs; }, set npcs(v) { npcs = v; }, LANES, proj, stopAt, trip, review,
+window.T = { arrive, inAlley, get npcs() { return npcs; }, set npcs(v) { npcs = v; }, LANES, proj, stopAt, trip, review, bust,
  chonXe(w, k) { who = w; me.k = pick = k; meet(w); return !!people[w]; }, xem(list, mx, my, mh) { const o = [cars, me.x, me.y, me.h, peds, clock]; cars = list; peds = []; me.x = mx; me.y = my; if (mh != null) me.h = mh; clock = 0; draw(performance.now()); const u = document.createElement('canvas'), c = g.canvas; u.width = c.width; u.height = c.height; u.getContext('2d').drawImage(c, 0, 0); [cars, me.x, me.y, me.h, peds, clock] = o; return u; }, stick, keys, sig, start, wide, mid, big, near, cell, LANES, laneAt, onRoad, blocked, inAlley, hasCop, clover, get luck() { return luck; }, set luck(v) { luck = v; }, get streak() { return streak; }, set streak(v) { streak = v; }, get me() { return me; }, get goal() { return goal; }, get cars() { return cars; }, get peds() { return peds; }, get order() { return order; }, get playing() { return playing; }, get paused() { return paused; }, get shift() { return shift; }, set shift(v) { shift = v; }, set rainT(v) { rainT = v; }, get wet() { return wet; }, get sky() { return save.sky; }, set sky(v) { save.sky = v; }, get dark() { return dark(); }, remark, idle, knock, bust, set luckT(v) { luckT = v; }, get caught() { return caught; }, get guard() { return guard; }, set luck(v) { luck = v; luckT = 99; }, newOrder, newStop, lotAt, lot, GUEST_ODDS, GOODS_ODDS };
 let last = 0;
 // Chỉ ghi khi có thay đổi: ghi lại mỗi khung hình làm trình duyệt dàn trang liên tục, máy yếu bị giật
@@ -1523,7 +1539,8 @@ function choose(dWho, dBike, dHat) {
 // Hộp thoại nộp phạt: game dừng hẳn cho tới khi đóng; hết tiền thì ghi nợ
 function fine() {
   const why = caught.why, cop = caught.cop; caught = null;
-  if (cop && cop.L) { const off = l => Math.abs(across({ ...cop, L: l }) - (l.ax ? cop.x : cop.y)) + Math.abs(Math.sin((l.h - cop.h) / 2)) * 2; cop.L = LANES.reduce((a, b) => off(b) < off(a) ? b : a); cop.turn = cop.dodge = cop.slip = null; } // nhập lại làn gần nhất paused = true; release(); keys.clear(); me.v = 0; me.hurt = 1.5; me.pass = 6;   // vừa phạt xong thì có 6 giây để về đúng làn
+  if (cop && cop.L) { const off = l => Math.abs(across({ ...cop, L: l }) - (l.ax ? cop.x : cop.y)) + Math.abs(Math.sin((l.h - cop.h) / 2)) * 2; cop.L = LANES.reduce((a, b) => off(b) < off(a) ? b : a); cop.turn = cop.dodge = cop.slip = null; } // nhập lại làn gần nhất
+  paused = true; release(); keys.clear(); me.v = 0; me.hurt = 1.5; me.pass = 6;   // vừa phạt xong thì có 6 giây để về đúng làn
   const sum = why === 'Leo vỉa hè' || why === 'Chạy ngược chiều' ? FINE_LITE : FINE; earn(-sum); note(-sum, 'CSGT phạt: ' + why); if (order.ride && why === 'Vượt đèn đỏ' && Math.random() < .5) lose(1, why);
   $('fineWhy').textContent = why;
   $('fineSum').textContent = `−${vnd(sum)}`; $('fineLeft').textContent = save.wallet < 0 ? `Ví đang nợ ${purse(-save.wallet)}, chạy thêm chuyến để trả nhé.` : `Ví còn ${purse(save.wallet)}.`;
@@ -1560,6 +1577,12 @@ function over(title) {                                                 // ngư�
   $('title').textContent = typeof title === 'string' ? title : 'Tan ca!'; $('info').textContent = `Bạn kiếm được ${purse(money)} sau ${trips} chuyến${trips ? `, khách chấm ${(rated / trips).toFixed(1)}★` : ''}. ${record ? 'Kỷ lục mới!' : 'Kỷ lục: ' + purse(best) + '.'}`;
   choose(0, 0, 0); $('menu').hidden = false; $('hud').hidden = $('order').hidden = $('level').hidden = true; $('go').focus();
 }
+// Chỉ chơi màn dọc: điện thoại nằm ngang thì dừng game và nhắc xoay máy
+const flat = matchMedia('(orientation:landscape) and (max-height:520px)'), upright = () => {
+  if (flat.matches === $('doc').open) return;
+  if (flat.matches) { paused = true; release(); keys.clear(); $('doc').showModal(); } else $('doc').close();
+};
+$('doc').addEventListener('cancel', e => e.preventDefault()); $('doc').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); }); flat.addEventListener('change', upright); upright();
 $('stop').onclick = () => { paused = true; release(); keys.clear(); $('stop').blur(); $('pause').showModal(); };
 const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { const [name, need] = TASKS[i], li = Object.assign(document.createElement('li'), { textContent: `${n >= need ? '✔' : '○'} ${name} ${Math.min(n, need)}/${need}` }); li.classList.toggle('xong', n >= need); return li; })) || show('nvSum', `${daily().filter(([i, n]) => n >= TASKS[i][1]).length}/3`);
 $('mix').onclick = () => $('mixer').showModal();
@@ -1583,8 +1606,8 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay'].map(n => load(n + '.webp?1797999269'))).then(r => {
-  [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants] = r;
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien'].map(n => load(n + '.webp?1798000016'))).then(r => {
+  [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid] = r;
   load('khach_mat.webp').then(i => faces = i);                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
   ground = [0, 1].map(a => [0, 1].map(b => makeGround(ROAD + a * EXTRA, ROAD + b * EXTRA))); resize(); if (!save.owned.includes(pick)) pick = START; reset(); choose(0, 0, 0);
