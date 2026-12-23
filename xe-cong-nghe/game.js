@@ -653,7 +653,8 @@ function standing(was) {
 }
 function news(title, text, button, sound) {
   paused = true; release(); keys.clear(); $('newsTitle').textContent = title; $('newsText').textContent = text; $('newsOk').textContent = 'Chạm màn hình để ' + button;
-  $('news').showModal(); $('news').shown = performance.now(); snd(sound);
+  const show = () => { $('news').showModal(); $('news').shown = performance.now(); snd(sound); };
+  $('review').open ? $('review').addEventListener('close', show, { once: true }) : show(); // đang xem hộp hoàn thành đơn thì chờ đóng xong; game đứng yên từ lúc này
 }
 // Hộp đánh giá sau mỗi đơn: tự tắt sau 4 giây hoặc khi chạm vào, không dừng game
 // Xưng hô theo thứ tự GUEST: khách tự xưng {t}, khách gọi tài xế {x}, tài xế tự xưng {d}, tài xế gọi khách {k}
