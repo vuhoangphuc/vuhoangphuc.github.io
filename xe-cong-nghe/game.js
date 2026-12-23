@@ -1569,19 +1569,24 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   const [gx, gy] = proj(goal.x, goal.y), ax = (gx - cx) * Z, ay = (gy - cy) * Z;
   if (Math.hypot(ax, ay) > 130 && !me.down && !(order.wait > 0)) {
     const a = Math.atan2(ay, ax), r = (talk && Math.sin(a) < -.1 ? 165 : 100) + Math.sin(now / 180) * 4; // khách đang nói thì mũi tên hướng lên né ra ngoài bong bóng
-    const px = W / 2 + Math.cos(a) * r, py = offY - 30 * Z + Math.sin(a) * r, low = $('hoc').hidden ? H : $('hoc').offsetTop - 28, up = py > low; // màn thấp: mũi tên không chui xuống dưới khung hướng dẫn
+    let px = W / 2 + Math.cos(a) * r, py = offY - 30 * Z + Math.sin(a) * r; const low = $('hoc').hidden ? H : $('hoc').offsetTop - 28, up = py > low; // màn thấp: mũi tên không chui xuống dưới khung hướng dẫn
+    // màn thấp: đích ở phía trên thì mũi tên né sang bên khay đèn và khay sao; giữ bên đang né để khỏi nhảy qua lại
+    const den = $('mid').offsetTop + $('light').offsetTop, che = (order.on || !$('light').classList.contains('xa')) && py - 28 < $('mid').offsetTop + $('mid').offsetHeight && Math.abs(px - W / 2) < 84;
+    if (Math.abs(px - W / 2) > 20) neBen = px < W / 2 ? -1 : 1;
+    if (che) { px = W / 2 + neBen * 84; py = Math.max(py, den + 26); }
     g.save(); g.translate(px, up ? low : py); g.rotate(a);
     g.fillStyle = order.on ? '#3ddc68' : '#ffc83d'; g.strokeStyle = '#1d1a26'; g.lineWidth = 5; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(24, 0); g.lineTo(-14, -18); g.lineTo(-6, 0); g.lineTo(-14, 18); g.closePath(); g.stroke(); g.fill(); g.restore();
     // khoảng cách đường chim bay tới điểm đến, 1 ô ≈ 5 m, làm tròn chục mét
     const m = Math.max(10, Math.round(Math.hypot(goal.x - me.x, goal.y - me.y) * .5) * 10);
     g.font = '700 18px So0, Handjet, ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4;
-    const tx = up ? Math.min(W - 26, Math.max(26, px + (px < W / 2 ? -50 : 50))) : W / 2 + Math.cos(a) * (r - 40), ty = up ? low : offY - 30 * Z + Math.sin(a) * (r - 40);
+    const tx = up || che ? Math.min(W - 26, Math.max(26, px + (px < W / 2 ? -50 : 50))) : W / 2 + Math.cos(a) * (r - 40), ty = up ? low : che ? py : offY - 30 * Z + Math.sin(a) * (r - 40);
     const km = m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + 'km' : m + 'm';
     g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.strokeText(km, tx, ty); g.fillText(km, tx, ty);
   }
   for (const b of [...cars, ...peds]) if (b.mad > 0 && b.say) { const [x, y] = proj(b.x, b.y); speech(offX + (x - cx) * Z, offY + (y - (b.L ? 100 : 76) - cy) * Z, b.say); }
   if (talk) speech(W / 2, offY - 104 * Z, order.talk.s);
+  $('sao').classList.toggle('noi', !!talk && offY - 160 * Z < $('mid').offsetTop + $('mid').offsetHeight); // màn thấp: hàng sao nhường chỗ cho lời khách
   // joystick: hiện mờ ở góc trái, chạm chỗ nào thì nhảy tới chỗ đó
   const touch = matchMedia('(pointer:coarse)').matches;
   if (stick.on || touch) {
@@ -1599,6 +1604,7 @@ const show = (id, t) => { const e = $(id); if (e.textContent !== t) e.textConten
 // Thẻ đơn: dòng nào dài hơn thẻ thì trượt ngang tới hết chữ rồi trượt về, khoảng 35px mỗi giây
 const truot = new ResizeObserver(() => { for (const id of ['donViec', 'donNoi']) { const t = $(id), p = t.parentNode, d = t.offsetWidth - p.clientWidth; p.classList.toggle('dai', d > 0); if (d > 0) { p.style.setProperty('--d', -d + 'px'); p.style.setProperty('--t', Math.max(5, d / 12) + 's'); } } });
 for (const id of ['donViec', 'donNoi']) { truot.observe($(id)); truot.observe($(id).parentNode); }
+let neBen = 1;
 const gauge = (id, name, v) => { const e = $(id), t = v.toFixed(2); if (e.style.getPropertyValue(name) !== t) e.style.setProperty(name, t); };
 // Máy không theo kịp thì giảm độ nét từng nấc; giảm mà không nhanh hơn (vd máy khoá 30 hình/giây) thì trả lại và thôi
 let seen = -120, spent = 0, before = 0, settled = false;           // bỏ qua 120 khung đầu, lúc máy còn đang nạp ảnh
@@ -1637,7 +1643,8 @@ function frame(now) {
   $('gan').hidden = !(playing && ca > 0 && order.wait > 2 && order.cho > HOI_GAN); carry(playing && order.on);
   const cho = order.wait > 0;
   show('donViec', ca <= 0 && !order.on ? 'Hết giờ, tan ca thôi!' : cho ? order.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…' : order.ride ? (order.on ? 'Chở ' : 'Đón ') + GUEST[order.g] : (order.on ? 'Giao ' : 'Lấy ') + order.item);
-  show('donSao', order.on ? '★'.repeat(order.stars) + '☆'.repeat(5 - order.stars) : ''); show('donNoi', cho ? '' : goal.place);
+  show('donNoi', cho ? '' : goal.place);
+  $('sao').hidden = !order.on; if (order.on && $('sao').dataset.n !== '' + order.stars) { $('sao').dataset.n = order.stars; $('sao').setAttribute('aria-label', `Cuốc này còn ${order.stars} trên 5 sao`); [...$('sao').children].forEach((e, i) => e.classList.toggle('lit', i < order.stars)); }
   $('order').classList.toggle('on', order.on); $('order').classList.toggle('hang', !order.ride && !cho); $('order').classList.toggle('cho1', cho); gauge('order', '--hang', GOODS.indexOf(order.item)); gauge('order', '--left', order.on ? Math.max(0, 1 - order.t / order.par) : 0); // vạch thời gian còn lại trước khi bị trễ
   const tag = playing ? [streak && !(order.wait > 0) && `chuoi|${streak}`, shift === 1 && 'mua', shift === 2 && 'cao', night() && 'dem', order.rush && !(order.wait > 0) && 'gap', order.quen && !(order.wait > 0) && 'quen', order.tien && !order.on && !(order.wait > 0) && `nhanh|${Math.ceil(TIEN - order.t)}`].filter(Boolean).join(';') : ''; // trạng thái ca và đơn, dựng lại khi đổi
   $('met').hidden = !playing; { const k = save.met > WORN ? 'la' : tired() ? 'ngu' : 'tinh'; if ($('met').className !== k) nhan($('met'), k); }
