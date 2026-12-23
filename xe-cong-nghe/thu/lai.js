@@ -31,6 +31,8 @@
     ${row('Tốc độ <b data-o=speed></b>', '<input type=range min=30 max=100 step=5 data-k=speed style="width:90px">')}
     ${row('Tự đóng hộp <b data-o=close></b>', '<input type=range min=0.5 max=6 step=0.5 data-k=close style="width:70px">')}
     ${row('Trời', '<button type=button data-o=troi style="font:inherit">Đổi ngày / đêm</button>')}
+    ${row('Trang trí', '<select data-o=dip style="font:inherit;max-width:120px"><option value="">Theo ngày</option><option value=khong>Không</option><option value=noel>Noel</option><option value=duong>Tết Dương</option><option value=tet>Tết Nguyên Đán</option><option value=le>30/4, 2/9</option><option value=thu>Trung Thu</option></select>')}
+    ${row('Ca chạy', '<button type=button data-o=hetca style="font:inherit">Cho hết giờ</button>')}
     ${row('Độ mờ bảng <b data-o=mo></b>', '<input type=range min=0 max=80 step=5 data-k=mo style="width:90px">')}
     <div data-o=info style="margin-top:4px;color:#ffd84a"></div>
     <div data-o=stat style="opacity:.85"></div><a data-o=xoa style="cursor:pointer;text-decoration:underline;opacity:.7">Đếm lại từ đầu</a></details>
@@ -43,6 +45,8 @@
   const play = ui.querySelector('[data-o=play]'), mark = () => { play.classList.toggle('on', P.on); play.title = P.on ? 'Dừng tự chạy' : 'Tự chạy'; play.setAttribute('aria-label', play.title); }; mark();
   play.onclick = e => { e.preventDefault(); P.on = !P.on; localStorage.laiP = JSON.stringify(P); if (!P.on) T.stick.on = false; mark(); };
   ui.querySelector('[data-o=troi]').onclick = () => { T.sky = T.dark > .5 ? 286 : 121; };   // nhảy tới lúc chạng vạng hoặc rạng sáng, xem luôn đoạn chuyển
+  const dip = ui.querySelector('[data-o=dip]'); dip.value = localStorage.getItem('vongpho-dip') || ''; dip.onchange = () => { localStorage.setItem('vongpho-dip', dip.value); location.reload(); };   // hình của dịp chỉ tải lúc mở game nên phải nạp lại
+  ui.querySelector('[data-o=hetca]').onclick = () => { T.ca = Math.min(T.ca, 1); };
   ui.querySelector('[data-o=xoa]').onclick = () => { for (const k in S) S[k] = 0; };
   document.body.appendChild(ui);
   // Đo hiệu năng: bọc requestAnimationFrame, draw và drawImage của game một lần duy nhất
@@ -91,12 +95,12 @@
     else if (idle > 4 && !redAhead && m < .3) { m = .3; info = 'nhích tới'; }
     T.stick.on = m > 0; T.stick.dx = Math.cos(h) * m; T.stick.dy = Math.sin(h) * m; };
   window.__lai = setInterval(() => {
-    const dlg = document.querySelector('dialog#review[open], dialog#fine[open], dialog#news[open]');   // chạy liên tục: tự chạm đóng hộp đánh giá/phạt
+    const dlg = document.querySelector('dialog#review[open], dialog#fine[open], dialog#news[open], dialog#ca[open]');   // chạy liên tục: tự chạm đóng hộp đánh giá/phạt
     if (dlg && !dlg.__seen) { dlg.__seen = 1; if (dlg.id === 'review') { S.trips++; S.sao = (S.sao || 0) + (document.getElementById('reviewStars').textContent.match(/★/g) || []).length; } if (dlg.id === 'fine') S.fines++; }
     if (!dlg) document.querySelectorAll('dialog').forEach(d => d.__seen = 0);
     if (T.me.down && !T.me.__cnt) S.crash++; T.me.__cnt = T.me.down > 0;
     if (!P.on) return; S.t = (S.t || 0) + .05;
-    if (dlg) { dlg.__t = (dlg.__t || 0) + 50; if (dlg.__t > P.close * 1000) { dlg.__t = 0; dlg.close(); } T.stick.on = false; return; }
+    if (dlg) { dlg.__t = (dlg.__t || 0) + 50; if (dlg.__t > P.close * 1000) { dlg.__t = 0; if (dlg.id === 'ca') document.getElementById('caGo').click(); else dlg.close(); } T.stick.on = false; return; }
     if (!T.playing || T.paused || document.querySelector('dialog[open]')) { T.stick.on = false; return; }
     const me = T.me, g = T.goal, o = T.order, p = [me.x, me.y]; redAhead = false;
     // đồng bộ lại với vị trí thật (sau va chạm, bị đẩy, vào hẻm...): ngoài ngã tư thì đường đang đứng quyết định trục, hướng xe quyết định chiều
