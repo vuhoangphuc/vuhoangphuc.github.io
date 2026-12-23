@@ -390,6 +390,24 @@ function clover(cv, n) {
   }
   if (n) px(7, 7, '#2b7a35');
 }
+// Emoji pixel 16x16 cùng kiểu với cỏ may mắn: mỗi chữ một màu, dấu / là xuống hàng, viền ngoài tự thêm khi vẽ (trừ b: giọt mưa). Mỗi hình kèm tên và lời chú thích
+const MUC = { K: '#1d1a26', W: '#ffffff', w: '#c3cfe2', B: '#3f8fe8', b: '#3f8fe8', C: '#a8e0ff', Y: '#ffd23f', O: '#f09a1a', R: '#e2382f', P: '#ff9c92', G: '#3fa34d', g: '#8fae3f', L: '#c5dc6a', S: '#ffd23f', d: '#4b4a5e' };
+const NHAN = {
+  mua: ['......WWWW/.....WWWWWW/...WWWWWWWWW/..WWWWWWWWWWW/..WWWWWWWWWWw/..wwwwwwwwwww///...b...b...b/..bb..bb..bb/..b...b...b//.....b...b/....bb..bb/....b...b', 'Mưa', 'Tiền cuốc +20%, đường trơn'],
+  cao: ['....dddddddd/....ddRRRRdd/....dRPRRRRd/....dRRRRRRd/....ddRRRRdd/....ddYYYYdd/....dYWYYYYd/....dYYYYYYd/....ddYYYYdd/....ddGGGGdd/....dGWGGGGd/....dGGGGGGd/....ddGGGGdd/....dddddddd', 'Cao điểm', 'Tiền cuốc +20%, đường đông xe'],
+  dem: ['.....YYYY/...YYYYO.....W/..YYYYO.....WWW/..YYYO.......W/.YYYYO/.YYYYO/.YYYYO/.YYYYYO/.YYYYYYO....O/..YYYYYYYYYYO/..YYYYYYYYYO/...YYYYYYYO/.....YYYO', 'Đêm', 'Tiền cuốc +30%'],
+  gap: ['.......RR/......RRRR/......RRRR/.....WWWWww/.....WWWWww/.....WBBBww/.....WBCBww/.....WBBBww/.....WWWWww/....RWWWWwwR/...RRWWWWwwRR/...RRWWWWwwRR/...R..OOOO..R/......OYYO/.......YY', 'Hoả tốc', 'Tiền cuốc x1,5, phải tới sớm hơn'],
+  quen: ['/...RRR....RRR/..RPPRR..RRRRR/.RRPRRRRRRRRRRR/.RRRRRRRRRRRRRR/.RRRRRRRRRRRRRR/..RRRRRRRRRRRR/...RRRRRRRRRR/....RRRRRRRR/.....RRRRRR/......RRRR/.......RR', 'Khách quen', 'Khách cũ gọi lại, tiền cuốc +20%'],
+  nhanh: ['......dddd/.......dd/.....BBBBBB..d/....BWWWWWWBd/...BWWWKWWWWB/..BWWWWKWWWWWB/..BWWWWKWWWWWB/..BWWWWKKKKWWB/..BWWWWWWWWWWB/..BWWWWWWWWWWB/...BWWWWWWWWB/....BWWWWWWB/.....BBBBBB', 'Tiện đường', 'Đón kịp trước khi hết giây, +10k'],
+  ngu: ['.....SSSSSS/...SSSSSSSSSS/..SSSSSSSSSSSS/..SSSSSSSSSSSS/.SSKKKSSSSKKKSS/.SSSSSSSSSSSSBS/.SSSSSSKKSSSSBS/.SSSSSKRRKSSSSS/.SSSSSKRRKSSSSS/.SSSSSKRRKSSSSO/..SSSSSKKSSSSO/..OSSSSSSSSSOO/...OOSSSSSOOO/.....OOOOOO', 'Buồn ngủ', 'Tay lái lảo đảo, cua chậm'],
+  la: ['.....LLLLLL/...LLLLLLLLLL/..LLLLLLLLLLLL/..LKLKLLLLKLKL/.LLLKLLLLLLKLLL/.LLKLKLLLLKLKLL/.LLLLLLLLLLLLLL/.LLLLLLLLLLLLLL/.LLLLKKKKKKLLLL/.LLLLLLLRRLLLLg/..LLLLLLRRLLLg/..gLLLLLLLLLgg/...ggLLLLLggg/.....gggggg', 'Mệt lả', 'Mắt nhoè đi, sắp phải ngủ'],
+};
+function pixel(k) {
+  const cv = document.createElement('canvas'), c = cv.getContext('2d'), m = NHAN[k][0].split('/'), at = (x, y) => (m[y] || '')[x] || '.'; cv.width = cv.height = 16;
+  const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (at(x, y) !== '.') px(x, y, MUC[at(x, y)]); else if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !'.b'.includes(at(x + a, y + b)))) px(x, y, MUC.K);
+  return cv;
+}
 const note = (n, what, more) => { save.log = [{ n, what, at: Date.now(), ...more }, ...save.log].slice(0, 60); keep(); };
 const earn = n => { money += n; if (n > 0) gross += n; // gross: tiền kiếm trong ca, chưa trừ phạt và đền; mốc ca tính theo số này để khỏi bị phạt hai lần
   save.wallet += n; keep(); };
@@ -1596,6 +1614,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
 
 let last = 0;
 // Chỉ ghi khi có thay đổi: ghi lại mỗi khung hình làm trình duyệt dàn trang liên tục, máy yếu bị giật
+const nhan = (e, k, so = '') => { e.className = k; e.replaceChildren(pixel(k), so); e.title = e.ariaLabel = NHAN[k][1]; e.role = 'button'; e.tabIndex = 0; return e; };
 const show = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 const gauge = (id, name, v) => { const e = $(id), t = v.toFixed(2); if (e.style.getPropertyValue(name) !== t) e.style.setProperty(name, t); };
 // Máy không theo kịp thì giảm độ nét từng nấc; giảm mà không nhanh hơn (vd máy khoá 30 hình/giây) thì trả lại và thôi
@@ -1624,7 +1643,7 @@ function carry(on) {
 $('gan').onclick = () => { if (!(order.wait > 0)) return; $('gan').blur(); order.near = true; order.tien = false; order.wait = 0; newStop(); snd('pick'); say(order.ride ? 'Khách gần đây!' : 'Đơn gần đây!'); };
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); adapt(now - last); last = now;
-  update(dt); draw(now); engine(playing && !paused && !me.down ? me.v : -1);
+  update(dt); draw(now); engine(!playing || me.down ? -1 : !paused ? me.v : $('chu').open ? 0 : -1); // đang xem chú thích thì xe vẫn nổ máy tại chỗ
   show('score', about(save.wallet)); show('rate', save.stars.length ? score().toFixed(1) + '★' : '–★'); $('rating').classList.toggle('low', save.stars.length >= 5 && score() < WARN);
   $('streak').hidden = !streak; show('streak', combo() > 1 ? `Chuỗi ${streak}\nx${combo()}` : `Chuỗi\n${streak}/3`);
   const r = rank(), up = RANKS[r + 1], left = up && up[1] - save.trips; // cấp hiện tại và còn bao nhiêu cuốc nữa thì lên
@@ -1636,10 +1655,10 @@ function frame(now) {
   $('gan').hidden = !(playing && ca > 0 && order.wait > 2 && order.cho > HOI_GAN); carry(playing && order.on);
   show('order', ca <= 0 && !order.on ? 'Hết giờ, tan ca thôi!' : order.wait > 0 ? order.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…' : (order.ride ? (order.on ? 'Chở ' : 'Đón ') + GUEST[order.g] : (order.on ? 'Giao ' : 'Lấy ') + order.item) + (order.on ? ' ' + '★'.repeat(order.stars) + '☆'.repeat(5 - order.stars) : '') + '\n' + goal.place);
   $('order').classList.toggle('on', order.on); $('order').classList.toggle('hang', !order.ride && !(order.wait > 0)); gauge('order', '--hang', GOODS.indexOf(order.item)); gauge('order', '--left', order.on ? Math.max(0, 1 - order.t / order.par) : 0); // vạch thời gian còn lại trước khi bị trễ
-  const tag = playing ? [shift === 1 && 'mua|🌧️|Mưa +20%', shift === 2 && 'cao|🚦|Cao điểm +20%', night() && 'dem|🌙|Đêm +30%', order.rush && !(order.wait > 0) && 'gap|🚀|Hoả tốc x1,5', order.quen && !(order.wait > 0) && 'quen|🤝|Khách quen +20%', order.tien && !order.on && !(order.wait > 0) && `quen|⏱️${Math.ceil(TIEN - order.t)}|Đón nhanh +${EXTRA_TIEN}k`].filter(Boolean).join(';') : ''; // trạng thái ca và đơn, dựng lại khi đổi
-  $('met').hidden = !playing || !tired(); show('met', save.met > WORN ? '😵' : '🥱'); $('met').title = $('met').ariaLabel = save.met > WORN ? 'Mệt lả' : 'Buồn ngủ';
+  const tag = playing ? [shift === 1 && 'mua', shift === 2 && 'cao', night() && 'dem', order.rush && !(order.wait > 0) && 'gap', order.quen && !(order.wait > 0) && 'quen', order.tien && !order.on && !(order.wait > 0) && `nhanh|${Math.ceil(TIEN - order.t)}`].filter(Boolean).join(';') : ''; // trạng thái ca và đơn, dựng lại khi đổi
+  $('met').hidden = !playing || !tired(); { const k = save.met > WORN ? 'la' : 'ngu'; if ($('met').className !== k) nhan($('met'), k); }
   const leaf = Math.round(luck * 4); if ($('luck').dataset.n != leaf) { $('luck').dataset.n = leaf; clover($('luck'), leaf); $('luck').title = $('luck').ariaLabel = `May mắn ${Math.round(luck * 100)}%`; }
-  if ($('tags').dataset.k !== tag) { $('tags').dataset.k = tag; $('tags').replaceChildren(...(tag ? tag.split(';') : []).map(t => Object.assign(document.createElement('b'), { className: t.split('|')[0], textContent: t.split('|')[1], title: t.split('|')[2], ariaLabel: t.split('|')[2], role: 'img' }))); }
+  if ($('tags').dataset.k !== tag) { $('tags').dataset.k = tag; $('tags').replaceChildren(...(tag ? tag.split(';') : []).map(t => nhan(document.createElement('b'), ...t.split('|')))); }
   if (playing) {                                                  // báo trước đèn ở ngã tư sắp tới
     const [dx, dy] = step(me.h, 1), ax = Math.abs(dy) > Math.abs(dx) ? 1 : 0, n = next(me.x, me.y, ax, Math.sign(ax ? dy : dx)), k = sig(ax, n.i, n.j);
     const xa = !(n.gap < 16 && lit(n.i, n.j)); $('light').classList.toggle('xa', xa);
@@ -1716,7 +1735,7 @@ function fine() {
   $('fine').showModal(); $('fine').shown = performance.now(); snd('fine'); buzz(250);
 }
 // Không có nút: chạm đâu cũng đóng, bỏ qua chạm đang dở lúc hộp vừa hiện. Bàn phím: Enter, dấu cách hoặc Esc
-for (const d of [$('fine'), $('nga'), $('news'), $('history')]) {           // hộp chỉ có một lựa chọn: chạm đâu cũng đóng
+for (const d of [$('fine'), $('nga'), $('news'), $('history'), $('chu')]) {           // hộp chỉ có một lựa chọn: chạm đâu cũng đóng
   const ok = () => performance.now() - d.shown > 400 && d.close(); d.addEventListener('click', ok); d.addEventListener('keydown', e => (e.key === 'Enter' || e.key === ' ') && ok()); }
 $('nv').onclick = e => { if (!e.target.closest('summary')) $('nv').open = false; }; // bấm đâu trong khung cũng thu gọn; thanh tiêu đề thì trình duyệt tự lo
 addEventListener('pointerdown', () => { const d = $('review'); if (d.open && performance.now() - d.shown > 400) d.close(); }, true);
@@ -1737,6 +1756,17 @@ function showHistory() {
   if (!save.log.length) $('historyList').append(el('li', 'Chưa có khoản nào. Chạy một cuốc đi!'));
   $('history').showModal(); $('history').shown = performance.now(); $('historyList').scrollTop = 0; $('purse').blur();
 }
+// Bấm một nhãn bất kỳ: hiện chú thích của tất cả, nhãn đang có thì tô nền. Game dừng nhưng tiếng phố, tiếng máy vẫn chạy
+function legend() {
+  const on = new Set([...$('tags').children, $('met').hidden ? 0 : $('met')].map(e => e.className)), leaf = document.createElement('canvas'); leaf.width = leaf.height = 16; clover(leaf, Math.round(luck * 4));
+  paused = true; release(); keys.clear(); hideReview();
+  $('chuList').replaceChildren(...[[leaf, `May mắn ${Math.round(luck * 100)}%`, 'Nhiều lá thì ít bị tông, dễ được tip', false], ...Object.entries(NHAN).map(([k, e]) => [pixel(k), e[1], e[2], on.has(k)])].map(([cv, ten, y, co]) => {
+    const li = document.createElement('li'), p = document.createElement('p'); p.append(Object.assign(document.createElement('b'), { textContent: ten }), y); li.append(cv, p); li.classList.toggle('co', co); return li;
+  }));
+  $('chu').showModal(); $('chu').shown = performance.now(); snd('click');
+}
+for (const e of [$('tags'), $('met'), $('luck')]) { e.onclick = legend; e.onkeydown = v => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); legend(); } }; }
+$('chu').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
 $('purse').onclick = $('card').onclick = showHistory; $('history').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
 function endShift() {
   const kiet = save.met >= 1, late = order.on, ok = gross >= save.moc, got = gross, lost = gross - money, bonus = ok ? Math.round(got * BONUS) : 0, m = save.moc, row = (a, b, c = '') => { const li = document.createElement('li'); li.className = c; li.append(Object.assign(document.createElement('span'), { textContent: a }), Object.assign(document.createElement('b'), { textContent: b })); return li; };
