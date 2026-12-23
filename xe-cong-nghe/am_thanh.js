@@ -39,7 +39,7 @@ function audioOn() {                                              // iOS chỉ c
     fetch('va.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { hits = b; }).catch(() => {}); // lỗi thì dùng tiếng va tổng hợp
     fetch('coi.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { honks = b; }).catch(() => {}); // lỗi thì dùng còi tổng hợp
   }
-  if (AC.state !== 'running' && !document.hidden) AC.resume();
+  if (AC.state !== 'running' && !document.hidden) { const s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, AC.sampleRate); s.connect(AC.destination); s.start(); AC.resume(); } // iOS: phát một mẩu im lặng ngay trong cú chạm thì loa mới mở
 }
 function fade(node, at, dur, vol) {
   const e = AC.createGain(); e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(vol, at + .015); e.gain.exponentialRampToValueAtTime(.001, at + dur);
@@ -115,7 +115,8 @@ function setMute(m) {
   document.getElementById('sound').textContent = 'Âm thanh: ' + (m ? 'tắt' : 'bật');
   try { localStorage.setItem('vongpho-tatieng', m ? '1' : '0'); } catch {}
 }
-for (const t of ['pointerup', 'keydown']) addEventListener(t, audioOn, true);
+// Safari iOS không nhận pointerup để mở tiếng, chỉ nhận touchend và click; lúc lái chỉ kéo rồi nhấc tay nên phải nghe touchend
+for (const t of ['touchend', 'pointerup', 'keydown']) addEventListener(t, audioOn, true);
 addEventListener('click', e => { audioOn(); if (e.target.closest('button')) snd('click'); }, true);
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); }); // rời trang thì im
 for (const k in KENH) {
