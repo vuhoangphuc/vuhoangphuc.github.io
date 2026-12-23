@@ -202,14 +202,14 @@ function makeGround(wx, wy) {
   return c;
 }
 
-// ---- Ngày đêm: save.sky là giây trong chu kỳ, lưu lại nên đêm ngày nối tiếp qua các ca; ngủ thì sang DAWN. 120 giây ngày, 45 giây tối dần, 120 giây đêm, 45 giây sáng dần: ngày và đêm dài bằng nhau
+// ---- Ngày đêm: save.sky là giây trong chu kỳ, lưu lại nên đêm ngày nối tiếp qua các ca; ngủ thì chạy tới giờ dậy. 120 giây ngày, 45 giây tối dần, 120 giây đêm, 45 giây sáng dần: ngày và đêm dài bằng nhau
 const DAY = 120, DUSK = 45, CYCLE = 2 * (DAY + DUSK), NIGHT_PAY = 1.3;
 const darkAt = t => { const v = Math.max(0, Math.min(1, (t - DAY) / DUSK, (CYCLE - t) / DUSK)); return v * v * (3 - 2 * v); }; // vào ra êm, không gắt
 console.assert(!darkAt(0) && !darkAt(DAY) && darkAt(DAY + DUSK) === 1 && darkAt(CYCLE - DUSK) === 1 && darkAt(CYCLE) === 0, 'ngày đêm');
 { let n = 0; for (let t = .5; t < CYCLE; t++) n += darkAt(t) > .5; console.assert(Math.abs(n - CYCLE / 2) <= 1, 'ngày và đêm phải dài bằng nhau', n); }
 // Giờ trong game: một chu kỳ là 24 giờ, tối hẳn một nửa đúng 18:00, sáng một nửa đúng 6:00; nhảy từng 10 phút
 const hourAt = t => { const m = Math.floor(mod(18 + (t - DAY - DUSK / 2) / CYCLE * 24, 24) * 6 + 1e-6) * 10; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-const DAWN = CYCLE - DUSK / 2 - CYCLE / 24;                                // 05:00, giờ ngủ dậy: trời còn tối, 14 giây sau thì sáng
+const DAWN = CYCLE - DUSK / 2 - CYCLE / 24;                                // 05:00, mốc tính giờ: trời còn tối, 14 giây sau thì sáng
 console.assert(hourAt(DAY + DUSK / 2) === '18:00' && hourAt(DAWN) === '05:00', 'giờ trong game');
 const dark = () => darkAt(save.sky), night = () => dark() > .5;
 // Thứ trong tuần: save.thu 0 là thứ hai, sang ngày lúc nửa đêm. Cuối tuần tính từ chiều thứ sáu. buoi: 0 sáng, 1 trưa, 2 chiều tối, 3 tối, 4 khuya
@@ -218,8 +218,9 @@ const gio = () => mod(5 + (save.sky - DAWN) / CYCLE * 24 + 1e-6, 24), buoi = (h 
 console.assert(hourAt(MIDNIGHT) === '00:00', 'nửa đêm');
 // Mệt: save.met từ 0 tới 1, đầy sau 1,25 ca; quá .55 thì buồn ngủ, tired() từ 0 tới 1 là mức khó lái; quá WORN thì cảnh nhoè; đầy thì buộc phải ngủ. Ngủ thì về 0
 const MET = CYCLE * 1.25, WORN = .8, tired = () => Math.max(0, (save.met - .55) / .45);
-const wake = () => (save.thu + (gio() >= 10)) % 7;                  // ngủ dậy là thứ mấy: chạy thâu đêm tới sáng thì vẫn là hôm đó
-function sleep() { save.thu = wake(); save.sky = DAWN; save.met = 0; keep(); }
+// Ngủ 4 tới 8 tiếng, càng mệt ngủ càng lâu; đồng hồ chạy tới giờ dậy, qua nửa đêm thì sang ngày
+const nap = () => Math.round(4 + 4 * save.met), wake = () => { const t = save.sky + nap() * CYCLE / 24; return { sky: t % CYCLE, thu: (save.thu + (save.sky < MIDNIGHT && t >= MIDNIGHT)) % 7 }; };
+function sleep() { Object.assign(save, wake()); save.met = 0; keep(); }
 // Độ hay gặp. Khách theo thứ tự GUEST: [sáng, trưa, chiều tối, tối, khuya, cuối tuần nhân thêm]: sáng đông văn phòng, sinh viên, bà cụ; tối đông KTV, bợm nhậu; cuối tuần nhậu và chơi nhiều, ít đi học đi làm. Hàng theo GOODS: [ngày, đêm]
 const GUEST_ODDS = [[5, 2, 4, 1, .3, .35], [4, 2.5, 1.5, .3, .1, 1], [4.5, 3, 3, 1, .2, .2], [1, 2.5, 2, 2.5, 1.5, 1.5], [.2, .6, 3, 4, 4, 1.6], [.1, .8, 3.5, 5, 3, 2.2], [2, 2.5, 1.5, .4, .2, 1.2], [1.5, 2.5, 2, 1.2, .3, 1.2], [.6, 2.5, 3, 3, 1.5, 1.7], [3, 1.5, 2, 2, 2.5, 1], [.1, .4, 1, 3.5, 3.5, 1.8], [2.5, .8, 2.5, 1.5, 2.5, .8]], GOODS_ODDS = [[2, 5], [2, 4], [1.5, 1.5], [2, .4], [2, .2], [2, 1], [2, 5], [1.5, .6], [1, 5], [.4, 4], [.6, 4], [.6, 2]];
 const lot = (odds, n = odds.length, skip = []) => { const w = odds.slice(0, n).map((o, i) => skip.includes(i) ? 0 : o.length > 2 ? o[buoi()] * (weekend() ? o[5] : 1) : o[+night()]); let r = Math.random() * w.reduce((a, b) => a + b); return w.findIndex(v => (r -= v) < 0); };
@@ -1739,7 +1740,7 @@ function endShift() {
   save.moc = nextMoc(m, ok); keep();
   $('caTitle').textContent = kiet ? 'Kiệt sức rồi!' : ok ? 'Tan ca, đạt mốc!' : 'Tan ca!';
   $('caList').replaceChildren(row('Số cuốc', trips + (trips ? ` · ${(rated / trips).toFixed(1)}★` : '')), row('Kiếm được', `${got}k / ${m}k`, ok ? 'dat' : ''), ...lost > 0 ? [row('Phạt, đền', '−' + vnd(lost), 'mat')] : [], ...bonus ? [row('Thưởng đạt mốc', '+' + vnd(bonus), 'dat')] : [], row('Mốc ca sau', save.moc + 'k'), row('Độ mệt', Math.round(save.met * 100) + '%', tired() ? 'mat' : ''));
-  $('caGo').hidden = $('caRest').hidden = kiet; $('caHoi').textContent = kiet ? 'Mắt mở hết lên, phải ngủ thôi!' : tired() ? 'Mắt díp lại rồi, ngủ một giấc không?' : 'Bạn có muốn ngủ một giấc không?'; $('caNgu').textContent = `Ngủ tới 5h sáng ${THU[wake()].toLowerCase()}`;
+  $('caGo').hidden = $('caRest').hidden = kiet; $('caHoi').textContent = kiet ? 'Mắt mở hết lên, phải ngủ thôi!' : tired() ? 'Mắt díp lại rồi, ngủ một giấc không?' : 'Bạn có muốn ngủ một giấc không?'; $('caNgu').textContent = `Ngủ ${nap()} tiếng, dậy ${hourAt(wake().sky)}`;
   $('caWhy').textContent = late ? 'Quá giờ, cuốc cuối không kịp giao nên không có tiền.' : ok ? '' : `Còn thiếu ${m - got}k.${save.moc < m ? ' Ca sau mốc nhẹ hơn nhé!' : ''}`;
   $('ca').returnValue = ''; $('ca').showModal(); snd(ok ? 'good' : 'okay');
 }
@@ -1767,7 +1768,8 @@ let canhT = 0, canhAt = 0;
 function dream(sang = false) {
   const d = $('canh'); clearTimeout(canhT); canhAt = performance.now();
   if (!sang) { $('canhNgu').style.setProperty('--x', who % 2 * 100 + '%'); $('canhNgu').style.setProperty('--y', (who >> 1) * 100 + '%'); }
-  d.classList.toggle('sang', sang); $('canhChu').textContent = sang ? `5 giờ sáng ${THU[save.thu].toLowerCase()}\nKhoẻ re, chạy tiếp thôi!` : 'Khò… khò…';
+  const h = gio(), luc = h >= 4 && h < 10 ? 'som' : night() ? 'toi' : 'trua'; // dậy sớm: mặt trời mọc; dậy trưa: nắng sẵn; dậy tối: trăng lên
+  d.className = sang ? 'sang ' + luc : ''; $('canhChu').textContent = sang ? `${THU[save.thu]} ${hourAt(save.sky)}\n${{ som: 'Khoẻ re, chạy tiếp thôi!', trua: 'Ngủ nướng đã đời!', toi: 'Gà gáy lộn giờ rồi!' }[luc]}` : 'Khò… khò…';
   if (!d.open) d.showModal(); snd(sang ? 'rooster' : 'snore', WHO[who].nu); canhT = setTimeout(sang ? () => d.close() : () => dream(true), sang ? 4800 : 4400);
 }
 $('canh').onclick = () => { if (performance.now() - canhAt > 350) $('canh').classList.contains('sang') ? $('canh').close() : dream(true); };
@@ -1792,7 +1794,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(!save.met && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798010438'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798010658'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
