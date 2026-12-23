@@ -371,14 +371,16 @@ try {
   }
 } catch {}
 const keep = () => { try { localStorage.setItem('sippo', JSON.stringify(save)); } catch {} };
-// Tiệm sửa xe. save.xe: mỗi xe { hao: độ mòn 0 tới 1, nc: bậc nâng của máy, lốp, yên }. Mòn quá nửa thì yếu dần, tệ nhất còn 80%, không bao giờ chết máy
-const BAC = 3, HAO = CYCLE * 3, NANG = [['Máy', 'Bốc +8% mỗi bậc'], ['Lốp', 'Bẻ lái +4% mỗi bậc'], ['Yên, thùng', 'Tiền cuốc +4% mỗi bậc']];
+// Tiệm sửa xe. save.xe: mỗi xe { hao: độ mòn 0 tới 1, nc: bậc nâng của máy, lốp, yên }. Mòn quá nửa thì yếu dần, tới HONG thì hỏng: giao nốt cuốc đang chở rồi phải sửa mới chạy được, không đủ tiền thì ghi nợ
+const HONG = .9, BAC = 3, HAO = CYCLE * 3, NANG = [['Máy', 'Bốc +8% mỗi bậc'], ['Lốp', 'Bẻ lái +4% mỗi bậc'], ['Yên, thùng', 'Tiền cuốc +4% mỗi bậc']];
 const doXe = k => save.xe[k] ??= { hao: 0, nc: [0, 0, 0] };
 const so = k => { const [gia, top, boc, lai, cuoc] = SPEC[k], { hao, nc } = doXe(k), y = 1 - .4 * Math.max(0, hao - .5); return [gia, top * y, boc * (1 + .08 * nc[0]) * y, lai * (1 + .04 * nc[1]) * y, cuoc + .04 * nc[2]]; };
 const giaNang = (k, i) => (doXe(k).nc[i] + 1) * Math.round((100 + .15 * SPEC[k][0]) / 50) * 50, giaBao = k => Math.max(10, Math.ceil(doXe(k).hao * (60 + .05 * SPEC[k][0]) / 5) * 5);
-const mon = (k, n) => { const x = doXe(k), cu = x.hao; x.hao = Math.min(1, cu + n); if (cu <= .5 && x.hao > .5) say('Xe mòn rồi! Hết ca ghé tiệm nhé'); };
+// Độ mòn nhân với ben: xe càng đắt càng bền (đắt nhất chậm hơn 30%), mỗi cấp xế giữ xe tốt hơn 5%. Tai nạn mòn theo cú đâm, xem crash()
+const ben = k => (1 - .3 * SPEC[k][0] / 3000) * (1 - .05 * rank());
+const mon = (k, n) => { const x = doXe(k), cu = x.hao; x.hao = Math.min(1, cu + n * ben(k)); const qua = m => cu < m && x.hao >= m; if (qua(HONG)) say(order.on ? 'Xe sắp chết máy! Giao nốt cuốc này' : 'Xe chết máy rồi!'); else if (qua(.8)) say('Xe rệu rã lắm rồi, sắp hỏng!'); else if (qua(.5)) say('Xe hao mòn rồi! Hết ca ghé tiệm nhé'); };
 // Sổ ví: 60 dòng gần nhất, mới nhất ở đầu. n: số tiền, what: việc gì, stars và why: khách chấm mấy sao, vì sao, said: lời khách
-// Nhãn trạng thái: tên và lời chú thích. Tranh nằm trong nhan.webp, một hàng 15 ô: 5 ô đầu là cỏ từ 0 tới 4 lá, rồi theo đúng thứ tự dưới đây
+// Nhãn trạng thái: tên và lời chú thích. Tranh nằm trong nhan.webp, một hàng 18 ô: 5 ô đầu là cỏ từ 0 tới 4 lá, rồi theo đúng thứ tự dưới đây
 const NHAN = {
   chuoi: ['Chuỗi 5 sao', '3 cuốc liền: tiền x1,5. Từ 5 cuốc: x2'],
   mua: ['Mưa', 'Tiền cuốc +20%, đường trơn'],
@@ -390,8 +392,11 @@ const NHAN = {
   tinh: ['Tỉnh táo', 'Tay lái vững, chạy thoải mái'],
   ngu: ['Buồn ngủ', 'Tay lái lảo đảo, cua chậm'],
   la: ['Mệt lả', 'Mắt nhoè đi, sắp phải ngủ'],
+  tot: ['Xe tốt', 'Máy êm, chạy đủ sức'],
+  mon: ['Xe hao mòn', 'Xe yếu dần, hết ca ghé tiệm'],
+  reu: ['Xe rệu rã', 'Tới 90% là hỏng, phải sửa'],
 };
-const hinh = (n, e = document.createElement('i')) => { e.className = 'hinh'; e.style.backgroundPositionX = n / 14 * 100 + '%'; return e; };
+const hinh = (n, e = document.createElement('i')) => { e.className = 'hinh'; e.style.backgroundPositionX = n / 17 * 100 + '%'; return e; };
 const tranh = k => hinh(5 + Object.keys(NHAN).indexOf(k));
 const note = (n, what, more) => { save.log = [{ n, what, at: Date.now(), ...more }, ...save.log].slice(0, 60); keep(); };
 const earn = n => { money += n; if (n > 0) gross += n; // gross: tiền kiếm trong ca, chưa trừ phạt và đền; mốc ca tính theo số này để khỏi bị phạt hai lần
@@ -955,6 +960,7 @@ function crash(c) {
   foe = c; if (!c.pet) snd('brake');                                                 // tiếng phanh gấp chỉ kêu cùng tai nạn
   if (!order.on && !hit) streak = 0;                                    // ngã lúc chạy không cũng mất chuỗi; đang chở thì đơn đó tự mất 5 sao
   const [pay, whom] = c.pet ? [0, c.k < 2 ? 'con chó' : 'con mèo'] : !c.L ? [5, 'người đi bộ'] : !c.auto ? [10, c.cop ? 'xe CSGT' : 'xe máy'] : c.auto === BAGAC ? [10, 'xe ba gác'] : [15, 'ô tô']; // tiền đền (nghìn): cao nhất bằng nửa mức CSGT phạt
+  me.va = c.pet ? .02 : !c.L ? .03 : !c.auto ? .05 : c.auto === BAGAC ? .06 : .08; // độ mòn cộng thêm khi đứng dậy
   if (hit) { earn(pay); note(pay, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(pay)}`); c.v = 0; c.wait = 0; }
   else { if (pay) { earn(-pay); note(-pay, 'Đền tiền: đâm ' + whom); } // chó mèo thì không phải đền
   const i = near(0, me.x), j = near(1, me.y), pic = picOf(c);
@@ -1057,7 +1063,7 @@ function update(dt) {
         if (!blocked(me.rx + rx, me.ry + ry)) { me.rx += rx; me.ry += ry; }
         if (!blocked(me.px + qx, me.py + qy)) { me.px += qx; me.py += qy; }
       }
-      me.down = Math.max(0, me.down - dt); if (!me.down) { mon(me.k, .04); if (me.ticket) { bust(...me.ticket); me.ticket = null; } else grumble('ngã'); } me.shake = Math.max(0, me.shake - dt);
+      me.down = Math.max(0, me.down - dt); if (!me.down) { mon(me.k, me.va || .04); if (me.ticket) { bust(...me.ticket); me.ticket = null; } else grumble('ngã'); } me.shake = Math.max(0, me.shake - dt);
     }
     const m = Math.min(1, Math.hypot(jx, jy));
     if (m > .15) {
@@ -1178,6 +1184,7 @@ function update(dt) {
     save.met = Math.min(1, save.met + dt / MET); if (me.v > 1 && !me.down) mon(me.k, dt / HAO);
     if (save.met > WORN && !me.worn && !me.down) { me.worn = me.sleepy = true; say('Mệt lả rồi! Sắp phải ngủ'); }
     if (save.met >= 1 && !order.on && !me.down && !caught && !$('review').open) return endShift(); // kiệt sức: đang chở thì giao nốt rồi mới gục
+    if (doXe(me.k).hao >= HONG && !order.on && !me.down && !caught && !(ngaT > 0) && !$('review').open) return hong();
     if (tired() && !me.down && !caught && (me.yawn = (me.yawn ?? 2) - dt) <= 0) { // ngáp: lúc đầu thưa, càng mệt càng dày
       if (!me.sleepy) { me.sleepy = true; say('Buồn ngủ rồi! Khó giữ lái'); }
       me.yawn = 24 - 12 * tired() + Math.random() * 8; snd('yawn', WHO[who].nu); if (!order.face && !order.talk) order.talk = { s: any(YAWN), t: 2.6 };
@@ -1659,6 +1666,7 @@ function frame(now) {
   $('order').classList.toggle('cho1', cho); gauge('order', '--hang', order.ride ? order.g : GOODS.indexOf(order.item)); gauge('order', '--left', order.on ? Math.max(0, 1 - order.t / order.par) : 0); // vạch thời gian còn lại trước khi bị trễ
   const tag = playing ? [streak && !(order.wait > 0) && `chuoi|${streak}`, shift === 1 && 'mua', shift === 2 && 'cao', night() && 'dem', order.rush && !(order.wait > 0) && 'gap', order.quen && !(order.wait > 0) && 'quen', order.tien && !order.on && !(order.wait > 0) && `nhanh|${Math.ceil(TIEN - order.t)}`].filter(Boolean).join(';') : ''; // trạng thái ca và đơn, dựng lại khi đổi
   $('met').hidden = !playing; { const k = save.met > WORN ? 'la' : tired() ? 'ngu' : 'tinh'; if ($('met').className !== k) nhan($('met'), k); }
+  $('xeHao').hidden = !playing; { const h = doXe(me.k).hao, k = h > .8 ? 'reu' : h > .5 ? 'mon' : 'tot'; if ($('xeHao').className !== k) nhan($('xeHao'), k); }
   const leaf = Math.round(luck * 4); if ($('luck').dataset.n != leaf) { $('luck').dataset.n = leaf; hinh(leaf, $('luck').firstChild); $('luck').title = $('luck').ariaLabel = `May mắn ${Math.round(luck * 100)}%`; }
   if ($('tags').dataset.k !== tag) { $('tags').dataset.k = tag; $('tags').replaceChildren(...(tag ? tag.split(';') : []).map(t => nhan(document.createElement('b'), ...t.split('|')))); }
   if (playing) {                                                  // báo trước đèn ở ngã tư sắp tới
@@ -1701,12 +1709,12 @@ function choose(dWho, dBike, dHat) {
   $('bike').classList.toggle('locked', !own);
   $('ride').textContent = RIDES[pick] + (own ? '' : ` · ${vnd(price)}`);
   bar('sTop', spec[0], 8.2, 11); bar('sAcc', spec[1], 6, 11.8); bar('sTurn', spec[2], 5.3, 7.9); $('sCuoc').textContent = spec[3] ? `+${Math.round(spec[3] * 100)}% mỗi cuốc` : 'giá thường';
-  $('tiemMo').hidden = !own; { const { hao, nc } = doXe(pick); $('tiemMo').textContent = `Tiệm xe: mòn ${Math.round(hao * 100)}%, nâng ${nc[0] + nc[1] + nc[2]}/${BAC * 3}`; $('tiemMo').classList.toggle('mat', hao > .5); $('caTiem').textContent = `Tiệm xe: mòn ${Math.round(hao * 100)}%`; $('caTiem').classList.toggle('mat', hao > .5); }
+  $('tiemMo').hidden = !own; { const { hao, nc } = doXe(pick); $('tiemMo').textContent = `Tiệm xe: hao mòn ${Math.round(hao * 100)}%, nâng ${nc[0] + nc[1] + nc[2]}/${BAC * 3}`; $('tiemMo').classList.toggle('mat', hao > .5); $('caTiem').textContent = `Tiệm xe: hao mòn ${Math.round(hao * 100)}%`; $('caTiem').classList.toggle('mat', hao > .5); }
   const r = rank(), up = RANKS[r + 1];
   $('rank').textContent = `${RANKS[r][0]}${save.stars.length ? ` · ${score().toFixed(1)}★` : ''} · Ví ${purse(save.wallet)}`;
   $('next').textContent = up ? `Lên ${up[0]}: ${Math.min(save.trips, up[1])}/${up[1]} chuyến, từ ${up[2]}★` : 'Bạn đã ở cấp cao nhất';
   $('go').disabled = !people[who] || !own && save.wallet < price;
-  $('go').textContent = !people[who] ? 'Đang tải…' : own ? 'Chạy' : save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`;
+  $('go').textContent = !people[who] ? 'Đang tải…' : own ? doXe(pick).hao >= HONG ? 'Xe hỏng, sửa đã' : 'Chạy' : save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`;
   try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
 // Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT đứng gần hay xa tuỳ cảnh, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
@@ -1759,16 +1767,16 @@ function showHistory() {
   if (!save.log.length) $('historyList').append(el('li', 'Chưa có khoản nào. Chạy một cuốc đi!'));
   $('history').showModal(); $('history').shown = performance.now(); $('historyList').scrollTop = 0; $('purse').blur();
 }
-// Bấm một nhãn bất kỳ: hiện chú thích của tất cả, nhãn đang có thì tô nền. Game dừng nhưng tiếng phố, tiếng máy vẫn chạy
+// Bấm một nhãn bất kỳ: hiện chú thích của các nhãn đang có. Game dừng nhưng tiếng phố, tiếng máy vẫn chạy
 function legend() {
-  const on = new Set([...$('tags').children, $('met').hidden ? 0 : $('met')].map(e => e.classList[0]));
+  const on = new Set([...$('tags').children, $('met').hidden ? 0 : $('met'), $('xeHao').hidden ? 0 : $('xeHao')].map(e => e.classList[0]));
   paused = true; release(); keys.clear(); hideReview();
-  $('chuList').replaceChildren(...[[hinh(Math.round(luck * 4)), `May mắn ${Math.round(luck * 100)}%`, 'Nhiều lá thì ít bị tông, dễ được tip', false], ...Object.entries(NHAN).map(([k, e]) => [tranh(k), ...e, on.has(k)])].map(([cv, ten, y, co]) => {
-    const li = document.createElement('li'), p = document.createElement('p'); p.append(Object.assign(document.createElement('b'), { textContent: ten }), y); li.append(cv, p); li.classList.toggle('co', co); return li;
+  $('chuList').replaceChildren(...[[hinh(Math.round(luck * 4)), `May mắn ${Math.round(luck * 100)}%`, 'Nhiều lá thì ít bị tông, dễ được tip'], ...Object.entries(NHAN).filter(([k]) => on.has(k)).map(([k, e]) => [tranh(k), ...e])].map(([cv, ten, y]) => {
+    const li = document.createElement('li'), p = document.createElement('p'); p.append(Object.assign(document.createElement('b'), { textContent: ten }), y); li.append(cv, p); return li;
   }));
   $('chu').showModal(); $('chu').shown = performance.now(); snd('click');
 }
-for (const e of [$('tags'), $('met'), $('luck')]) { e.onclick = legend; e.onkeydown = v => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); legend(); } }; }
+for (const e of [$('tags'), $('met'), $('luck'), $('xeHao')]) { e.onclick = legend; e.onkeydown = v => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); legend(); } }; }
 $('chu').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
 $('purse').onclick = $('card').onclick = showHistory; $('history').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
 function endShift() {
@@ -1789,14 +1797,23 @@ function endShift() {
 }
 // Tiệm sửa xe cho xe đang chọn, mở từ màn chọn xe hoặc bảng tan ca
 function shop() {
-  const { hao, nc } = doXe(pick), chi = (n, what, lam) => () => { if (save.wallet < n) return; lam(); save.wallet -= n; note(-n, what + ' ' + RIDES[pick]); snd('good'); choose(0, 0, 0); shop(); };
-  const dong = (ten, y, gia, chu, lam, id = '') => { const li = document.createElement('li'), p = document.createElement('p'), b = document.createElement('button'); p.append(Object.assign(document.createElement('b'), { textContent: ten }), y); b.type = 'button'; b.id = id; b.textContent = chu || vnd(gia); b.disabled = !!chu || save.wallet < gia; b.setAttribute('aria-label', `${ten}, ${b.textContent}`); b.onclick = lam; li.append(p, b); return li; };
-  $('tiemXe').textContent = `${RIDES[pick]} · Ví ${purse(save.wallet)}`;
-  $('tiemList').replaceChildren(dong('Bảo dưỡng', `Mòn ${Math.round(hao * 100)}%, ` + (hao > .5 ? 'xe đang yếu' : 'quá 50% là yếu'), giaBao(pick), hao < .05 ? 'Còn tốt' : '', chi(giaBao(pick), 'Bảo dưỡng', () => { doXe(pick).hao = 0; }), 'tiemBao'),
+  const { hao, nc } = doXe(pick), no = hao >= HONG, chi = (n, what, lam, chiu) => () => { if (save.wallet < n && !chiu) return; lam(); save.wallet -= n; note(-n, what + ' ' + RIDES[pick]); snd('good'); choose(0, 0, 0); shop(); };
+  const dong = (ten, y, gia, chu, lam, id = '', chiu = false) => { const li = document.createElement('li'), p = document.createElement('p'), b = document.createElement('button'); p.append(Object.assign(document.createElement('b'), { textContent: ten }), y); b.type = 'button'; b.id = id; b.textContent = chu || vnd(gia); b.disabled = !!chu || save.wallet < gia && !chiu; b.setAttribute('aria-label', `${ten}, ${b.textContent}`); b.onclick = lam; li.append(p, b); return li; };
+  $('tiemXe').textContent = `${RIDES[pick]} · Ví ${purse(save.wallet)}`; $('tiemBen').textContent = `Chạy khoảng ${String(Math.round(6 * HONG / ben(pick)) / 2).replace('.', ',')} ca là xe hỏng, đâm xe thì nhanh hơn. Xe đắt, cấp cao thì bền hơn.`;
+  $('tiemList').replaceChildren(dong('Bảo dưỡng', `Hao mòn ${Math.round(hao * 100)}%, ` + (no ? 'xe hỏng' : hao > .5 ? 'xe yếu' : 'xe tốt'), giaBao(pick), hao < .05 ? 'Còn tốt' : '', chi(giaBao(pick), 'Bảo dưỡng', () => { doXe(pick).hao = 0; }, no), 'tiemBao', no),
     ...NANG.map(([ten, y], i) => dong(`${ten} ${'●'.repeat(nc[i])}${'○'.repeat(BAC - nc[i])}`, y, giaNang(pick, i), nc[i] < BAC ? '' : 'Tối đa', chi(giaNang(pick, i), 'Nâng ' + ten.toLowerCase(), () => { doXe(pick).nc[i]++; }))));
   if (!$('tiem').open) $('tiem').showModal();
 }
 $('tiemMo').onclick = $('caTiem').onclick = shop;
+// Xe hỏng giữa ca: thợ tới tận nơi nên đắt gấp rưỡi, chỉ có một nút là sửa
+const giaHong = () => Math.ceil(giaBao(me.k) * 1.5 / 5) * 5;
+function hong() {
+  paused = true; release(); keys.clear(); const n = giaHong();
+  $('hongY').textContent = 'Thợ tới tận nơi nên đắt hơn sửa ở tiệm.' + (save.wallet < n ? ' Thiếu tiền thì thợ cho ghi nợ.' : ''); $('hongSua').textContent = `Sửa xe: ${vnd(n)}`;
+  $('hong').returnValue = ''; $('hong').showModal(); snd('late');
+}
+$('hongSua').onclick = () => { const n = giaHong(); save.wallet -= n; doXe(me.k).hao = 0; note(-n, 'Sửa xe hỏng ' + RIDES[me.k]); snd('good'); $('hong').close('ok'); say('Xe ngon lành rồi, chạy tiếp!'); };
+$('hong').addEventListener('close', () => { if ($('hong').returnValue !== 'ok') return $('hong').showModal(); paused = !!document.querySelector('dialog[open]:not(#review)'); }); // Esc không trốn được
 function over(title) {                                                 // người chơi tự bấm nghỉ
   ngaT = 0;
   playing = false; release(); hideReview(); $('msg').classList.remove('on'); msgT = 0;
@@ -1842,11 +1859,12 @@ $('go').onclick = () => {
     if (save.wallet < SPEC[pick][0]) return;
     save.wallet -= SPEC[pick][0]; save.owned.push(pick); note(-SPEC[pick][0], 'Mua xe ' + RIDES[pick]); snd('good'); return choose(0, 0, 0);
   }
+  if (doXe(pick).hao >= HONG) return shop();                      // xe hỏng thì vào tiệm, không chạy được
   people = people.map((p, i) => i === who ? p : null);            // nhả bộ nhớ các nhân vật chỉ xem qua
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798027542'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798028505'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };

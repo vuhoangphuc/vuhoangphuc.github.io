@@ -7,7 +7,7 @@
   let ax = 0, s = 1, done = '', info = '', stuck = 0, dodge = 0, dodgeT = 0, flipT = 0, uT = 0, uBrake = false, bad = null, nextBad = 8, ram = null; const nextRam = { dPet: 3, dBo: 4, dMay: 5, dOto: 6 };   // bad: vi phạm cố ý để xem bị phạt
   // bảng điều khiển nổi: chỉnh thông số lúc đang chạy
   const P = window.__laiP = window.__laiP || { on: true, bad: 10, den: true, he: true, nguoc: true, bait: true, gan: true, speed: 75, close: 2.5, ...JSON.parse(localStorage.laiP || '{}') }; // nhớ mọi thông số qua các lần tải lại
-  P.dPet ??= 0; P.dBo ??= 0; P.dMay ??= P.ram || 0; P.dOto ??= P.ram || 0; P.may ??= 10;   // tỉ lệ cố tình đâm từng loại; may: 10 là để tự nhiên
+  P.dPet ??= 0; P.dBo ??= 0; P.dMay ??= P.ram || 0; P.dOto ??= P.ram || 0; P.may ??= 10; P.sua ??= true; P.nang ??= false;   // sua: tự bảo dưỡng lúc tan ca khi hao mòn quá 50%; nang: tự mua nâng cấp; tỉ lệ cố tình đâm từng loại; may: 10 là để tự nhiên
   const S = window.__laiS = window.__laiS || { trips: 0, fines: 0, crash: 0, bad: 0 };
   document.getElementById('laiUI')?.remove();
   const ui = document.createElement('div'); ui.id = 'laiUI';
@@ -24,6 +24,8 @@
     <details open><summary data-o=grip title="Kéo để di chuyển, bấm để thu gọn" style="cursor:move;font-weight:700;touch-action:none;padding:4px 0"><span data-o=ten>🤖 Bộ lái thử </span><button type=button data-o=play></button><span data-o=ten style="float:right;opacity:.6">⠿</span></summary>
     <div class=lk><button type=button data-o=troi>Ngày/đêm</button><button type=button data-o=thu>Thứ kế</button><button type=button data-o=hetca>Hết ca</button><button type=button data-o=met>Mệt/khoẻ</button></div>
     <div class=luoi>${keo('Tốc độ', 'speed', 30, 100, 5)}${keo('<span title="Kéo hết sang trái là để tự nhiên, hiện dấu ~">May mắn</span>', 'may', 10, 100, 10)}${keo('Đóng hộp', 'close', .5, 6, .5)}${keo('Độ mờ', 'mo', 0, 80, 5)}</div>
+    <h4>Xe đang chạy</h4><div class=luoi><label class=keo><span>Hao mòn <b data-o=hao></b></span><input type=range min=0 max=100 step=5 data-o=haoR></label><div class=lk><button type=button data-o=bac title="Thêm một bậc, đủ 9 thì về 0"></button><button type=button data-o=tien>+1 củ</button></div></div>
+    <div class=lk>${bat('Tự bảo dưỡng', 'sua')}${bat('Tự nâng cấp', 'nang')}</div>
     <h4>Cố tình đâm</h4><div class=luoi>${keo('Chó mèo', 'dPet', 0, 100, 10)}${keo('Người', 'dBo', 0, 100, 10)}${keo('Xe máy', 'dMay', 0, 100, 10)}${keo('Ô tô', 'dOto', 0, 100, 10)}</div>
     ${keo('<strong>Cố tình phạm luật</strong>', 'bad', 0, 100, 10)}
     <div class=lk>${bat('Đèn đỏ', 'den')}${bat('Vỉa hè', 'he')}${bat('Ngược chiều', 'nguoc')}${bat('<span title="Gặp CSGT là phạm">Gặp CSGT</span>', 'bait')}</div>
@@ -40,6 +42,17 @@
   play.onclick = e => { e.preventDefault(); P.on = !P.on; localStorage.laiP = JSON.stringify(P); if (!P.on) T.stick.on = false; mark(); };
   ui.querySelector('[data-o=troi]').onclick = () => { T.sky = T.dark > .5 ? 286 : 121; };   // nhảy tới lúc chạng vạng hoặc rạng sáng, xem luôn đoạn chuyển
   const dip = ui.querySelector('[data-o=dip]'); dip.value = localStorage.getItem('vongpho-dip') || ''; dip.onchange = () => { localStorage.setItem('vongpho-dip', dip.value); location.reload(); };   // hình của dịp chỉ tải lúc mở game nên phải nạp lại
+  const xe = () => T.save.xe[T.me.k] ??= { hao: 0, nc: [0, 0, 0] };
+  ui.querySelector('[data-o=haoR]').oninput = e => { xe().hao = e.target.value / 100; };
+  ui.querySelector('[data-o=bac]').onclick = () => { const n = xe().nc, i = n.indexOf(Math.min(...n)); if (n[i] < 3) n[i]++; else n.fill(0); };
+  ui.querySelector('[data-o=tien]').onclick = () => { T.save.wallet += 1000; };
+  // Vào tiệm: bảo dưỡng nếu cần, rồi mua dần bậc rẻ nhất còn đủ tiền
+  const tiem = () => {
+    const nut = () => [...document.querySelectorAll('#tiemList button')]; document.getElementById('caTiem').click();
+    if (xe().hao >= .9 || P.sua && xe().hao > .5) { nut()[0].click(); S.baoduong = (S.baoduong || 0) + 1; }
+    for (let i = 0; P.nang && i < 9; i++) { const n = xe().nc, k = n.indexOf(Math.min(...n)), b = nut()[k + 1]; if (b.disabled) break; b.click(); }
+    document.getElementById('tiem').close();
+  };
   ui.querySelector('[data-o=thu]').onclick = () => { T.save.thu = (T.save.thu + 1) % 7; };
   ui.querySelector('[data-o=met]').onclick = () => { T.save.met = T.save.met > .55 ? 0 : 1; };
   ui.querySelector('[data-o=hetca]').onclick = () => { T.ca = Math.min(T.ca, 1); };
@@ -79,8 +92,9 @@
   const out = k => ui.querySelector(`[data-o=${k}]`);
   clearInterval(window.__laiUIt); window.__laiUIt = setInterval(() => {
     out('mo').textContent = P.mo + '%'; out('bad').textContent = P.bad + '%'; for (const k of ['dPet', 'dBo', 'dMay', 'dOto']) out(k).textContent = P[k] + '%'; out('may').textContent = P.may > 10 ? P.may + '%' : '~' + Math.round(T.luck * 100) + '%'; if (P.may > 10) { T.luck = P.may / 100; window.__may = 1; } else if (window.__may) { window.__may = 0; T.luckT = 1; } out('speed').textContent = P.speed + '%'; out('close').textContent = P.close + 's';
+    { const x = xe(), h = Math.round(x.hao * 100); out('hao').textContent = h + '%'; out('haoR').value = h; out('bac').textContent = `Nâng ${x.nc[0] + x.nc[1] + x.nc[2]}/9`; }
     out('info').textContent = P.on ? info : 'Đang tắt, bạn tự lái';
-    const phu = [['Ca', S.ca], ['Trễ', S.tre], ['Bom', S.bom], ['Bị đâm', S.bidam], ['Cuốc gần', S.gan], ['Tiện đường', S.tien], ['Khách quen', S.quen]].filter(x => x[1]).map(x => x.join(' ')); // số nào còn 0 thì khỏi hiện
+    const phu = [['Ca', S.ca], ['Trễ', S.tre], ['Bom', S.bom], ['Bị đâm', S.bidam], ['Cuốc gần', S.gan], ['Tiện đường', S.tien], ['Khách quen', S.quen], ['Bảo dưỡng', S.baoduong], ['Xe hỏng', S.hong]].filter(x => x[1]).map(x => x.join(' ')); // số nào còn 0 thì khỏi hiện
     out('stat').textContent = [`Cuốc ${S.trips} · Phạt ${S.fines} · Đâm ${S.crash} (cố tình ${S.ram || 0}) · Phạm ${S.bad}`, S.trips ? `TB ${((S.sao || 0) / S.trips).toFixed(1)}★ · ${Math.round((S.t || 0) / S.trips)} giây/cuốc · chờ ${Math.round((S.cho || 0) / S.trips)} giây` : '', phu.join(' · ')].filter(Boolean).join('\n');
     perf();
   }, 200);
@@ -92,7 +106,7 @@
     else if (idle > 4 && !redAhead && m < .3) { m = .3; info = 'nhích tới'; }
     T.stick.on = m > 0; T.stick.x = 92; T.stick.y = innerHeight - 110; T.stick.dx = Math.cos(h) * m; T.stick.dy = Math.sin(h) * m; };
   window.__lai = setInterval(() => {
-    const dlg = document.querySelector('dialog#review[open], dialog#fine[open], dialog#nga[open], dialog#news[open], dialog#ca[open]');   // chạy liên tục: tự chạm đóng hộp đánh giá/phạt
+    const dlg = document.querySelector('dialog#review[open], dialog#fine[open], dialog#nga[open], dialog#news[open], dialog#ca[open], dialog#hong[open]');   // chạy liên tục: tự chạm đóng hộp đánh giá/phạt
     if (dlg && !dlg.__seen) { dlg.__seen = 1; if (dlg.id === 'review') { S.trips++; S.sao = (S.sao || 0) + (document.getElementById('reviewStars').textContent.match(/★/g) || []).length; } if (dlg.id === 'fine') { S.fines++; if (dlg.classList.contains('gop')) S.crash++; } if (dlg.id === 'nga') { if (/^Bị /.test(document.getElementById('ngaWhat').textContent)) S.bidam = (S.bidam || 0) + 1; else S.crash++; } }
     if (!dlg) document.querySelectorAll('dialog').forEach(d => d.__seen = 0);
     { const o = T.order, L = S.don;                          // đếm trễ, bom, thời gian chờ, cuốc nối
@@ -104,7 +118,7 @@
       const c = document.getElementById('ca'); if (c.open && !c.__dem) S.ca = (S.ca || 0) + 1; c.__dem = c.open; }
     if (!P.on) return; S.t = (S.t || 0) + .05;
     if (P.gan && !document.getElementById('gan').hidden) document.getElementById('gan').click();
-    if (dlg) { dlg.__t = (dlg.__t || 0) + 50; if (dlg.__t > P.close * 1000) { dlg.__t = 0; if (dlg.id === 'ca') { if (T.save.xe[T.me.k]?.hao > .5) { document.getElementById('caTiem').click(); document.getElementById('tiemBao').click(); document.getElementById('tiem').close(); } const g = document.querySelectorAll('#caNgu button'); (T.save.met > .55 ? g[Math.random() * g.length | 0] : document.getElementById('caGo')).click(); } else dlg.close(); } T.stick.on = false; return; }
+    if (dlg) { dlg.__t = (dlg.__t || 0) + 50; if (dlg.__t > P.close * 1000) { dlg.__t = 0; if (dlg.id === 'hong') { S.hong = (S.hong || 0) + 1; document.getElementById('hongSua').click(); } else if (dlg.id === 'ca') { tiem(); const g = document.querySelectorAll('#caNgu button'); (T.save.met > .55 ? g[Math.random() * g.length | 0] : document.getElementById('caGo')).click(); } else dlg.close(); } T.stick.on = false; return; }
     if (!T.playing || T.paused || document.querySelector('dialog[open]')) { T.stick.on = false; return; }
     const me = T.me, g = T.goal, o = T.order, p = [me.x, me.y]; redAhead = false;
     // đồng bộ lại với vị trí thật (sau va chạm, bị đẩy, vào hẻm...): ngoài ngã tư thì đường đang đứng quyết định trục, hướng xe quyết định chiều
