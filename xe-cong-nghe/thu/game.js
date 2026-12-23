@@ -904,15 +904,19 @@ const NW = 420, NH = 350, NGA = [
   ['Đau thì có, tiền cũng có!', 'Đứng yên mà cũng có thu nhập.', 'Nằm im, để đếm tiền đã.'],
   ['Em xin lỗi, em đạp nhầm ga!', 'Đi siêu thị khỏi cần xe đẩy.', 'Có tiền là hết đau liền.'],
   ['Đang rep tin nhắn, thông cảm!', 'Tin nhắn quan trọng hơn mạng xế.', 'Nhìn đường giùm cái!']];
-const BIBI = 34, COPPED = 24, nga = k => [k % 6 * NW, (k / 6 | 0) * NH, NW, NH];
+const BIBI = 34, COPPED = 24, nga = k => [k % PANES % 6 * NW, (k % PANES / 6 | 0) * NH, NW, NH];
 // Đâm phải c thì xem tranh nào
-const picOf = c => c.pet ? c.k : !c.L ? 4 + c.k : c.cop ? COPPED : c.auto ? COPPED + c.auto : 12 + c.k;
+const PANES = BIBI + 3, picOf = c => c.pet ? c.k : c.cop ? COPPED : c.auto ? COPPED + c.auto : (c.L ? 12 : 4) + c.k + (c.dye ? PANES : 0); // cộng PANES: cùng tranh, nhuộm đúng màu xe hay áo ngoài đường
+function tint(c, k) {
+  if (k < PANES) return;
+  k -= PANES; const rule = k === 9 ? [10, 28, .86, 1, 190] : k < 12 ? DYE.nguoi[k - 4] : DYE.xe[k === BIBI + 2 ? 6 : k - 12]; c.drawImage(dye(c.canvas, 1e4, () => rule), 0, 0);
+}
 console.assert(NGA.length === BIBI + 3 && 12 + BIKES === COPPED && 4 + WALKERS === 12 && COPPED + AUTOS + 1 === BIBI, 'đối tượng nào cũng phải có tranh ngã');
 let ngaT = 0;
 function crashCard(k, text) {
   if (!wrecks) return say(text);                                  // tranh chưa tải xong thì hiện chữ như cũ
-  $('ngaPic').getContext('2d').drawImage(wrecks, ...nga(k), 0, 0, 480, 400);
-  $('ngaSay').textContent = quip(NGA[k]); $('ngaWhat').textContent = text; ngaT = 1.2; // xe đổ, dép văng xong mới hiện hộp
+  $('ngaPic').getContext('2d').drawImage(wrecks, ...nga(k), 0, 0, 480, 400); tint($('ngaPic').getContext('2d'), k);
+  $('ngaSay').textContent = quip(NGA[k % PANES]); $('ngaWhat').textContent = text; ngaT = 1.2; // xe đổ, dép văng xong mới hiện hộp
 }
 // Tài xế bấm điện thoại: thỉnh thoảng một xe không thấy mình ở trước mũi nên không phanh, hiện 📱 để còn kịp né. LO: xác suất mỗi lần gặp, LO_CACH: hai lần cách nhau ít nhất bao nhiêu giây
 let LO = .15, LO_CACH = 45;
@@ -929,7 +933,7 @@ function crash(c) {
   foe = c; if (!c.pet) snd('brake');                                                 // tiếng phanh gấp chỉ kêu cùng tai nạn
   if (!order.on && !hit) streak = 0;                                    // ngã lúc chạy không cũng mất chuỗi; đang chở thì đơn đó tự mất 5 sao
   const [pay, whom] = c.pet ? [0, c.k < 2 ? 'con chó' : 'con mèo'] : !c.L ? [5, 'người đi bộ'] : !c.auto ? [10, c.cop ? 'xe CSGT' : 'xe máy'] : c.auto === BAGAC ? [10, 'xe ba gác'] : [15, 'ô tô']; // tiền đền (nghìn): cao nhất bằng nửa mức CSGT phạt
-  if (hit) { earn(pay); note(pay, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto ? BIBI + 1 : BIBI + 2]), `Bị ${whom} tông! Được đền ${vnd(pay)}`); c.v = 0; c.wait = 0; }
+  if (hit) { earn(pay); note(pay, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(pay)}`); c.v = 0; c.wait = 0; }
   else { if (pay) { earn(-pay); note(-pay, 'Đền tiền: đâm ' + whom); } // chó mèo thì không phải đền
   const i = near(0, me.x), j = near(1, me.y), pic = picOf(c);
   if (pay && copSees(i, j)) me.ticket = [i, j, 'Gây tai nạn', [pic, pay, whom]]; // ngã tư gần nhất có CSGT nhìn thấy: đứng dậy xong bị phạt, tranh ngã để dành vào biên bản
@@ -1655,18 +1659,17 @@ function choose(dWho, dBike, dHat) {
   $('go').textContent = !people[who] ? 'Đang tải…' : own ? 'Chạy' : save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`;
   try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
-// Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT đứng cùng mặt đất, cao ngang các nhân vật khác, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
-const SIDE = '0010000100001101010011010110001011000'; // 1: tranh có vật chạm mép trái nên CSGT đứng bên phải (tranh.py tự ghi)
+// Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT nửa thân đứng cận cảnh ở góc dưới, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
+const SIDE = '0010000100001101000011010110001011000'; // 1: tranh có vật chạm mép trái nên CSGT đứng bên phải (tranh.py tự ghi)
 function scene(c, k) {
-  const own = k === COPPED, right = SIDE[k] === '1', w = own ? 500 : 444, h = w / NW * NH, X = own ? 50 : right ? 0 : 156; // cảnh có vật chạm mép trái thì CSGT đứng bên phải
-  const e = 6 * NW + 3 + k * 8;                                       // dải nền sạch của tranh này, để nối nền và mặt đất ra hết khung
+  const q = k % PANES, own = q === COPPED, right = SIDE[q] === '1', w = own ? 500 : 444, h = w / NW * NH, X = own ? 50 : right ? 0 : 156; // cảnh có vật chạm mép trái thì CSGT đứng bên phải
+  const e = 6 * NW + 3 + q * 8;                                       // dải nền sạch của tranh này, để nối nền và mặt đất ra hết khung
   c.drawImage(wrecks, e, 5, 1, 1, 0, 0, 600, 420);
   c.drawImage(wrecks, e, 0, 1, NH, 0, 420 - h, 600, h);
-  c.drawImage(wrecks, ...nga(k), X, 420 - h, w, h);
+  c.drawImage(wrecks, ...nga(k), X, 420 - h, w, h); tint(c, k);
   if (own) return;
   c.save(); if (right) { c.translate(600, 0); c.scale(-1, 1); }
-  c.fillStyle = 'rgba(29,26,38,.22)'; c.beginPath(); c.ellipse(92, 402, 68, 10, 0, 0, 7); c.fill();
-  c.drawImage(ticket, 5 * 200, 0, 200, 260, -28, 96, 240, 312); c.restore();
+  c.drawImage(wrecks, NW, 6 * NH, 187, 279, -12, 95, 218, 325); c.restore(); // CSGT nửa thân ở tiền cảnh: gần hơn nên to hơn người phía sau
 }
 // Hộp thoại nộp phạt: game dừng hẳn cho tới khi đóng; hết tiền thì ghi nợ
 function fine() {
@@ -1676,7 +1679,7 @@ function fine() {
   const sum = why === 'Leo vỉa hè' || why === 'Chạy ngược chiều' ? FINE_LITE : FINE; earn(-sum); note(-sum, 'CSGT phạt: ' + why); if (order.ride && why === 'Vượt đèn đỏ' && Math.random() < .5) lose(1, why);
   const both = !!(acc && wrecks); $('finePic').hidden = !both; $('fine').classList.toggle('gop', both); $('fineCop').hidden = both; // vừa đâm vừa bị bắt: một thông báo, cảnh ngã ở trên, CSGT ghi biên bản ở dưới
   if (both) scene($('finePic').getContext('2d'), acc[0]);
-  $('fineWhy').textContent = acc ? `${why}: đâm ${acc[2]}` : why; $('fineSay').textContent = both ? quip(NGA[acc[0]]) : ''; $('finePart').textContent = acc ? `Đền ${acc[2]} ${vnd(acc[1])} + phạt ${vnd(sum)}` : '';
+  $('fineWhy').textContent = acc ? `${why}: đâm ${acc[2]}` : why; $('fineSay').textContent = both ? quip(NGA[acc[0] % PANES]) : ''; $('finePart').textContent = acc ? `Đền ${acc[2]} ${vnd(acc[1])} + phạt ${vnd(sum)}` : '';
   $('fineSum').textContent = `−${vnd(sum + (acc ? acc[1] : 0))}`; $('fineLeft').textContent = save.wallet < 0 ? `Ví đang nợ ${purse(-save.wallet)}, chạy thêm chuyến để trả nhé.` : `Ví còn ${purse(save.wallet)}.`;
   const c = $('fineCop').getContext('2d'); c.clearRect(0, 0, 400, 260);
   c.drawImage(ticket, 5 * 200, 0, 200, 260, 0, 0, 200, 260); c.drawImage(ticket, WHO[who].o * 200, 0, 200, 260, 200, 0, 200, 260); // CSGT ghi biên bản, nhân vật gãi đầu
@@ -1752,7 +1755,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798003963'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798004221'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
