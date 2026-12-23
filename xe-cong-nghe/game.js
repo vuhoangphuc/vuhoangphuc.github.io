@@ -1617,7 +1617,7 @@ $('gan').onclick = () => { if (!(order.wait > 0)) return; $('gan').blur(); order
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); adapt(now - last); last = now;
   update(dt); draw(now); engine(playing && !paused && !me.down ? me.v : -1);
-  show('score', purse(save.wallet)); show('rate', save.stars.length ? score().toFixed(1) + '★' : '–'); $('rating').classList.toggle('low', save.stars.length >= 5 && score() < WARN);
+  show('score', purse(save.wallet)); show('rate', save.stars.length ? score().toFixed(1) + '★' : '–★'); $('rating').classList.toggle('low', save.stars.length >= 5 && score() < WARN);
   $('streak').hidden = !streak; show('streak', combo() > 1 ? `Chuỗi ${streak}\nx${combo()}` : `Chuỗi\n${streak}/3`);
   const r = rank(), up = RANKS[r + 1], left = up && up[1] - save.trips; // cấp hiện tại và còn bao nhiêu cuốc nữa thì lên
   show('levelName', RANKS[r][0]); show('levelNext', !up ? 'Cấp cao nhất' : left > 0 ? `${left} cuốc nữa lên ${up[0]}` : `Cần ${up[2]}★ để lên ${up[0]}`);

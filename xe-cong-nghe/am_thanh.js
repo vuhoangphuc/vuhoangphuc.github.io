@@ -1,5 +1,5 @@
 // Âm thanh tạo bằng Web Audio, không dùng tệp tiếng. snd('tên') phát một tiếng, engine(tốc độ) chỉnh tiếng máy (âm = tắt máy)
-let AC, OUT, FAR, BUS, HISS, motor, murmur, mute = false, honks = null, raos = null, hits = null;
+let AC, OUT, FAR, BUS, HISS, motor, murmur, mute = false, honks = null, raos = null, hits = null, yawns = null;
 // Các kênh âm lượng chỉnh được trong màn hình tạm dừng (100 = mức gốc); NHOM: tiếng nào thuộc kênh nào, còn lại vào kênh thông báo
 const KENH = { tong: 'Tất cả', may: 'Tiếng pô xe', pho: 'Tiếng phố, rao', coi: 'Còi xe', va: 'Phanh, va chạm', bao: 'Thông báo' }, NHOM = { horn: 'coi', whistle: 'coi', crash: 'va', brake: 'va', gasp: 'va' };
 const CH = {}, vol = Object.fromEntries(Object.keys(KENH).map(k => [k, 100])); let peek = null;
@@ -11,7 +11,9 @@ const HONK = [[0, .4], [.5, .95], [1.55, .65], [2.3, .6]], TUYT = [3, .55];
 const RAO = [[0, 4.2], [4.2, 2.2], [6.4, 8.5], [14.9, 7.9]];
 // va.mp3: phanh gấp, ngã xe, đâm ô tô, chó kêu ẳng, mèo kêu "méo", cắt từ tiengdong.com
 const VA = { phanh: [0, 1.15], xe: [1.25, 1.3], oto: [2.65, .95], cho: [3.7, .85], meo: [4.65, .62] };
-const clip = ([at, dur], when = 0, vol = .3, buf = honks) => { const s = AC.createBufferSource(), e = AC.createGain(); e.gain.value = vol; s.buffer = buf; s.connect(e); e.connect(BUS || OUT); s.start(AC.currentTime + when, at, dur); };
+// ngap.mp3: hai tiếng ngáp người thật, cắt từ "Yawning twice" và "Yawning 2" của ezwa trên Wikimedia Commons (phạm vi công cộng)
+const NGAP = [[0, 2.15], [2.2, 2.15]];
+const clip = ([at, dur], when = 0, vol = .3, buf = honks, rate = 1) => { const s = AC.createBufferSource(), e = AC.createGain(); e.gain.value = vol; s.buffer = buf; s.playbackRate.value = rate; s.connect(e); e.connect(BUS || OUT); s.start(AC.currentTime + when, at, dur); };
 try { mute = localStorage.getItem('vongpho-tatieng') === '1'; } catch {}
 function audioOn() {                                              // iOS chỉ cho mở tiếng khi người chơi chạm màn hình
   if (!AC) {
@@ -30,6 +32,7 @@ function audioOn() {                                              // iOS chỉ c
       const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = 16.6; s.connect(murmur); s.start(0, .2); street = true;
     }).catch(() => {});                                          // không tải được thì chỉ thiếu tiếng nền
     fetch('rao.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { raos = b; }).catch(() => {});
+    fetch('ngap.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { yawns = b; }).catch(() => {}); // lỗi thì dùng tiếng ngáp tổng hợp
     fetch('va.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { hits = b; }).catch(() => {}); // lỗi thì dùng tiếng va tổng hợp
     fetch('coi.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { honks = b; }).catch(() => {}); // lỗi thì dùng còi tổng hợp
   }
@@ -60,7 +63,8 @@ const SOUND = {
   okay: () => notes('sine', [440, 523], .12, .15),
   bad: () => notes('triangle', [294, 247, 196], .16, .16),
   late: () => notes('sine', [523, 523], .15, .13),
-  yawn: nu => {                                                  // ngáp: giọng trượt lên rồi thả dài xuống, miệng mở ra khép lại, kèm hơi thở
+  yawn: nu => {
+    if (yawns) return clip(NGAP[Math.random() * 2 | 0], 0, .55, yawns, (nu ? 1 : .76) * (.96 + Math.random() * .08)); // nam thì phát chậm lại cho giọng trầm                                                  // ngáp: giọng trượt lên rồi thả dài xuống, miệng mở ra khép lại, kèm hơi thở
     const at = AC.currentTime, o = AC.createOscillator(), e = AC.createGain(), k = nu ? 1.7 : 1;
     o.type = 'sawtooth'; o.frequency.setValueAtTime(120 * k, at); o.frequency.linearRampToValueAtTime(210 * k, at + .5); o.frequency.exponentialRampToValueAtTime(88 * k, at + 1.9);
     e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(.5, at + .45); e.gain.linearRampToValueAtTime(.32, at + 1.1); e.gain.linearRampToValueAtTime(0, at + 1.95); e.connect(BUS || OUT);
