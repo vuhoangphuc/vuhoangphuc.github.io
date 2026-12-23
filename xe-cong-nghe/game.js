@@ -1327,7 +1327,7 @@ function speech(x, y, text) {
   g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.lineWidth = 4; g.lineJoin = 'round';
   g.beginPath(); g.roundRect(x - w / 2, y - 14 - h, w, h, 12); g.stroke(); g.fill();
   g.beginPath(); g.moveTo(x - 8, y - 15); g.lineTo(x, y); g.lineTo(x + 8, y - 15); g.stroke(); g.fill();
-  g.fillStyle = '#1d1a26'; lines.forEach((l, i) => g.fillText(l, x, y - 14 - h + 17 + i * 19));
+  g.fillStyle = '#1d1a26'; lines.forEach((l, i) => g.fillText(l, x, y - 14 - h + 17 + i * 19)); return y - 14 - h; // mép trên của bong bóng
 }
 function bubble(x, y, e) {
   g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.lineWidth = 4; g.lineJoin = 'round';
@@ -1571,7 +1571,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     const a = Math.atan2(ay, ax), r = (talk && Math.sin(a) < -.1 ? 165 : 100) + Math.sin(now / 180) * 4; // khách đang nói thì mũi tên hướng lên né ra ngoài bong bóng
     let px = W / 2 + Math.cos(a) * r, py = offY - 30 * Z + Math.sin(a) * r; const low = $('hoc').hidden ? H : $('hoc').offsetTop - 28, up = py > low; // màn thấp: mũi tên không chui xuống dưới khung hướng dẫn
     // màn thấp: đích ở phía trên thì mũi tên né sang bên khay đèn và khay sao; giữ bên đang né để khỏi nhảy qua lại
-    const den = $('mid').offsetTop + $('light').offsetTop, che = (order.on || !$('light').classList.contains('xa')) && py - 28 < $('mid').offsetTop + $('mid').offsetHeight && Math.abs(px - W / 2) < 84;
+    const den = $('mid').offsetTop + $($('light').classList.contains('xa') ? 'sao' : 'light').offsetTop, che = (order.on || !$('light').classList.contains('xa')) && py - 28 < $('mid').offsetTop + $('mid').offsetHeight && Math.abs(px - W / 2) < 84;
     if (Math.abs(px - W / 2) > 20) neBen = px < W / 2 ? -1 : 1;
     if (che) { px = W / 2 + neBen * 84; py = Math.max(py, den + 26); }
     g.save(); g.translate(px, up ? low : py); g.rotate(a);
@@ -1585,8 +1585,8 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.strokeText(km, tx, ty); g.fillText(km, tx, ty);
   }
   for (const b of [...cars, ...peds]) if (b.mad > 0 && b.say) { const [x, y] = proj(b.x, b.y); speech(offX + (x - cx) * Z, offY + (y - (b.L ? 100 : 76) - cy) * Z, b.say); }
-  if (talk) speech(W / 2, offY - 104 * Z, order.talk.s);
-  $('sao').classList.toggle('noi', !!talk && offY - 160 * Z < $('mid').offsetTop + $('mid').offsetHeight); // màn thấp: hàng sao nhường chỗ cho lời khách
+  const dinh = talk ? speech(W / 2, offY - 104 * Z, order.talk.s) : H;
+  $('sao').classList.toggle('noi', dinh - 4 < $('mid').offsetTop + $('mid').offsetHeight); // màn thấp: hàng sao nhường chỗ cho lời khách
   // joystick: hiện mờ ở góc trái, chạm chỗ nào thì nhảy tới chỗ đó
   const touch = matchMedia('(pointer:coarse)').matches;
   if (stick.on || touch) {
