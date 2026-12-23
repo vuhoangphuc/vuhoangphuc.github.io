@@ -1769,7 +1769,7 @@ function showHistory() {
 function legend() {
   const on = new Set([...$('tags').children, $('met').hidden ? 0 : $('met'), $('xeHao').hidden ? 0 : $('xeHao')].map(e => e.classList[0]));
   paused = true; release(); keys.clear(); hideReview();
-  $('chuList').replaceChildren(...[[hinh(Math.round(luck * 4)), `May mắn ${Math.round(luck * 100)}%`, 'Nhiều lá thì ít bị tông, dễ được tip'], ...Object.entries(NHAN).filter(([k]) => on.has(k)).map(([k, e]) => [tranh(k), ...e])].map(([cv, ten, y]) => {
+  $('chuList').replaceChildren(...[[hinh(Math.round(luck * 4)), `May mắn ${Math.round(luck * 100)}%`, 'Nhiều lá thì ít bị tông, dễ được tip'], ...Object.entries(NHAN).filter(([k]) => on.has(k)).map(([k, [ten, y]]) => [tranh(k), $('xeHao').className === k ? `${ten}${k === 'mon' ? '' : ', hao mòn'} ${Math.round(doXe(me.k).hao * 100)}%` : ten, y])].map(([cv, ten, y]) => {
     const li = document.createElement('li'), p = document.createElement('p'); p.append(Object.assign(document.createElement('b'), { textContent: ten }), y); li.append(cv, p); return li;
   }));
   $('chu').showModal(); $('chu').shown = performance.now(); snd('click');
