@@ -588,6 +588,11 @@ const vnd = n => {
 };
 // Ví và tổng thu nhập vẫn lưu đúng từng k, chỉ hiển thị làm tròn tới nửa lít
 const purse = n => vnd(Math.abs(n) < 100 ? n : Math.sign(n) * Math.round(Math.abs(n) / 50) * 50);
+// Nhãn ví nói kiểu miệng: gần 2 lít, hơn 4 củ rưỡi. Dưới 1 lít giữ đúng số; từ 10 củ thì tròn củ. Số kỹ hơn nằm trong sổ ví
+const about = n => {
+  const a = Math.abs(n), b = a < 100 ? a : a < 1000 ? Math.round(a / 50) * 50 : a < 1e4 ? Math.round(a / 500) * 500 : Math.round(a / 1000) * 1000;
+  return (n < 0 ? 'nợ ' : '') + (b > a ? 'gần ' : b < a ? 'hơn ' : '') + (b > 1000 && b % 1000 ? Math.floor(b / 1000) + ' củ rưỡi' : vnd(b));
+};
 const TIP = .5;                                                  // 5 sao thì có một nửa khả năng được tip 5k đến 25k
 const lose = (n, why) => { const o = order; if (!o.on) return; o.stars = Math.max(1, o.stars - n); if (n > (o.worst || 0)) { o.worst = n; o.why = why; } };
 const verdict = o => o.stars === 5 ? (Math.random() < .5 ? '😍' : '👍') : o.ride && o.why !== 'Trễ giờ' && o.why !== 'xui' ? (o.stars > 3 ? '😨' : '😱') : o.stars > 3 ? '😤' : '😡';
@@ -1618,7 +1623,7 @@ $('gan').onclick = () => { if (!(order.wait > 0)) return; $('gan').blur(); order
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); adapt(now - last); last = now;
   update(dt); draw(now); engine(playing && !paused && !me.down ? me.v : -1);
-  show('score', purse(save.wallet)); show('rate', save.stars.length ? score().toFixed(1) + '★' : '–★'); $('rating').classList.toggle('low', save.stars.length >= 5 && score() < WARN);
+  show('score', about(save.wallet)); show('rate', save.stars.length ? score().toFixed(1) + '★' : '–★'); $('rating').classList.toggle('low', save.stars.length >= 5 && score() < WARN);
   $('streak').hidden = !streak; show('streak', combo() > 1 ? `Chuỗi ${streak}\nx${combo()}` : `Chuỗi\n${streak}/3`);
   const r = rank(), up = RANKS[r + 1], left = up && up[1] - save.trips; // cấp hiện tại và còn bao nhiêu cuốc nữa thì lên
   show('levelName', RANKS[r][0]); show('levelNext', !up ? 'Cấp cao nhất' : left > 0 ? `${left} cuốc nữa lên ${up[0]}` : `Cần ${up[2]}★ để lên ${up[0]}`);
