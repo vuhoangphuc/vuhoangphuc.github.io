@@ -929,8 +929,8 @@ function crashCard(k, text) {
   $('ngaPic').getContext('2d').drawImage(wrecks, ...nga(k), 0, 0, 480, 400); tint($('ngaPic').getContext('2d'), k);
   $('ngaSay').textContent = quip(NGA[k % PANES]); $('ngaWhat').textContent = text; ngaT = 1.2; // xe đổ, dép văng xong mới hiện hộp
 }
-// Tài xế bấm điện thoại: thỉnh thoảng một xe không thấy mình ở trước mũi nên không phanh, hiện 📱 để còn kịp né. LO: xác suất mỗi lần gặp, LO_CACH: hai lần cách nhau ít nhất bao nhiêu giây
-const LO = .15, LO_CACH = 45;
+// Tài xế bấm điện thoại: thỉnh thoảng một xe không thấy mình ở trước mũi nên không phanh, hiện 📱 để còn kịp né. LO * (1 - luck): xác suất mỗi lần gặp, may mắn 100% là 0, 65% là 15%, 20% là 34%; LO_CACH: hai lần cách nhau ít nhất bao nhiêu giây
+const LO = .43, LO_CACH = 45;
 let loAt = 0;
 // Vừa va chạm với ai thì người đó ở lại hiện trường tới khi mình đứng dậy; có CSGT thì tới khi đóng biên bản
 let foe = null;
@@ -1123,7 +1123,7 @@ function update(dt) {
     if (c.dodge != null && (!playing || me.v > 3 || (c.L.ax ? me.y - c.y : me.x - c.x) * f < (c.auto ? -2.6 : -1.5))) c.dodge = null; // đã vượt qua, hoặc mình đã đi
     const thu = peds.some(p => p.pet && onRoad(p.x, p.y) && ahead(p)); // chó mèo trước mũi xe thì phanh
     const seen = playing && c.dodge == null && (ahead(me) || me.down && ahead({ x: me.rx, y: me.ry }));
-    if (seen && !c.saw && clock > loAt && !c.cop && save.hoc && !me.down && !me.hurt && !caught && (me.v < 1 || Math.cos(me.h - c.L.h) > .7) && Math.random() < LO) { c.lo = clock + 3; loAt = clock + LO_CACH; c.mad = 2; c.say = ''; c.curse = '📱'; }
+    if (seen && !c.saw && clock > loAt && !c.cop && save.hoc && !me.down && !me.hurt && !caught && (me.v < 1 || Math.cos(me.h - c.L.h) > .7) && Math.random() < LO * (1 - luck)) { c.lo = clock + 3; loAt = clock + LO_CACH; c.mad = 2; c.say = ''; c.curse = '📱'; }
     c.saw = seen; const mine = seen && !(c.lo > clock);
     // luôn chờ đèn và xe cùng làn; xe khác làn chắn trước mũi thì chờ, trừ khi hai xe chắn nhau thì số nhỏ đi trước; chờ quá 8 giây mới liều đi
     const queue = red || c.bend && c.side < 0 && noseHit(c) || cars.some(o => o !== c && o.L === c.L && ahead(o));

@@ -929,8 +929,8 @@ function crashCard(k, text) {
   $('ngaPic').getContext('2d').drawImage(wrecks, ...nga(k), 0, 0, 480, 400); tint($('ngaPic').getContext('2d'), k);
   $('ngaSay').textContent = quip(NGA[k % PANES]); $('ngaWhat').textContent = text; ngaT = 1.2; // xe đổ, dép văng xong mới hiện hộp
 }
-// Tài xế bấm điện thoại: thỉnh thoảng một xe không thấy mình ở trước mũi nên không phanh, hiện 📱 để còn kịp né. LO: xác suất mỗi lần gặp, LO_CACH: hai lần cách nhau ít nhất bao nhiêu giây
-let LO = .15, LO_CACH = 45;
+// Tài xế bấm điện thoại: thỉnh thoảng một xe không thấy mình ở trước mũi nên không phanh, hiện 📱 để còn kịp né. LO * (1 - luck): xác suất mỗi lần gặp, may mắn 100% là 0, 65% là 15%, 20% là 34%; LO_CACH: hai lần cách nhau ít nhất bao nhiêu giây
+let LO = .43, LO_CACH = 45;
 let loAt = 0;
 // Vừa va chạm với ai thì người đó ở lại hiện trường tới khi mình đứng dậy; có CSGT thì tới khi đóng biên bản
 let foe = null;
@@ -1123,7 +1123,7 @@ function update(dt) {
     if (c.dodge != null && (!playing || me.v > 3 || (c.L.ax ? me.y - c.y : me.x - c.x) * f < (c.auto ? -2.6 : -1.5))) c.dodge = null; // đã vượt qua, hoặc mình đã đi
     const thu = peds.some(p => p.pet && onRoad(p.x, p.y) && ahead(p)); // chó mèo trước mũi xe thì phanh
     const seen = playing && c.dodge == null && (ahead(me) || me.down && ahead({ x: me.rx, y: me.ry }));
-    if (seen && !c.saw && clock > loAt && !c.cop && save.hoc && !me.down && !me.hurt && !caught && (me.v < 1 || Math.cos(me.h - c.L.h) > .7) && Math.random() < LO) { c.lo = clock + 3; loAt = clock + LO_CACH; c.mad = 2; c.say = ''; c.curse = '📱'; }
+    if (seen && !c.saw && clock > loAt && !c.cop && save.hoc && !me.down && !me.hurt && !caught && (me.v < 1 || Math.cos(me.h - c.L.h) > .7) && Math.random() < LO * (1 - luck)) { c.lo = clock + 3; loAt = clock + LO_CACH; c.mad = 2; c.say = ''; c.curse = '📱'; }
     c.saw = seen; const mine = seen && !(c.lo > clock);
     // luôn chờ đèn và xe cùng làn; xe khác làn chắn trước mũi thì chờ, trừ khi hai xe chắn nhau thì số nhỏ đi trước; chờ quá 8 giây mới liều đi
     const queue = red || c.bend && c.side < 0 && noseHit(c) || cars.some(o => o !== c && o.L === c.L && ahead(o));
@@ -1779,7 +1779,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(!save.met && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798007961'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798008310'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
