@@ -1,5 +1,5 @@
 // Âm thanh tạo bằng Web Audio, không dùng tệp tiếng. snd('tên') phát một tiếng, engine(tốc độ) chỉnh tiếng máy (âm = tắt máy)
-let AC, OUT, FAR, BUS, HISS, motor, murmur, mute = false, honks = null, raos = null, hits = null, yawns = null;
+let AC, OUT, FAR, BUS, HISS, motor, murmur, mute = false, honks = null, raos = null, hits = null, yawns = null, sleeps = null, snoring = null;
 // Các kênh âm lượng chỉnh được trong màn hình tạm dừng (100 = mức gốc); NHOM: tiếng nào thuộc kênh nào, còn lại vào kênh thông báo
 const KENH = { tong: 'Tất cả', may: 'Tiếng pô xe', pho: 'Tiếng phố, rao', coi: 'Còi xe', va: 'Phanh, va chạm', bao: 'Thông báo' }, NHOM = { horn: 'coi', whistle: 'coi', crash: 'va', brake: 'va', gasp: 'va' };
 const CH = {}, vol = Object.fromEntries(Object.keys(KENH).map(k => [k, 100])); let peek = null;
@@ -13,7 +13,9 @@ const RAO = [[0, 4.2], [4.2, 2.2], [6.4, 8.5], [14.9, 7.9]];
 const VA = { phanh: [0, 1.15], xe: [1.25, 1.3], oto: [2.65, .95], cho: [3.7, .85], meo: [4.65, .62] };
 // ngap.mp3: hai tiếng ngáp người thật, cắt từ "Yawning twice" và "Yawning 2" của ezwa trên Wikimedia Commons (phạm vi công cộng)
 const NGAP = [[0, 2.15], [2.2, 2.15]];
-const clip = ([at, dur], when = 0, vol = .3, buf = honks, rate = 1) => { const s = AC.createBufferSource(), e = AC.createGain(); e.gain.value = vol; s.buffer = buf; s.playbackRate.value = rate; s.connect(e); e.connect(BUS || OUT); s.start(AC.currentTime + when, at, dur); };
+// ngu.mp3: tiếng ngáy (Joseph Sardin, CC0) và tiếng gà gáy ("Medium rooster crowing" của alys, phạm vi công cộng), đều từ Wikimedia Commons
+const NGU = { ngay: [0, 3.9], ga: [4, 2.7] };
+const clip = ([at, dur], when = 0, vol = .3, buf = honks, rate = 1) => { const s = AC.createBufferSource(), e = AC.createGain(); e.gain.value = vol; s.buffer = buf; s.playbackRate.value = rate; s.connect(e); e.connect(BUS || OUT); s.start(AC.currentTime + when, at, dur); return s; };
 try { mute = localStorage.getItem('vongpho-tatieng') === '1'; } catch {}
 function audioOn() {                                              // iOS chỉ cho mở tiếng khi người chơi chạm màn hình
   if (!AC) {
@@ -32,6 +34,7 @@ function audioOn() {                                              // iOS chỉ c
       const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = 16.6; s.connect(murmur); s.start(0, .2); street = true;
     }).catch(() => {});                                          // không tải được thì chỉ thiếu tiếng nền
     fetch('rao.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { raos = b; }).catch(() => {});
+    fetch('ngu.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { sleeps = b; }).catch(() => {}); // lỗi thì cảnh ngủ im lặng
     fetch('ngap.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { yawns = b; }).catch(() => {}); // lỗi thì dùng tiếng ngáp tổng hợp
     fetch('va.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { hits = b; }).catch(() => {}); // lỗi thì dùng tiếng va tổng hợp
     fetch('coi.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(b => { honks = b; }).catch(() => {}); // lỗi thì dùng còi tổng hợp
@@ -71,6 +74,8 @@ const SOUND = {
     for (const [a, b, c, v] of [[420, 820, 380, 1], [900, 1250, 750, .45]]) { const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 5; f.frequency.setValueAtTime(a, at); f.frequency.linearRampToValueAtTime(b, at + .7); f.frequency.linearRampToValueAtTime(c, at + 1.9); const g = AC.createGain(); g.gain.value = v; o.connect(f); f.connect(g); g.connect(e); }
     o.start(at); o.stop(at + 2); hiss(1500, .5, 1.5, .1);
   },
+  snore: nu => { if (sleeps) snoring = clip(NGU.ngay, .3, .6, sleeps, nu ? 1.18 : 1); },
+  rooster: () => { try { snoring?.stop(); } catch {} snoring = null; if (sleeps) clip(NGU.ga, .5, .5, sleeps); },
   gasp: () => tone('sine', 280, 560, 0, .28, .2),
   whistle: () => { if (honks) { clip(TUYT, 0, .4); clip(TUYT, .62, .4); return; } for (let i = 0; i < 12; i++) { const f = i % 2 ? 1050 : 1180; tone('sine', f, f, (i < 3 ? 0 : .08) + i * .045, .07, .08); } }, // còi có bi: hai cao độ rung xen nhau
   brake: () => { if (hits) clip(VA.phanh, 0, .3, hits); },

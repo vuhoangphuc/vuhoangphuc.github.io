@@ -1761,7 +1761,19 @@ const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { cons
 $('mix').onclick = () => $('mixer').showModal();
 $('pause').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); $('wipe').className = ''; $('wipe').textContent = 'Xoá dữ liệu'; });  // cả ba nút và phím Esc đều đóng hộp thoại
 $('ca').addEventListener('close', () => { if ($('ca').returnValue !== 'ok') $('ca').showModal(); }); // Esc hay nút Quay lại không trốn được, phải chọn
- $('caNgu').onclick = () => { sleep(); $('caGo').click(); }; $('caGo').onclick = () => { $('ca').close('ok'); paused = false; over(); $('go').click(); }; $('caRest').onclick = () => { $('ca').close('ok'); paused = false; over(); };
+ $('caNgu').onclick = () => { if ($('canh').open) return; sleep(); dream(); };
+// Cảnh ngủ rồi trời sáng, tự chạy hết hoặc chạm để bỏ qua từng cảnh. Đã ngủ và lưu trước khi chiếu, đóng ngang cũng không mất gì
+let canhT = 0, canhAt = 0;
+function dream(sang = false) {
+  const d = $('canh'); clearTimeout(canhT); canhAt = performance.now();
+  if (!sang) { $('canhNgu').style.setProperty('--x', who % 2 * 100 + '%'); $('canhNgu').style.setProperty('--y', (who >> 1) * 100 + '%'); }
+  d.classList.toggle('sang', sang); $('canhChu').textContent = sang ? `5 giờ sáng ${THU[save.thu].toLowerCase()}\nKhoẻ re, chạy tiếp thôi!` : 'Khò… khò…';
+  if (!d.open) d.showModal(); snd(sang ? 'rooster' : 'snore', WHO[who].nu); canhT = setTimeout(sang ? () => d.close() : () => dream(true), sang ? 4800 : 4400);
+}
+$('canh').onclick = () => { if (performance.now() - canhAt > 350) $('canh').classList.contains('sang') ? $('canh').close() : dream(true); };
+$('canh').addEventListener('close', () => { clearTimeout(canhT); $('caGo').click(); });
+for (const f of ['ngu', 'sang']) new Image().src = f + '.webp';        // tải sẵn cho cảnh khỏi trống
+ $('caGo').onclick = () => { $('ca').close('ok'); paused = false; over(); $('go').click(); }; $('caRest').onclick = () => { $('ca').close('ok'); paused = false; over(); };
 $('again').onclick = () => { over(); $('go').click(); }; $('rest').onclick = over; // over() để lưu kỷ lục trước
 // Xoá sạch mọi thứ đã lưu (kể cả âm thanh) rồi tải lại, phải bấm hai lần; chỉ giữ dịp lễ ép trong bộ chạy thử
 $('wipe').onclick = () => {
@@ -1780,7 +1792,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(!save.met && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798009215'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798009779'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };

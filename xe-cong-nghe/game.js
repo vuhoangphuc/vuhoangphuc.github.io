@@ -1759,7 +1759,19 @@ const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { cons
 $('mix').onclick = () => $('mixer').showModal();
 $('pause').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); $('wipe').className = ''; $('wipe').textContent = 'Xoá dữ liệu'; });  // cả ba nút và phím Esc đều đóng hộp thoại
 $('ca').addEventListener('close', () => { if ($('ca').returnValue !== 'ok') $('ca').showModal(); }); // Esc hay nút Quay lại không trốn được, phải chọn
- $('caNgu').onclick = () => { sleep(); $('caGo').click(); }; $('caGo').onclick = () => { $('ca').close('ok'); paused = false; over(); $('go').click(); }; $('caRest').onclick = () => { $('ca').close('ok'); paused = false; over(); };
+ $('caNgu').onclick = () => { if ($('canh').open) return; sleep(); dream(); };
+// Cảnh ngủ rồi trời sáng, tự chạy hết hoặc chạm để bỏ qua từng cảnh. Đã ngủ và lưu trước khi chiếu, đóng ngang cũng không mất gì
+let canhT = 0, canhAt = 0;
+function dream(sang = false) {
+  const d = $('canh'); clearTimeout(canhT); canhAt = performance.now();
+  if (!sang) { $('canhNgu').style.setProperty('--x', who % 2 * 100 + '%'); $('canhNgu').style.setProperty('--y', (who >> 1) * 100 + '%'); }
+  d.classList.toggle('sang', sang); $('canhChu').textContent = sang ? `5 giờ sáng ${THU[save.thu].toLowerCase()}\nKhoẻ re, chạy tiếp thôi!` : 'Khò… khò…';
+  if (!d.open) d.showModal(); snd(sang ? 'rooster' : 'snore', WHO[who].nu); canhT = setTimeout(sang ? () => d.close() : () => dream(true), sang ? 4800 : 4400);
+}
+$('canh').onclick = () => { if (performance.now() - canhAt > 350) $('canh').classList.contains('sang') ? $('canh').close() : dream(true); };
+$('canh').addEventListener('close', () => { clearTimeout(canhT); $('caGo').click(); });
+for (const f of ['ngu', 'sang']) new Image().src = f + '.webp';        // tải sẵn cho cảnh khỏi trống
+ $('caGo').onclick = () => { $('ca').close('ok'); paused = false; over(); $('go').click(); }; $('caRest').onclick = () => { $('ca').close('ok'); paused = false; over(); };
 $('again').onclick = () => { over(); $('go').click(); }; $('rest').onclick = over; // over() để lưu kỷ lục trước
 // Xoá sạch mọi thứ đã lưu (kể cả âm thanh) rồi tải lại, phải bấm hai lần; chỉ giữ dịp lễ ép trong bộ chạy thử
 $('wipe').onclick = () => {
