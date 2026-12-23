@@ -1625,7 +1625,7 @@ function frame(now) {
   show('levelName', RANKS[r][0]); show('levelNext', !up ? 'Cấp cao nhất' : left > 0 ? `${left} cuốc nữa lên ${up[0]}` : `Cần ${up[2]}★ để lên ${up[0]}`);
   show('caNow', playing ? `Ca: ${gross}/${save.moc}k · ${ca > 0 ? `${ca / 60 | 0}:${String(ca % 60 | 0).padStart(2, '0')}` : `nốt ${Math.max(0, Math.ceil(OVER + ca))}s`}` : ''); $('caNow').classList.toggle('dat', gross >= save.moc); lesson();
   { const z = playing && save.met > WORN ? Math.round((save.met - WORN) / (1 - WORN) * (calm ? 1 : 2 + Math.sin(clock * 1.1)) * 2) / 2 : 0, f = z ? `blur(${z}px)` : ''; if (cv.style.filter !== f) cv.style.filter = f; } // mệt lả: cảnh nhoè theo nhịp, chữ và nút vẫn rõ
-  show('gio', (save.thu === 6 ? 'CN ' : `T${save.thu + 2} `) + hourAt(save.sky)); $('gio').classList.toggle('toi', night());
+  show('gio', THU[save.thu] + ' ' + hourAt(save.sky)); $('gio').classList.toggle('toi', night());
   gauge('level', '--up', up ? Math.min(1, (save.trips - RANKS[r][1]) / (up[1] - RANKS[r][1])) : 1);
   $('gan').hidden = !(playing && ca > 0 && order.wait > 2 && order.cho > HOI_GAN); carry(playing && order.on);
   show('order', ca <= 0 && !order.on ? 'Hết giờ, tan ca thôi!' : order.wait > 0 ? order.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…' : (order.ride ? (order.on ? 'Chở ' : 'Đón ') + GUEST[order.g] : (order.on ? 'Giao ' : 'Lấy ') + order.item) + (order.on ? ' ' + '★'.repeat(order.stars) + '☆'.repeat(5 - order.stars) : '') + '\n' + goal.place);
@@ -1792,7 +1792,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(!save.met && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798009779'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798010438'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
