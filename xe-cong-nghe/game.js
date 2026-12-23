@@ -371,14 +371,14 @@ try {
   }
 } catch {}
 const keep = () => { try { localStorage.setItem('sippo', JSON.stringify(save)); } catch {} };
-// Tiệm sửa xe. save.xe: mỗi xe { hao: độ mòn 0 tới 1, nc: bậc nâng của máy, lốp, yên }. Mòn quá nửa thì yếu dần, tới HONG thì hỏng: giao nốt cuốc đang chở rồi phải sửa mới chạy được, không đủ tiền thì ghi nợ
-const HONG = .9, BAC = 3, HAO = CYCLE * 3, NANG = [['Máy', 'Bốc +8% mỗi bậc'], ['Lốp', 'Bẻ lái +4% mỗi bậc'], ['Yên, thùng', 'Tiền cuốc +4% mỗi bậc']];
+// Tiệm sửa xe. save.xe: mỗi xe { hao: độ mòn 0 tới 1, nc: bậc nâng của máy, lốp, yên }. Mòn quá nửa thì yếu dần, quá REU thì chạy ì hẳn (còn khoảng 2/3 tốc độ) và thỉnh thoảng giật nảy, tới HONG thì hỏng: giao nốt cuốc đang chở rồi phải sửa mới chạy được, không đủ tiền thì ghi nợ
+const HONG = .9, REU = .8, BAC = 3, HAO = CYCLE * 3, NANG = [['Máy', 'Bốc +8% mỗi bậc'], ['Lốp', 'Bẻ lái +4% mỗi bậc'], ['Yên, thùng', 'Tiền cuốc +4% mỗi bậc']];
 const doXe = k => save.xe[k] ??= { hao: 0, nc: [0, 0, 0] };
-const so = k => { const [gia, top, boc, lai, cuoc] = SPEC[k], { hao, nc } = doXe(k), y = 1 - .4 * Math.max(0, hao - .5); return [gia, top * y, boc * (1 + .08 * nc[0]) * y, lai * (1 + .04 * nc[1]) * y, cuoc + .04 * nc[2]]; };
+const so = k => { const [gia, top, boc, lai, cuoc] = SPEC[k], { hao, nc } = doXe(k), y = 1 - .4 * Math.max(0, hao - .5), i = hao > REU ? .75 : 1; return [gia, top * y * i, boc * (1 + .08 * nc[0]) * y * i, lai * (1 + .04 * nc[1]) * y, cuoc + .04 * nc[2]]; };
 const giaNang = (k, i) => (doXe(k).nc[i] + 1) * Math.round((100 + .15 * SPEC[k][0]) / 50) * 50, giaBao = k => Math.max(10, Math.ceil(doXe(k).hao * (60 + .05 * SPEC[k][0]) / 5) * 5);
 // Độ mòn nhân với ben: xe càng đắt càng bền (đắt nhất chậm hơn 30%), mỗi cấp xế giữ xe tốt hơn 5%. Tai nạn mòn theo cú đâm, xem crash()
 const ben = k => (1 - .3 * SPEC[k][0] / 3000) * (1 - .05 * rank());
-const mon = (k, n) => { const x = doXe(k), cu = x.hao; x.hao = Math.min(1, cu + n * ben(k)); const qua = m => cu < m && x.hao >= m; if (qua(HONG)) say(order.on ? 'Xe sắp chết máy! Giao nốt cuốc này' : 'Xe chết máy rồi!'); else if (qua(.8)) say('Xe rệu rã lắm rồi, sắp hỏng!'); else if (qua(.5)) say('Xe hao mòn rồi! Hết ca ghé tiệm nhé'); };
+const mon = (k, n) => { const x = doXe(k), cu = x.hao; x.hao = Math.min(1, cu + n * ben(k)); const qua = m => cu < m && x.hao >= m; if (qua(HONG)) say(order.on ? 'Xe sắp chết máy! Giao nốt cuốc này' : 'Xe chết máy rồi!'); else if (qua(REU)) say('Xe rệu rã lắm rồi, sắp hỏng!'); else if (qua(.5)) say('Xe hao mòn rồi! Hết ca ghé tiệm nhé'); };
 // Sổ ví: 60 dòng gần nhất, mới nhất ở đầu. n: số tiền, what: việc gì, stars và why: khách chấm mấy sao, vì sao, said: lời khách
 // Nhãn trạng thái: tên và lời chú thích. Tranh nằm trong nhan.webp, một hàng 18 ô: 5 ô đầu là cỏ từ 0 tới 4 lá, rồi theo đúng thứ tự dưới đây
 const NHAN = {
@@ -394,7 +394,7 @@ const NHAN = {
   la: ['Mệt lả', 'Mắt nhoè đi, sắp phải ngủ'],
   tot: ['Xe tốt', 'Máy êm, chạy đủ sức'],
   mon: ['Xe hao mòn', 'Xe yếu dần, hết ca ghé tiệm'],
-  reu: ['Xe rệu rã', 'Tới 90% là hỏng, phải sửa'],
+  reu: ['Xe rệu rã', 'Chạy ì, hay giật. Tới 90% là hỏng'],
 };
 const hinh = (n, e = document.createElement('i')) => { e.className = 'hinh'; e.style.backgroundPositionX = n / 17 * 100 + '%'; return e; };
 const tranh = k => hinh(5 + Object.keys(NHAN).indexOf(k));
@@ -1076,6 +1076,9 @@ function update(dt) {
     const hem = inAlley(me.x, me.y), pave = !hem && !onRoad(me.x, me.y);
     if (pave !== !!me.pave && !me.down && me.v > 1) { me.hop = .2; me.v *= pave ? .6 : .85; buzz(45); } // leo lên, tụt xuống lề: giật một cái, mất đà
     me.pave = pave; me.hop = Math.max(0, (me.hop || 0) - dt);
+    if (doXe(me.k).hao > REU && me.v > 2 && !me.down && (me.giat = (me.giat ?? 1.5) - dt) <= 0) { // xe rệu rã: cứ 2,5 tới 5,5 giây giật nảy một cái, hụt ga, phụt khói
+      const [bx, by] = step(me.h, -.5); me.giat = 2.5 + Math.random() * 3; me.hop = .2; me.v *= .5; buzz(45); toss(DUST, me.x + bx, me.y + by, me.h + Math.PI, 1, 60, .9, 60);
+    }
     { const k = inRoad(0, me.x) ? 0 : 1, c = cell(k, k ? me.y : me.x), [mx, my] = step(me.h, 1), m = k ? mx : my; // k=0: đường dọc theo y, đi theo y
       const wrong = !pave && !hem && !inBox(me.x, me.y) && me.v > 2 && Math.abs(m) > .7 && (c.a < c.w / 2) === (k ? m > 0 : m < 0); // đi nửa đường bên trái theo hướng chạy
       const why = pave && me.v > 1 ? 'Leo vỉa hè' : wrong ? 'Chạy ngược chiều' : null;
@@ -1664,7 +1667,7 @@ function frame(now) {
   $('order').classList.toggle('cho1', cho); gauge('order', '--hang', order.ride ? order.g : GOODS.indexOf(order.item)); gauge('order', '--left', order.on ? Math.max(0, 1 - order.t / order.par) : 0); // vạch thời gian còn lại trước khi bị trễ
   const tag = playing ? [streak && !(order.wait > 0) && `chuoi|${streak}`, shift === 1 && 'mua', shift === 2 && 'cao', night() && 'dem', order.rush && !(order.wait > 0) && 'gap', order.quen && !(order.wait > 0) && 'quen', order.tien && !order.on && !(order.wait > 0) && `nhanh|${Math.ceil(TIEN - order.t)}`].filter(Boolean).join(';') : ''; // trạng thái ca và đơn, dựng lại khi đổi
   $('met').hidden = !playing; { const k = save.met > WORN ? 'la' : tired() ? 'ngu' : 'tinh'; if ($('met').className !== k) nhan($('met'), k); }
-  $('xeHao').hidden = !playing; { const h = doXe(me.k).hao, k = h > .8 ? 'reu' : h > .5 ? 'mon' : 'tot'; if ($('xeHao').className !== k) nhan($('xeHao'), k); }
+  $('xeHao').hidden = !playing; { const h = doXe(me.k).hao, k = h > REU ? 'reu' : h > .5 ? 'mon' : 'tot'; if ($('xeHao').className !== k) nhan($('xeHao'), k); }
   const leaf = Math.round(luck * 4); if ($('luck').dataset.n != leaf) { $('luck').dataset.n = leaf; hinh(leaf, $('luck').firstChild); $('luck').title = $('luck').ariaLabel = `May mắn ${Math.round(luck * 100)}%`; }
   if ($('tags').dataset.k !== tag) { $('tags').dataset.k = tag; $('tags').replaceChildren(...(tag ? tag.split(';') : []).map(t => nhan(document.createElement('b'), ...t.split('|')))); }
   if (playing) {                                                  // báo trước đèn ở ngã tư sắp tới
