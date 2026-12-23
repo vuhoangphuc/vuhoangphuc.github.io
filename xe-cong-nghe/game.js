@@ -1624,7 +1624,7 @@ $('gan').onclick = () => { if (!(order.wait > 0)) return; $('gan').blur(); order
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); adapt(now - last); last = now;
   update(dt); draw(now); engine(!playing || me.down ? -1 : !paused ? me.v : $('chu').open ? 0 : -1); // đang xem chú thích thì xe vẫn nổ máy tại chỗ
-  show('score', about(save.wallet)); show('rate', save.stars.length ? score().toFixed(1) + '★' : '–★'); $('rating').classList.toggle('low', save.stars.length >= 5 && score() < WARN);
+  show('score', about(save.wallet)); show('rate', save.stars.length ? score().toFixed(1) : '–'); $('rating').classList.toggle('low', save.stars.length >= 5 && score() < WARN);
   const r = rank(), up = RANKS[r + 1], left = up && up[1] - save.trips; // cấp hiện tại và còn bao nhiêu cuốc nữa thì lên
   show('levelName', RANKS[r][0]); show('levelNext', !up ? 'Cấp cao nhất' : left > 0 ? `${left} cuốc nữa lên ${up[0]}` : `Cần ${up[2]}★ để lên ${up[0]}`);
   show('caNow', playing ? `Ca: ${gross}/${save.moc}k · ${ca > 0 ? `${ca / 60 | 0}:${String(ca % 60 | 0).padStart(2, '0')}` : `nốt ${Math.max(0, Math.ceil(OVER + ca))}s`}` : ''); $('caNow').classList.toggle('dat', gross >= save.moc); lesson();
