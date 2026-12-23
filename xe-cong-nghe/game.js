@@ -912,18 +912,21 @@ let ngaT = 0;
 function crashCard(k, text) {
   if (!wrecks) return say(text);                                  // tranh chưa tải xong thì hiện chữ như cũ
   $('ngaPic').getContext('2d').drawImage(wrecks, ...nga(k), 0, 0, 480, 400);
-  $('ngaSay').textContent = quip(NGA[k]); $('ngaWhat').textContent = text; ngaT = .8;  // xe đổ xong mới hiện hộp
+  $('ngaSay').textContent = quip(NGA[k]); $('ngaWhat').textContent = text; ngaT = 1.2; // xe đổ, dép văng xong mới hiện hộp
 }
 // Tài xế bấm điện thoại: thỉnh thoảng một xe không thấy mình ở trước mũi nên không phanh, hiện 📱 để còn kịp né. LO: xác suất mỗi lần gặp, LO_CACH: hai lần cách nhau ít nhất bao nhiêu giây
 const LO = .15, LO_CACH = 45;
 let loAt = 0;
+// Vừa va chạm với ai thì người đó ở lại hiện trường tới khi mình đứng dậy; có CSGT thì tới khi đóng biên bản
+let foe = null;
+const stays = c => c === foe && !c.pet && (me.down > 0 || !!(caught && caught.acc));
 function crash(c) {
   const mx = (me.x + c.x) / 2, my = (me.y + c.y) / 2;
   toss(BURST, mx, my, 0, 0, 0, .4, 110); snd('crash', c.pet ? c.k < 2 ? 'cho' : 'meo' : c.auto ? 'oto' : 'xe');
   buzz([140, 50, 220]);
   const hit = c.L && c.v > 2 && (me.v < 1 || c.lo > clock); c.lo = 0;                       // đang đứng yên mà xe NPC lao vào: lỗi của NPC, họ đền tiền
   if (me.v < 2 && !hit) { me.hurt = 1; me.v = 0; return; }      // chạm nhẹ thì không ngã
-  if (!c.pet) snd('brake');                                                 // tiếng phanh gấp chỉ kêu cùng tai nạn
+  foe = c; if (!c.pet) snd('brake');                                                 // tiếng phanh gấp chỉ kêu cùng tai nạn
   if (!order.on && !hit) streak = 0;                                    // ngã lúc chạy không cũng mất chuỗi; đang chở thì đơn đó tự mất 5 sao
   const [pay, whom] = c.pet ? [0, c.k < 2 ? 'con chó' : 'con mèo'] : !c.L ? [5, 'người đi bộ'] : !c.auto ? [10, c.cop ? 'xe CSGT' : 'xe máy'] : c.auto === BAGAC ? [10, 'xe ba gác'] : [15, 'ô tô']; // tiền đền (nghìn): cao nhất bằng nửa mức CSGT phạt
   if (hit) { earn(pay); note(pay, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto ? BIBI + 1 : BIBI + 2]), `Bị ${whom} tông! Được đền ${vnd(pay)}`); c.v = 0; c.wait = 0; }
@@ -1081,7 +1084,7 @@ function update(dt) {
     trail(me, dt);
   }
   if (guard && !(caught && caught.cop === guard)) { const [x, y] = chot(guard.i, guard.j); if (gone(guard) || goTo(guard, x, y, .1, 2.2, dt)) guard = null; } // phạt xong đi bộ về chốt
-  for (const p of peds) if (!lying(p, dt)) { walk(p, dt); if (!p.pet) grudge(p, 1.3, dt); }
+  for (const p of peds) if (!lying(p, dt) && !stays(p)) { walk(p, dt); if (!p.pet) grudge(p, 1.3, dt); }
   const front = (c, o) => {                                      // o nằm ngay trước mũi xe c
     const d = ((c.L.ax ? o.y - c.y : o.x - c.x)) * c.L.s, side = Math.abs(c.L.ax ? o.x - c.x : o.y - c.y);
     return d > 0 && d < 2.6 + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 2.1 : c.auto || o.auto ? 1.3 : 1); // hai ô tô: tính đủ bề ngang, để xe đang lách không chui vào xe trước
@@ -1090,6 +1093,7 @@ function update(dt) {
     if (gone(c)) { c.fall = 0; spawn(c); continue; }
     if (lying(c, dt)) continue;
     if (caught && caught.cop === c) { trail(c, dt); continue; }    // đang tới lập biên bản, bỏ qua làn đường
+    if (stays(c)) { c.v = c.wait = c.held = 0; continue; }
     const f = c.L.s, ahead = o => front(c, o);
     const n = next(c.x, c.y, c.L.ax, f), line = c.auto ? 3.3 : 2.1, stop = n.gap > line && n.gap < line + .9;
     if (stop && c.at !== n.i + ',' + n.j) {                       // tới mỗi ngã tư quyết định một lần: khoảng 1/3 xe rẽ phải
@@ -1650,7 +1654,7 @@ function choose(dWho, dBike, dHat) {
   try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
 // Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT đứng cùng mặt đất, cao ngang các nhân vật khác, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
-const SIDE = '0010000010001001000011110000001010001'; // 1: tranh có vật chạm mép trái nên CSGT đứng bên phải (tranh.py tự ghi)
+const SIDE = '0010000110001001010011010000001010000'; // 1: tranh có vật chạm mép trái nên CSGT đứng bên phải (tranh.py tự ghi)
 function scene(c, k) {
   const own = k === COPPED, right = SIDE[k] === '1', w = own ? 500 : 444, h = w / NW * NH, X = own ? 50 : right ? 0 : 156; // cảnh có vật chạm mép trái thì CSGT đứng bên phải
   const e = 6 * NW + 3 + k * 8;                                       // dải nền sạch của tranh này, để nối nền và mặt đất ra hết khung
