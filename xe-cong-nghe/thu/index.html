@@ -29,7 +29,7 @@ h1,.sign,button{font-family:So0,Handjet,ui-monospace,monospace;font-weight:700}h
 
 #card{line-height:1.3}#card b,#card span{display:block}#card span,#spec{font-size:18px}#card b:empty{display:none}body:has(#menu[hidden]) 
 #info:empty{display:none!important}#spec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;text-align:left;width:min(100%,240px);line-height:1.2}
-#spec span{height:12px;border:2px solid var(--ink);border-radius:6px;background:#fff6df;overflow:hidden}#spec i{display:block;height:100%;background:var(--red)}
+#spec span{height:12px;border:2px solid var(--ink);border-radius:6px;background:#fff6df;overflow:hidden}#spec em{font-style:normal}#spec i{display:block;height:100%;background:var(--red)}
 #bike.locked{filter:grayscale(1) brightness(.45)}
 button:disabled{opacity:.65;cursor:default}#go{line-height:1.15}
 #right{display:flex;gap:6px;align-items:stretch}#stop{pointer-events:auto;display:block;margin:0;min-height:0;min-width:0;height:28px;width:42px;border-width:2px;border-radius:9px;box-sizing:border-box;padding:0;position:relative;background:linear-gradient(var(--ink),var(--ink)) calc(50% - 4px) 50%/4px 12px no-repeat,linear-gradient(var(--ink),var(--ink)) calc(50% + 4px) 50%/4px 12px no-repeat,var(--paper)}
@@ -123,7 +123,7 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
   <div class="pick"><button id="who-" aria-label="Người trước">‹</button><div id="name" aria-live="polite"></div><button id="who+" aria-label="Người tiếp theo">›</button></div>
   <div class="pick"><button id="hat-" aria-label="Mũ trước">‹</button><div id="hat" aria-live="polite"></div><button id="hat+" aria-label="Mũ tiếp theo">›</button></div>
   <div class="pick"><button id="ride-" aria-label="Xe trước">‹</button><div id="ride" aria-live="polite"></div><button id="ride+" aria-label="Xe tiếp theo">›</button></div>
-  <div id="spec"><b>Tốc độ</b><span id="sTop" role="meter" aria-label="Tốc độ" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Bốc</b><span id="sAcc" role="meter" aria-label="Bốc" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Lái</b><span id="sTurn" role="meter" aria-label="Lái" aria-valuemin="0" aria-valuemax="100"><i></i></span></div>
+  <div id="spec"><b>Tốc độ</b><span id="sTop" role="meter" aria-label="Tốc độ" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Bốc</b><span id="sAcc" role="meter" aria-label="Bốc" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Lái</b><span id="sTurn" role="meter" aria-label="Lái" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Tiền</b><em id="sCuoc"></em></div>
   <button id="go" disabled>Chạy</button>
 </div>
 <dialog id="doc"><h2>Xoay dọc máy nhé!</h2><p>Game chỉ chơi ở màn hình dọc. Xe đang đứng chờ, xoay lại là chạy tiếp.</p></dialog>
@@ -185,8 +185,8 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
   <p id="fineLeft"></p>
   <p class="tap">Chạm màn hình để nộp phạt, đi tiếp</p>
 </dialog>
-<script src="am_thanh.js?v=1798019185"></script>
-<script src="dau.js?v=1798019185"></script><script src="thu/game.js?v=1798019185"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
+<script src="am_thanh.js?v=1798021415"></script>
+<script src="dau.js?v=1798021415"></script><script src="thu/game.js?v=1798021415"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
 if (!location.search.includes('tay')) { const t = setInterval(() => { const go = document.getElementById('go'); if (!window.T || !T.me || go.disabled) return; clearInterval(t); go.click(); const j = document.createElement('script'); j.src = 'thu/lai.js?' + Date.now(); document.body.append(j); }, 300); }
 </script>
 </body>

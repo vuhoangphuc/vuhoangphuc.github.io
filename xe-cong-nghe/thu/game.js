@@ -5,8 +5,8 @@ const PX = 31, PY = 13, ROAD = 5, HX = 40, HY = 20;
 // lai: file lai_*.webp; thứ tự trong WHO = hàng trong dau.js = cột trong nga.webp, hieu_ung.webp, bien_ban.webp; nu: xế nữ, đổi xưng hô
 const WHO = [{ name: 'Boy phố', lai: 'boypho' }, { name: 'Anh shipper', lai: 'shipper' }, { name: 'Dân văn phòng', lai: 'vanphong' }, { name: 'Chị ninja', lai: 'ninja', nu: true }];
 const RIDES = ['Quây', 'Đờ Rim', 'Vi Giần', 'Ét Hát', 'Ẹc Xi Tơ', 'Uyn Nơ', 'Rai Đờ', 'Cúp']; // cột trong xe.webp
-// START: xe có sẵn là Cúp. SPEC theo thứ tự RIDES: [giá mở khoá (nghìn), tốc độ tối đa, độ bốc, độ bẻ lái]
-const START = 7, SPEC = [[100, 8.6, 7, 6], [150, 8.8, 6.5, 6], [300, 9.2, 8, 6.3], [1200, 11, 9.5, 7], [600, 10.2, 8.5, 6], [500, 10, 7.5, 6.2], [800, 11, 9, 5.3], [0, 8.2, 6, 6.5]];
+// START: xe có sẵn là Cúp. SPEC theo thứ tự RIDES: [giá mở khoá (nghìn), tốc độ tối đa, độ bốc, độ bẻ lái, phần tiền cuốc được cộng]
+const START = 7, SPEC = [[100, 8.6, 7, 6, .03], [150, 8.8, 6.5, 6, .05], [300, 9.2, 8, 6.3, .08], [3000, 11, 9.5, 7, .3], [1200, 10.2, 8.5, 6, .16], [900, 10, 7.5, 6.2, .12], [1800, 11, 9, 6, .2], [0, 8.2, 6, 6.5, 0]];
 // cấp bậc: [tên, số chuyến, điểm trung bình tối thiểu, thưởng thêm trên mỗi đơn]
 const RANKS = [['Xế mới', 0, 0, 0, 1.3], ['Xế cứng', 10, 3.5, .1, 1.15], ['Xế ruột', 25, 4, .2, 1], ['Xế cao thủ', 50, 4.5, .35, .8], ['Xế 5 sao', 100, 4.8, .5, .6]]; // số cuối: thời gian chờ cuốc nhân lên
 const RECENT = 20, WARN = 3.2, BAN = 2.5;                         // điểm tính trên 20 chuyến gần nhất; từ 5 chuyến trở lên mới xét cảnh cáo, khoá
@@ -217,7 +217,7 @@ const THU = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', '
 const gio = () => mod(5 + (save.sky - DAWN) / CYCLE * 24 + 1e-6, 24), buoi = (h = gio()) => h < 5 ? 4 : h < 10 ? 0 : h < 16 ? 1 : h < 20 ? 2 : 3, weekend = () => save.thu > 4 || save.thu === 4 && gio() >= 16;
 console.assert(hourAt(MIDNIGHT) === '00:00', 'nửa đêm');
 // Mệt: save.met từ 0 tới 1, đầy sau 1,25 ca; quá .55 thì buồn ngủ, tired() từ 0 tới 1 là mức khó lái; quá WORN thì cảnh nhoè; đầy thì buộc phải ngủ
-const MET = CYCLE * 1.25, WORN = .8, tired = () => Math.max(0, (save.met - .55) / .45);
+const MET = CYCLE * 1.25, WORN = .9, tired = () => Math.max(0, (save.met - .55) / .45);
 // Ngủ h tiếng: đồng hồ chạy tới giờ dậy, qua nửa đêm thì sang ngày. Thời gian tỉnh táo tỉ lệ với giấc ngủ: đủ 8 tiếng thì hết mệt, 4 tiếng thì mau buồn ngủ lại gấp đôi
 const SANG = () => mod(DAWN - save.sky, CYCLE) / CYCLE * 24;       // số tiếng từ giờ tới 5 giờ sáng gần nhất
 const wake = h => { const t = save.sky + h * CYCLE / 24, dem = x => Math.floor((x - MIDNIGHT) / CYCLE); return { sky: t % CYCLE, thu: (save.thu + dem(t) - dem(save.sky)) % 7, met: Math.min(save.met, .55 * Math.max(0, 1 - h / 8)) }; };
@@ -628,7 +628,7 @@ function arrive() {
   }
   const was = rank(), lost = streak >= 3 && o.stars < 5, unfair = o.ride && !o.quen && o.g >= REGULAR && o.stars > 3 && Math.random() < UNLUCKY * 2 * (1 - luck), real = o.stars, done = quest(o); tasks(); streak = o.stars === 5 ? streak + 1 : 0;
   if (unfair) { o.stars = 1 + Math.random() * 3 | 0; o.why = 'xui'; }  // khách khó đoán: mất tiền, nhưng điểm và chuỗi tính theo sao thật vì không phải lỗi của mình
-  const pay = Math.round((10 + o.dist * .8) * o.stars / 5 * (1 + RANKS[was][3]) * combo() * (o.rush ? 1.5 : 1) * (shift ? 1.2 : 1) * (night() ? NIGHT_PAY : 1) * (o.ride && o.quen ? QUEN : 1) * (o.near ? NEAR_PAY : 1)) + (o.extra || 0), e = verdict(o), lk = .6 + .8 * luck, tip = o.stars === 5 && Math.random() < TIP * lk ? Math.max(5, Math.round((5 + (Math.random() * 5 | 0) * 5) * lk / 5) * 5) : 0; // may mắn: tip nhiều lần hơn, tip to hơn
+  const pay = Math.round((10 + o.dist * .8) * o.stars / 5 * (1 + RANKS[was][3]) * (1 + SPEC[me.k][4]) * combo() * (o.rush ? 1.5 : 1) * (shift ? 1.2 : 1) * (night() ? NIGHT_PAY : 1) * (o.ride && o.quen ? QUEN : 1) * (o.near ? NEAR_PAY : 1)) + (o.extra || 0), e = verdict(o), lk = .6 + .8 * luck, tip = o.stars === 5 && Math.random() < TIP * lk ? Math.max(5, Math.round((5 + (Math.random() * 5 | 0) * 5) * lk / 5) * 5) : 0; // may mắn: tip nhiều lần hơn, tip to hơn
   save.hoc = 1; trips++; rated += real; save.trips++; save.stars = [...save.stars, real].slice(-RECENT); earn(pay + tip);
   const n = { g: o.ride ? o.g : o.to, ...s, e, t: 4, hold: !o.ride && o.item }; // người nhận cầm hàng trên tay
   if (o.ride) {                                                   // khách xuống xe đứng trên vỉa hè (trong hẻm thì đứng cạnh xe), né chỗ xe đang đỗ
@@ -636,7 +636,7 @@ function arrive() {
     const k = s.side ? 'cy' : 'cx', d = n[k] - me[s.side ? 'y' : 'x']; if (Math.abs(d) < 1.3) n[k] += (d < 0 ? -1.3 : 1.3) - d;
   }
   npcs.push(n); if (o.ride && real === 5 && !fans.includes(o.g)) fans.push(o.g);
-  newOrder(true); order.wait = idle(); if (order.tien) order.wait = Math.min(order.wait, 2.5); order.slow = order.wait > 10; review(o, n.g, e, pay, tip, [unfair ? 'Khách khó tính, không phải lỗi của xế. Không trừ điểm, chuỗi vẫn giữ!' : lost ? 'Mất chuỗi 5 sao!' : combo() > 1 ? `Chuỗi ${streak}: tiền x${combo()}.` : '', o.quen ? 'Khách quen +20%.' : '', o.extra ? `Tiện đường +${o.extra}k.` : '', ...done.map(t => `Xong nhiệm vụ: ${t} +${REWARD}k`)].filter(Boolean).join(' ')); standing(was);
+  newOrder(true); order.wait = idle(); if (order.tien) order.wait = Math.min(order.wait, 2.5); order.slow = order.wait > 10; review(o, n.g, e, pay, tip, [unfair ? 'Khách khó tính, không phải lỗi của xế. Không trừ điểm, chuỗi vẫn giữ!' : lost ? 'Mất chuỗi 5 sao!' : combo() > 1 ? `Chuỗi ${streak}: tiền x${combo()}.` : '', SPEC[me.k][4] ? `Xe xịn +${Math.round(SPEC[me.k][4] * 100)}%.` : '', o.quen ? 'Khách quen +20%.' : '', o.extra ? `Tiện đường +${o.extra}k.` : '', ...done.map(t => `Xong nhiệm vụ: ${t} +${REWARD}k`)].filter(Boolean).join(' ')); standing(was);
 }
 // Lên cấp, tụt cấp, bị app cảnh cáo hay khoá tài khoản
 function standing(was) {
@@ -1694,7 +1694,7 @@ function choose(dWho, dBike, dHat) {
   const [price, ...spec] = SPEC[pick], own = save.owned.includes(pick), bar = (id, v, lo, hi) => { const n = Math.round(20 + (v - lo) / (hi - lo) * 80); $(id).firstChild.style.width = n + '%'; $(id).setAttribute('aria-valuenow', n); };;
   $('bike').classList.toggle('locked', !own);
   $('ride').textContent = RIDES[pick] + (own ? '' : ` · ${vnd(price)}`);
-  bar('sTop', spec[0], 8.2, 11); bar('sAcc', spec[1], 6, 9.5); bar('sTurn', spec[2], 5.3, 7);
+  bar('sTop', spec[0], 8.2, 11); bar('sAcc', spec[1], 6, 9.5); bar('sTurn', spec[2], 5.3, 7); $('sCuoc').textContent = spec[3] ? `+${Math.round(spec[3] * 100)}% mỗi cuốc` : 'giá thường';
   const r = rank(), up = RANKS[r + 1];
   $('rank').textContent = `${RANKS[r][0]}${save.stars.length ? ` · ${score().toFixed(1)}★` : ''} · Ví ${purse(save.wallet)}`;
   $('next').textContent = up ? `Lên ${up[0]}: ${Math.min(save.trips, up[1])}/${up[1]} chuyến, từ ${up[2]}★` : 'Bạn đã ở cấp cao nhất';
@@ -1829,7 +1829,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798019185'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798021414'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
