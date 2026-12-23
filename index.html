@@ -1,40 +1,163 @@
-<!DOCTYPE html>
-<html lang="vi">
+<!doctype html>
+<html lang="vi" data-type="service" data-radius="soft" data-buttons="tonal" data-motion>
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CV Cá Nhân</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vũ Hoàng Phúc: designer tự do</title>
+<meta name="description" content="Phúc nhận thiết kế logo, bao bì, poster, infographic và vẽ lại ảnh mờ thành vector để in. Ngoài giờ làm game Xế Công Nghệ.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vũ Hoàng Phúc: designer tự do">
+<meta property="og:description" content="Nhận thiết kế logo, bao bì, poster, infographic và vẽ lại ảnh mờ thành vector để in.">
+<meta property="og:url" content="https://vuhoangphuc.github.io/">
+<meta property="og:image" content="https://vuhoangphuc.github.io/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://vuhoangphuc.github.io/">
+<link rel="icon" href="img/logo.png" type="image/png">
+<meta name="theme-color" content="#dfdedb">
+<meta name="site-kind" content="other">
+<meta name="page-type" content="service">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<style>
+:root {
+  --p-bg: #dfdedb; --p-surface: #d3d2ce; --p-ink: #26251e; --p-muted: #5a5850;
+  --p-accent: #2456d6; --p-accent-ink: #ffffff; --p-action: #2456d6; --p-action-ink: #ffffff;
+  --p-inv-bg: #26251e; --p-inv-surface: #313029; --p-inv-ink: #dfdedb; --p-inv-muted: #9e9d99;
+  --p-inv-accent: #dfdedb; --p-inv-accent-ink: #26251e; --p-inv-action: #dfdedb; --p-inv-action-ink: #26251e;
+  --font-display: "Onest", system-ui, sans-serif;
+  --font-text: "Onest", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<style>
+.nav__logo img { width: 28px; height: 28px; }
+@media (min-width: 1360px) { .ten { white-space: nowrap; } }
+.anh { border-radius: var(--r-lg); overflow: clip; }
+.anh img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#viec .anh { aspect-ratio: 5 / 4; }
+.mau .frame { height: 500px; }
+.mau .frame:first-child { background: #d3d5d6; }
+.mau .frame:first-child img { object-fit: contain; }
+@media (max-width: 1279px) { .mau .frame { height: 360px; } }
+.btn--secondary { box-shadow: inset 0 0 0 1px var(--p-muted); }
+#ngoai-gio .anh { height: 600px; }
+#ngoai-gio .mo-wh__text { font-size: var(--t-h3); line-height: 1.3; }
+@media (max-width: 1023px) { #ngoai-gio .anh { height: 460px; } }
+@media (max-width: 639px) { .mau .frame { height: 190px; } #ngoai-gio .anh { height: 340px; } }
+#game .frame { height: 500px; }
+#game .frame img { object-position: 45% 50%; }
+@media (max-width: 639px) { #game .frame { height: 300px; } }
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/word-highlight/moment.js">
 </head>
 <body>
-
-  <div class="cover"></div>
-
-  <div class="avatar"></div>
-
-  <div class="header">
-    <span class="name">Vũ Hoàng Phúc</span><br />
-    <span class="job-title">Don't stop creating</span>
+<!-- type: service (other). deal: hero split, nav split, close type, footer columns, rhythm surface-pairs, buttons tonal, palette stone-blueprint, type onest. moment: word-highlight. -->
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Tới nội dung</a>
+    <a class="nav__logo" href="#top"><img src="img/logo.png" alt="" width="28" height="28">Vũ Hoàng Phúc</a>
+    <nav class="nav__links" aria-label="Chính">
+      <div class="nav__item"><a class="nav__link" href="#viec">Thiết kế</a></div>
+      <div class="nav__item"><a class="nav__link" href="#game">Game</a></div>
+      <div class="nav__item"><a class="nav__link" href="#ngoai-gio">Ngoài giờ</a></div>
+    </nav>
+    <div class="nav__actions"><a class="btn btn--primary" href="mailto:contact.vuhoangphuc@gmail.com">Gửi email</a></div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="profile">
-    
+</header>
 
-    <div class="section">
-      <h2>Tôi là một kẻ lập dị thích cái đẹp</h2>
-      <p>Tôi đơn thuần chỉ là một kẻ tự cho mình là "nghệ" khi theo đuổi những thứ vẩn vơ không điểm dừng. Đôi khi, tôi bỏ ra nhiều công sức và thời gian để tạo ra những thứ có vốn có sẵn.</p>
+<main id="top">
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h"><span class="ten">Vũ Hoàng Phúc,</span> designer</h1>
+        <p class="hero__lead">Tôi nhận vẽ logo, bao bì, poster và infographic. Bạn chỉ còn tấm ảnh mờ thì tôi vẽ lại thành vector để in.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="mailto:contact.vuhoangphuc@gmail.com">Gửi email</a><a class="btn btn--secondary" href="#mau">Xem mẫu đã làm</a></div>
+      </div>
+      <div class="hero__media span-6 start-7">
+        <img src="img/suong-mu.jpg" srcset="img/suong-mu-700.jpg 700w, img/suong-mu.jpg 823w" sizes="(max-width: 1023px) 100vw, 640px" alt="Sương mù phủ thung lũng nhà kính buổi sáng, trên ảnh có dòng chữ: just live our life, we don't need to prove anything to anyone" width="823" height="938" style="--ly-pos: 0% 60%; --ly-pos-phone: 0% 62%" fetchpriority="high" data-source="client" data-subject="ảnh Phúc chụp và ghép chữ">
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="viec" aria-labelledby="viec-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="viec-h">Việc thiết kế tôi nhận</h2></div>
+      <div class="grid grid--top">
+        <ul class="rows span-6">
+          <li><span class="rows__name">Logo, namecard</span></li>
+          <li><span class="rows__name">Bao bì, brochure, poster</span></li>
+          <li><span class="rows__name">Infographic, bài đăng mạng xã hội</span></li>
+          <li><span class="rows__name">Render sản phẩm 3D</span></li>
+          <li><span class="rows__name">Vẽ lại ảnh mờ, ảnh AI thành vector</span><p>Bạn nhận file AI, EPS, SVG hoặc PDF, màu CMYK hay Pantone. Cần in luôn thì tôi gửi bên thứ ba in.</p></li>
+        </ul>
+        <div class="span-6 start-7 anh"><img src="img/hop-hana.jpg" srcset="img/hop-hana-700.jpg 700w, img/hop-hana.jpg 1400w" sizes="(max-width: 1023px) 100vw, 640px" alt="Hộp mỹ phẩm Hana màu xanh đậm chữ vàng, hai hũ kem đặt hai bên" width="1400" height="918" loading="lazy" data-source="client" data-subject="bao bì Hana"></div>
+      </div>
     </div>
+  </section>
 
-    <div class="section">
-      <h2>Khó tính đến cực đoan trong việc nhỏ, dễ tính đến dễ dãi trong việc lớn</h2>
-      <p></p>
+  <section class="section" id="mau" aria-labelledby="mau-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="mau-h">Logo và namecard đã làm</h2></div>
+      <div class="grid mau">
+        <div class="frame frame--photo span-4"><img class="frame__img" src="img/logo-phuc-bua.jpg" srcset="img/logo-phuc-bua-700.jpg 700w, img/logo-phuc-bua.jpg 1300w" sizes="(max-width: 1023px) 100vw, 740px" alt="Logo Phúc Búa Gaming: bàn tay cầm búa trên nền nâu" width="1300" height="1300" loading="lazy" data-source="client" data-subject="logo Phúc Búa"></div>
+        <div class="frame frame--photo span-4"><img class="frame__img" src="img/namecard-the-90s.jpg" srcset="img/namecard-the-90s-700.jpg 700w, img/namecard-the-90s.jpg 1400w" sizes="(max-width: 1023px) 100vw, 740px" alt="Namecard xám của The 90's đặt trên mặt gỗ" width="1400" height="1050" loading="lazy" data-source="client" data-subject="namecard The 90's"></div>
+        <div class="frame frame--photo span-4"><img class="frame__img" src="img/coc-doc-dep.jpg" srcset="img/coc-doc-dep-700.jpg 700w, img/coc-doc-dep.jpg 1400w" sizes="(max-width: 1023px) 100vw, 740px" alt="Cốc sứ trắng in logo vàng Độc Đẹp" width="1400" height="980" loading="lazy" data-source="client" data-subject="logo Độc Đẹp"></div>
+      </div>
     </div>
+  </section>
 
-    <div class="section">
-      <h2>Liên hệ</h2>
-      <p>Email: vuhoangphuc999@gmail.com</p>
-      <p>GitHub: <a href="https://github.com/vuhoangphuc" target="_blank">vuhoangphuc</a></p>
+  <section class="section" id="game" aria-labelledby="game-h">
+    <div class="wrap">
+      <div class="section-head section-head--split">
+        <div><h2 id="game-h">Xế Công Nghệ, game chạy xe ôm</h2><p class="t-lead">Chở khách, giao trà sữa, coi chừng công an ở ngã tư. Mở bằng trình duyệt điện thoại là chơi được.</p></div>
+        <a class="btn btn--secondary" href="xe-cong-nghe/">Chơi thử game</a>
+      </div>
+      <div class="frame frame--photo"><img class="frame__img" src="img/xe-cong-nghe.jpg" srcset="img/xe-cong-nghe-750.jpg 750w, img/xe-cong-nghe.jpg 1600w" sizes="(max-width: 639px) 740px, (max-width: 1023px) 1230px, 1280px" alt="Cảnh trong game: ngã tư kiểu pixel với xe máy, nhà thuốc Âm Phủ Đường và quán trà đá 5K" width="1600" height="650" loading="lazy" data-source="client" data-subject="ảnh chụp trong game"></div>
+    </div>
+  </section>
+
+  <section class="section statement ground-surface" id="ngoai-gio" data-moment="word-highlight" aria-label="Ngoài giờ">
+    <div class="wrap">
+      <div class="grid grid--top"><div class="span-5 stack-4"><p class="t-label">Ngoài giờ</p>
+      <p class="mo-wh__text">Tôi ráp chiếc xe đạp từ khung nhôm không tên và đồ cũ, rồi đạp nó vào lô cao su Phước Bình. Đồ điện hỏng thì tôi mở ra sửa. Ráp vừa là đúng, còn xài được không thì <strong>hên xui</strong>.</p></div>
+      <div class="span-6 start-7 anh"><img src="img/xe-dap-lo-cao-su.jpg" srcset="img/xe-dap-lo-cao-su-700.jpg 700w, img/xe-dap-lo-cao-su.jpg 1200w" sizes="(max-width: 1023px) 100vw, 640px" alt="Chiếc gravel xanh dựng trên lá khô trong lô cao su" width="1200" height="1799" loading="lazy" data-source="client" data-subject="xe đạp của Phúc"></div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head"><h2 id="close-h">Gửi email cho Phúc</h2><p>Bạn ghi giúp tôi cần làm gì, kích thước và ngày cần file. Địa chỉ: contact.vuhoangphuc@gmail.com</p></div>
+      <a class="btn btn--primary btn--xl" href="mailto:contact.vuhoangphuc@gmail.com">Gửi email</a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><img src="img/logo.png" alt="" width="28" height="28">Vũ Hoàng Phúc</a>
+          <p class="footer__lede">Long Thành, Đồng Nai</p>
+        </div>
+        <div class="span-3 footer__col"><h3>Trang này</h3><ul><li><a href="#viec">Thiết kế</a></li><li><a href="#game">Game</a></li><li><a href="#ngoai-gio">Ngoài giờ</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Chỗ khác</h3><ul><li><a href="https://www.facebook.com/vn.vuhoangphuc">Facebook</a></li><li><a href="https://www.instagram.com/vn.vuhoangphuc">Instagram</a></li><li><a href="https://github.com/vuhoangphuc">GitHub</a></li></ul></div>
+      </div>
+      <div class="footer__legal"><span>&copy; 2026 Vũ Hoàng Phúc</span></div>
     </div>
   </div>
-
+</footer>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
 </body>
 </html>
