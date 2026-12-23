@@ -322,7 +322,8 @@ const GAP = 12, NOSE = [[0, 7], [26, 14], [45, 3], [-35, -12], [0, -58]]; // bá
 // Đèn xe ban đêm: chấm sáng vẽ ngay sau thân xe để nhà che được, còn quầng sáng và vệt trên đường gom vào bản đồ sáng. dim: xe đang bị nhà che
 function drawLights(b, x, y, dim) {
   const d = dark(); if (!d) return;
-  const dx = Math.cos(b.h), dy = Math.sin(b.h) * .5, L = b.auto ? 1.3 * long(b) : 1, k = dim ? .3 : 1;
+  const h = b.auto ? b.L.h : Math.round(b.h / (Math.PI / 4)) * Math.PI / 4; // hình xe chỉ có vài hướng: đèn đi theo hướng của hình, không theo góc lái, kẻo lệch khỏi mũi xe
+  const dx = Math.cos(h), dy = Math.sin(h) * .5, L = b.auto ? 1.3 * long(b) : 1, k = dim ? .3 : 1;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const [p, q, tail] of lampsOf(b)) {
     const X = x + p, Y = y + q, R = tail ? 6 : 10, c = tail ? 'do' : 'trang'; g.globalAlpha = tail ? d * .7 : d;
@@ -333,7 +334,7 @@ function drawLights(b, x, y, dim) {
   // vệt đèn cách mũi xe GAP điểm ảnh ở mọi góc; mũi xe đo trên hình vì mỗi góc vẽ dài ngắn khác nhau
   const [row, flip] = dirOf(b.h), n = Math.hypot(dx, dy), up = b.auto && b.L.s < 0, [nx, ny] = b.auto ? [dx * (up ? 98 : 82) * long(b), dy * (up ? 98 : 82) * long(b) + (up ? b.auto === BAGAC ? 9 : -8 : 0)] : [NOSE[row][0] * (flip ? -1 : 1), NOSE[row][1]];
   const two = b.auto && b.auto !== BAGAC;                          // ô tô hai vệt, mỗi vệt thẳng một đèn pha; xe máy và ba gác một vệt
-  for (const e of two ? [-29, 29] : [0]) beams.push([x + nx + dx / n * GAP - Math.sin(b.h) * e, y + ny + dy / n * GAP + Math.cos(b.h) * .5 * e, b.h, 190 * L, (two ? 110 : 82) * L, k * (two ? .8 : 1)]);
+  for (const e of two ? [-29, 29] : [0]) beams.push([x + nx + dx / n * GAP - Math.sin(h) * e, y + ny + dy / n * GAP + Math.cos(h) * .5 * e, h, 190 * L, (two ? 110 : 82) * L, k * (two ? .8 : 1)]);
   const e = b.auto ? 82 : 40;                                     // ô tô dài hơn, để gần thì ánh đỏ hắt lên cửa xe
   glow(x - dx * e * L, y + 2 - dy * e * L, 42 * L, 'do', .5 * k, .55, .35);
 }
