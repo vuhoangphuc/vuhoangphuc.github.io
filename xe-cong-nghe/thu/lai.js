@@ -11,34 +11,25 @@
   const S = window.__laiS = window.__laiS || { trips: 0, fines: 0, crash: 0, bad: 0 };
   document.getElementById('laiUI')?.remove();
   const ui = document.createElement('div'); ui.id = 'laiUI';
-  ui.style.cssText = 'position:fixed;left:8px;bottom:110px;z-index:99;background:rgba(20,24,32,.82);color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;width:236px;max-height:calc(100% - 16px);box-sizing:border-box;overflow:auto;touch-action:auto;pointer-events:auto;user-select:none';
-  const row = (lab, html) => `<label style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:3px 0;white-space:nowrap">${lab}${html}</label>`;
+  ui.style.cssText = 'position:fixed;left:8px;bottom:110px;z-index:99;background:rgba(20,24,32,.82);color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;width:min(270px,calc(100vw - 16px));max-height:calc(100% - 16px);box-sizing:border-box;overflow:auto;touch-action:auto;pointer-events:auto;user-select:none';
+  const keo = (ten, k, min, max, step) => `<label class=keo><span>${ten} <b data-o=${k}></b></span><input type=range min=${min} max=${max} step=${step} data-k=${k}></label>`;
+  const bat = (ten, k) => `<label class=bat><input type=checkbox data-k=${k}><span>${ten}</span></label>`;
   ui.innerHTML = `<style>#laiUI summary{list-style:none}#laiUI summary::-webkit-details-marker{display:none}#laiUI summary::before{content:'+';display:inline-block;width:18px;height:18px;margin-right:6px;border:1px solid #fff8;border-radius:4px;font:700 16px/16px system-ui;text-align:center}#laiUI details[open]>summary::before{content:'−'}
       #laiUI [data-o=play]{width:26px;height:24px;min-width:0;min-height:0;margin:-3px 0 -3px 2px;padding:0;border:0;background:none;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;cursor:pointer}#laiUI [data-o=play]::before{content:'';display:inline-block;width:0;height:10px;box-sizing:border-box;border:solid transparent;border-width:5px 0 5px 9px;border-left-color:#fff;vertical-align:middle}#laiUI [data-o=play].on::before{width:9px;border:solid #fff;border-width:0 3px}
+      #laiUI .lk{display:flex;flex-wrap:wrap;gap:0 10px}#laiUI .lk button,#laiUI .lk select{all:unset;cursor:pointer;padding:4px 0;color:#9fd0ff;text-decoration:underline;text-underline-offset:3px}#laiUI .lk select{max-width:112px}#laiUI .lk option{color:#000}#laiUI .lk :focus-visible,#laiUI .bat :focus-visible+span{outline:2px solid #ffd84a;outline-offset:1px}
+      #laiUI .bat{cursor:pointer;padding:4px 0}#laiUI .bat input{position:absolute;opacity:0;width:1px;height:1px;margin:0}#laiUI .bat>span{opacity:.55;text-decoration:line-through}#laiUI .bat input:checked+span{opacity:1;color:#9fd0ff;text-decoration:underline;text-underline-offset:3px}
+      #laiUI .luoi{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#laiUI .keo span{display:flex;justify-content:space-between}#laiUI .keo input{display:block;width:100%;height:16px;margin:0}#laiUI strong{color:#ffd84a}#laiUI h4{margin:4px 0 1px;font:700 12px/1.3 system-ui;color:#ffd84a}
       /* thu gọn: chỉ còn viên nhỏ có nút + và nút chạy/dừng */
       #laiUI:has(>details:first-of-type:not([open])){width:auto!important;padding:2px 6px!important;overflow:hidden!important}#laiUI:has(>details:first-of-type:not([open]))>details:last-of-type,#laiUI details:not([open])>summary [data-o=ten]{display:none}#laiUI>details:first-of-type:not([open])>summary::before{margin-right:2px}</style>
     <details open><summary data-o=grip title="Kéo để di chuyển, bấm để thu gọn" style="cursor:move;font-weight:700;touch-action:none;padding:4px 0"><span data-o=ten>🤖 Bộ lái thử </span><button type=button data-o=play></button><span data-o=ten style="float:right;opacity:.6">⠿</span></summary>
-    ${row('Vi phạm <b data-o=bad></b>', '<input type=range min=0 max=100 step=10 data-k=bad style="width:90px">')}
-    ${row('· Vượt đèn đỏ', '<input type=checkbox data-k=den>')}
-    ${row('· Leo vỉa hè', '<input type=checkbox data-k=he>')}
-    ${row('· Ngược chiều', '<input type=checkbox data-k=nguoc>')}
-    ${row('Đâm chó mèo <b data-o=dPet></b>', '<input type=range min=0 max=100 step=10 data-k=dPet style="width:90px">')}
-    ${row('Đâm người đi bộ <b data-o=dBo></b>', '<input type=range min=0 max=100 step=10 data-k=dBo style="width:90px">')}
-    ${row('Đâm xe máy <b data-o=dMay></b>', '<input type=range min=0 max=100 step=10 data-k=dMay style="width:90px">')}
-    ${row('Đâm ô tô <b data-o=dOto></b>', '<input type=range min=0 max=100 step=10 data-k=dOto style="width:90px">')}
-    ${row('May mắn <b data-o=may></b>', '<input type=range min=10 max=100 step=10 data-k=may style="width:90px">')}
-    ${row('Gặp CSGT là phạm', '<input type=checkbox data-k=bait>')}
-    ${row('Nhận cuốc gần khi chờ lâu', '<input type=checkbox data-k=gan>')}
-    ${row('Tốc độ <b data-o=speed></b>', '<input type=range min=30 max=100 step=5 data-k=speed style="width:90px">')}
-    ${row('Tự đóng hộp <b data-o=close></b>', '<input type=range min=0.5 max=6 step=0.5 data-k=close style="width:70px">')}
-    ${row('Trời', '<button type=button data-o=troi style="font:inherit">Đổi ngày / đêm</button>')}
-    ${row('Trang trí', '<select data-o=dip style="font:inherit;max-width:120px"><option value="">Theo ngày</option><option value=khong>Không</option><option value=noel>Noel</option><option value=duong>Tết Dương</option><option value=tet>Tết Nguyên Đán</option><option value=le>30/4, 2/9</option><option value=thu>Trung Thu</option></select>')}
-    ${row('Ca chạy', '<button type=button data-o=hetca style="font:inherit">Cho hết giờ</button>')}
-    ${row('Ngày', '<button type=button data-o=thu style="font:inherit">Sang thứ kế</button>')}
-    ${row('Sức', '<button type=button data-o=met style="font:inherit">Mệt / khoẻ</button>')}
-    ${row('Độ mờ bảng <b data-o=mo></b>', '<input type=range min=0 max=80 step=5 data-k=mo style="width:90px">')}
+    <div class=lk><button type=button data-o=troi>Ngày/đêm</button><button type=button data-o=thu>Thứ kế</button><button type=button data-o=hetca>Hết ca</button><button type=button data-o=met>Mệt/khoẻ</button></div>
+    <div class=luoi>${keo('Tốc độ', 'speed', 30, 100, 5)}${keo('<span title="Kéo hết sang trái là để tự nhiên, hiện dấu ~">May mắn</span>', 'may', 10, 100, 10)}${keo('Đóng hộp', 'close', .5, 6, .5)}${keo('Độ mờ', 'mo', 0, 80, 5)}</div>
+    <h4>Cố tình đâm</h4><div class=luoi>${keo('Chó mèo', 'dPet', 0, 100, 10)}${keo('Người', 'dBo', 0, 100, 10)}${keo('Xe máy', 'dMay', 0, 100, 10)}${keo('Ô tô', 'dOto', 0, 100, 10)}</div>
+    ${keo('<strong>Cố tình phạm luật</strong>', 'bad', 0, 100, 10)}
+    <div class=lk>${bat('Đèn đỏ', 'den')}${bat('Vỉa hè', 'he')}${bat('Ngược chiều', 'nguoc')}${bat('<span title="Gặp CSGT là phạm">Gặp CSGT</span>', 'bait')}</div>
+    <div class=lk style="border-top:1px solid #fff3;margin-top:4px;padding-top:2px">${bat('Nhận cuốc gần', 'gan')}<button type=button data-o=xoa>Đếm lại</button><select data-o=dip aria-label="Trang trí"><option value="">Dịp: theo ngày</option><option value=khong>Dịp: không</option><option value=noel>Noel</option><option value=duong>Tết Dương</option><option value=tet>Tết Nguyên Đán</option><option value=le>30/4, 2/9</option><option value=thu>Trung Thu</option></select></div>
     <div data-o=info style="margin-top:4px;color:#ffd84a"></div>
-    <div data-o=stat style="opacity:.85;white-space:pre-line"></div><a data-o=xoa style="cursor:pointer;text-decoration:underline;opacity:.7">Đếm lại từ đầu</a></details>
+    <div data-o=stat style="opacity:.85;white-space:pre-line"></div></details>
     <details open style="margin-top:6px;border-top:1px solid #fff4;padding-top:4px"><summary style="cursor:pointer;font-weight:700">Hiệu năng <b data-o=fps></b></summary>
       <canvas data-o=graph width=472 height=80 style="width:100%;height:40px;background:#0006;border-radius:4px;margin:4px 0"></canvas>
       <div data-o=perf style="white-space:pre-line;font-variant-numeric:tabular-nums"></div></details>`;
@@ -87,9 +78,10 @@
   const back = () => { const b = ui.getBoundingClientRect(); place(...(localStorage.laiCho ? JSON.parse(localStorage.laiCho) : [8, Math.max(150, innerHeight - 110 - b.height)])); }; back(); window.addEventListener('resize', back); // luôn kẹp trọn trong màn hình
   const out = k => ui.querySelector(`[data-o=${k}]`);
   clearInterval(window.__laiUIt); window.__laiUIt = setInterval(() => {
-    out('mo').textContent = P.mo + '%'; out('bad').textContent = P.bad + '%'; for (const k of ['dPet', 'dBo', 'dMay', 'dOto']) out(k).textContent = P[k] + '%'; out('may').textContent = P.may > 10 ? P.may + '%' : 'tự nhiên ' + Math.round(T.luck * 100) + '%'; if (P.may > 10) { T.luck = P.may / 100; window.__may = 1; } else if (window.__may) { window.__may = 0; T.luckT = 1; } out('speed').textContent = P.speed + '%'; out('close').textContent = P.close + 's';
+    out('mo').textContent = P.mo + '%'; out('bad').textContent = P.bad + '%'; for (const k of ['dPet', 'dBo', 'dMay', 'dOto']) out(k).textContent = P[k] + '%'; out('may').textContent = P.may > 10 ? P.may + '%' : '~' + Math.round(T.luck * 100) + '%'; if (P.may > 10) { T.luck = P.may / 100; window.__may = 1; } else if (window.__may) { window.__may = 0; T.luckT = 1; } out('speed').textContent = P.speed + '%'; out('close').textContent = P.close + 's';
     out('info').textContent = P.on ? info : 'Đang tắt, bạn tự lái';
-    out('stat').textContent = `Cuốc ${S.trips} · Bị phạt ${S.fines} · Đâm ${S.crash} (cố tình ${S.ram || 0}) · Cố tình phạm ${S.bad}${S.trips ? ` · TB ${((S.sao || 0) / S.trips).toFixed(1)}★, ${Math.round((S.t || 0) / S.trips)} giây/cuốc` : ''}\nCa xong ${S.ca || 0} · Trễ ${S.tre || 0} · Bom ${S.bom || 0} · Bị NPC đâm ${S.bidam || 0} · Chờ ${Math.round(S.cho || 0)} giây${S.trips ? ` (${Math.round((S.cho || 0) / S.trips)} mỗi cuốc)` : ''} · Cuốc gần ${S.gan || 0} · Tiện đường ${S.tien || 0} · Khách quen ${S.quen || 0}`;
+    const phu = [['Ca', S.ca], ['Trễ', S.tre], ['Bom', S.bom], ['Bị đâm', S.bidam], ['Cuốc gần', S.gan], ['Tiện đường', S.tien], ['Khách quen', S.quen]].filter(x => x[1]).map(x => x.join(' ')); // số nào còn 0 thì khỏi hiện
+    out('stat').textContent = [`Cuốc ${S.trips} · Phạt ${S.fines} · Đâm ${S.crash} (cố tình ${S.ram || 0}) · Phạm ${S.bad}`, S.trips ? `TB ${((S.sao || 0) / S.trips).toFixed(1)}★ · ${Math.round((S.t || 0) / S.trips)} giây/cuốc · chờ ${Math.round((S.cho || 0) / S.trips)} giây` : '', phu.join(' · ')].filter(Boolean).join('\n');
     perf();
   }, 200);
   let idle = 0, esc = 0, escH = 0, redAhead = false;
