@@ -1635,9 +1635,9 @@ function frame(now) {
   if ($('tags').dataset.k !== tag) { $('tags').dataset.k = tag; $('tags').replaceChildren(...(tag ? tag.split(';') : []).map(t => Object.assign(document.createElement('b'), { className: t.split('|')[0], textContent: t.split('|')[1] }))); }
   if (playing) {                                                  // báo trước đèn ở ngã tư sắp tới
     const [dx, dy] = step(me.h, 1), ax = Math.abs(dy) > Math.abs(dx) ? 1 : 0, n = next(me.x, me.y, ax, Math.sign(ax ? dy : dx)), k = sig(ax, n.i, n.j);
-    for (let q = 0; q < 3; q++) $('lamps').children[q].classList.toggle('lit', q === k);
-    const tip = `Đèn ${['đỏ, được rẽ phải', 'vàng', 'xanh'][k]}`; if ($('light').getAttribute('aria-label') !== tip) $('light').setAttribute('aria-label', tip);
-    $('light').style.visibility = n.gap < 16 && lit(n.i, n.j) ? 'visible' : 'hidden';
+    const xa = !(n.gap < 16 && lit(n.i, n.j)); $('light').classList.toggle('xa', xa);
+    for (let q = 0; q < 3; q++) $('lamps').children[q].classList.toggle('lit', !xa && q === k);
+    const tip = xa ? 'Phía trước chưa có đèn' : `Đèn ${['đỏ, được rẽ phải', 'vàng', 'xanh'][k]}`; if ($('light').getAttribute('aria-label') !== tip) $('light').setAttribute('aria-label', tip);
   }
   requestAnimationFrame(frame);
 }
@@ -1779,7 +1779,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(!save.met && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798008310'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798008572'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };

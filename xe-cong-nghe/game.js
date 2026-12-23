@@ -1633,9 +1633,9 @@ function frame(now) {
   if ($('tags').dataset.k !== tag) { $('tags').dataset.k = tag; $('tags').replaceChildren(...(tag ? tag.split(';') : []).map(t => Object.assign(document.createElement('b'), { className: t.split('|')[0], textContent: t.split('|')[1] }))); }
   if (playing) {                                                  // báo trước đèn ở ngã tư sắp tới
     const [dx, dy] = step(me.h, 1), ax = Math.abs(dy) > Math.abs(dx) ? 1 : 0, n = next(me.x, me.y, ax, Math.sign(ax ? dy : dx)), k = sig(ax, n.i, n.j);
-    for (let q = 0; q < 3; q++) $('lamps').children[q].classList.toggle('lit', q === k);
-    const tip = `Đèn ${['đỏ, được rẽ phải', 'vàng', 'xanh'][k]}`; if ($('light').getAttribute('aria-label') !== tip) $('light').setAttribute('aria-label', tip);
-    $('light').style.visibility = n.gap < 16 && lit(n.i, n.j) ? 'visible' : 'hidden';
+    const xa = !(n.gap < 16 && lit(n.i, n.j)); $('light').classList.toggle('xa', xa);
+    for (let q = 0; q < 3; q++) $('lamps').children[q].classList.toggle('lit', !xa && q === k);
+    const tip = xa ? 'Phía trước chưa có đèn' : `Đèn ${['đỏ, được rẽ phải', 'vàng', 'xanh'][k]}`; if ($('light').getAttribute('aria-label') !== tip) $('light').setAttribute('aria-label', tip);
   }
   requestAnimationFrame(frame);
 }
