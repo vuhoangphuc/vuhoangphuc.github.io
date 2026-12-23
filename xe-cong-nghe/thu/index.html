@@ -29,7 +29,7 @@ h1,.sign,button{font-family:So0,Handjet,ui-monospace,monospace;font-weight:700}h
 
 #card{line-height:1.3}#card b,#card span{display:block}#card span,#spec{font-size:18px}#card b:empty{display:none}body:has(#menu[hidden]) 
 #info:empty{display:none!important}#spec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;text-align:left;width:min(100%,240px);line-height:1.2}
-#spec span{height:12px;border:2px solid var(--ink);border-radius:6px;background:#fff6df;overflow:hidden}#spec em{font-style:normal}#spec i{display:block;height:100%;background:var(--red)}
+#spec span{height:12px;border:2px solid var(--ink);border-radius:6px;background:#fff6df;overflow:hidden}#spec em{font-style:normal}#tiemMo{background:var(--paper);color:var(--ink);font-size:18px;line-height:1.1;padding:4px 14px;min-height:36px}#tiemMo.mat,#ca #caTiem.mat{color:var(--red)}#ca #caTiem{background:var(--paper);color:var(--ink);font-size:18px;line-height:1.1;padding:4px;margin-top:8px}#tiem{width:min(340px,92vw);padding:14px}#tiemXe{margin:2px 0 6px}#tiemList{list-style:none;margin:0;padding:0;text-align:left}#tiemList li{display:grid;grid-template-columns:1fr 104px;gap:8px;align-items:center;padding:6px 0;border-top:2px dashed #d8c69a}#tiemList p{margin:0;font-size:16px;line-height:1.15}#tiemList b{display:block;font-size:18px}#tiemList button{margin:0;min-width:0;padding:4px 2px;font-size:18px;line-height:1.1}#spec i{display:block;height:100%;background:var(--red)}
 #bike.locked{filter:grayscale(1) brightness(.45)}
 button:disabled{opacity:.65;cursor:default}#go{line-height:1.15}
 #right{display:flex;gap:6px;align-items:stretch}#stop{pointer-events:auto;display:block;margin:0;min-height:0;min-width:0;height:28px;width:42px;border-width:2px;border-radius:9px;box-sizing:border-box;padding:0;position:relative;background:linear-gradient(var(--ink),var(--ink)) calc(50% - 4px) 50%/4px 12px no-repeat,linear-gradient(var(--ink),var(--ink)) calc(50% + 4px) 50%/4px 12px no-repeat,var(--paper)}
@@ -77,6 +77,7 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
 .sign,.sign small{white-space:nowrap}#luck{box-sizing:border-box;width:34px;height:34px;padding:4px;background:var(--paper);border:2px solid var(--ink);border-radius:9px}#side{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}#tags{display:contents}#tags .nhan{background:var(--yellow)}#luck,#met,#tags b{position:relative;min-width:24px;height:24px;padding:2px;border-radius:7px;font-size:14px;line-height:16px}#luck{width:24px}:is(#luck,#met,#tags b) .hinh{width:16px;height:16px}#luck::after,#met::after,#tags b::after{content:'';position:absolute;inset:-12px -5px}#luck::after,#met::after{inset:-2px -12px -12px}#tags :is(.chuoi,.nhanh){padding-right:5px}#tags .dem{background:#2b3170;color:#ffe9a8}#nv{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));pointer-events:auto;background:var(--paper);border:3px solid var(--ink);border-radius:8px;font-size:15px;line-height:1.2;max-width:200px}#nv{cursor:pointer}#nv summary{padding:0 10px;min-height:40px;display:block;font-weight:700;list-style:none;font-size:17px}#nv summary::-webkit-details-marker{display:none}#nv summary::before{content:"▸ "}#nv[open] summary::before{content:"▾ "}#nv small{display:block;padding:0 8px;opacity:.7}#tasks{list-style:none;margin:0;padding:2px 8px 6px;text-align:left;max-height:33vh;overflow-y:auto}#tasks li{padding:1px 0}#tasks li.xong{color:#2e8b4e;font-weight:700}@media(max-width:430px){.sign{padding:4px 8px;font-size:23px}}
 @media(max-height:680px){#hoc{transition:visibility 0s .25s}#msg.on+#hoc{visibility:hidden;transition:none}} /* màn thấp: hướng dẫn nhường chỗ cho dòng báo */
 @media(max-height:720px){#bike{width:84px;height:84px}#menu{gap:6px;padding-top:8px}}
+@media(max-height:600px){#bike{width:56px;height:56px}#menu{gap:3px}#ca{padding-block:8px}#caList{margin-top:4px;font-size:18px}#caList li{padding-block:2px}}
 @media(max-width:359px){#hud .sign,#gio{font-size:15px;padding-inline:5px}}
 @media(max-width:420px){#lamps{gap:3px;padding:4px}#lamps i,#lamps svg{width:16px;height:16px}}
 /* Cảnh ngủ: tranh nhân vật, chữ Z bay; rồi trời sáng: mặt trời mọc từ sau mái nhà */
@@ -124,6 +125,7 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
   <div class="pick"><button id="hat-" aria-label="Mũ trước">‹</button><div id="hat" aria-live="polite"></div><button id="hat+" aria-label="Mũ tiếp theo">›</button></div>
   <div class="pick"><button id="ride-" aria-label="Xe trước">‹</button><div id="ride" aria-live="polite"></div><button id="ride+" aria-label="Xe tiếp theo">›</button></div>
   <div id="spec"><b>Tốc độ</b><span id="sTop" role="meter" aria-label="Tốc độ" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Bốc</b><span id="sAcc" role="meter" aria-label="Bốc" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Lái</b><span id="sTurn" role="meter" aria-label="Lái" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Tiền</b><em id="sCuoc"></em></div>
+  <button id="tiemMo" type="button" aria-haspopup="dialog" hidden></button>
   <button id="go" disabled>Chạy</button>
 </div>
 <dialog id="doc"><h2>Xoay dọc máy nhé!</h2><p>Game chỉ chơi ở màn hình dọc. Xe đang đứng chờ, xoay lại là chạy tiếp.</p></dialog>
@@ -153,8 +155,15 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
   <h2 id="caTitle"></h2>
   <ul id="caList"></ul>
   <p id="caWhy"></p>
+  <button id="caTiem" type="button" aria-haspopup="dialog"></button>
   <p id="caHoi"></p>
   <div id="caNgu"></div><div id="caHai"><button id="caGo" type="button">Chạy ca tiếp</button><button id="caRest" type="button">Về chọn xe</button></div>
+</dialog>
+<dialog id="tiem" aria-labelledby="tiemTitle">
+  <h2 id="tiemTitle">Tiệm sửa xe</h2>
+  <p id="tiemXe"></p>
+  <ul id="tiemList"></ul>
+  <form method="dialog"><button autofocus>Xong</button></form>
 </dialog>
 <dialog id="news" aria-labelledby="newsTitle">
   <h2 id="newsTitle"></h2>
@@ -185,8 +194,8 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
   <p id="fineLeft"></p>
   <p class="tap">Chạm màn hình để nộp phạt, đi tiếp</p>
 </dialog>
-<script src="am_thanh.js?v=1798021415"></script>
-<script src="dau.js?v=1798021415"></script><script src="thu/game.js?v=1798021415"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
+<script src="am_thanh.js?v=1798027542"></script>
+<script src="dau.js?v=1798027542"></script><script src="thu/game.js?v=1798027542"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
 if (!location.search.includes('tay')) { const t = setInterval(() => { const go = document.getElementById('go'); if (!window.T || !T.me || go.disabled) return; clearInterval(t); go.click(); const j = document.createElement('script'); j.src = 'thu/lai.js?' + Date.now(); document.body.append(j); }, 300); }
 </script>
 </body>
