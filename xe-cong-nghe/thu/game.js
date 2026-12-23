@@ -39,8 +39,8 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const CELL = 192, FEET = 28;                    // ô trong xe.webp; tâm chạm đất cách đáy ô FEET px
 // nha.webp, 6 hình một hàng: 0-17 nhà ống nền 3x2 ô (góc trước dưới ở điểm neo), rồi cây, xe bánh mì, bàn ghế, xe cà phê, xe hủ tiếu; vẽ thu nhỏ một nửa
 const PCELL = { w: 470, h: 780, ax: 280, ay: 770 }, HOUSES = 18, TEA = 10, TABLE = HOUSES + 2, NOODLE = HOUSES + 4;
-// nha_2.webp: nhà mới 24-35, ô 31 là số 37; nha_lon.webp: 31 chung cư và 36 đại học, công trình lớn rộng hai ô nhà
-const BIG = { 31: 0, 36: 1 }, LCELL = { w: 760, h: 1160, ax: 500, ay: 1145 }, PCELL2 = { ...PCELL, h: 800 }, isHouse = k => k < HOUSES || k > 23; // nha_2 cao hơn 20 điểm vì có bàn ghế bày trước hiên
+// nha_2.webp: nhà mới 24-35, ô 31 là số 37; 44-46 văn phòng; nha_lon.webp: 31 chung cư, 36 đại học, 47 công ty, công trình lớn rộng hai ô nhà
+const BIG = { 31: 0, 36: 1, 47: 2 }, LCELL = { w: 760, h: 1160, ax: 500, ay: 1145 }, PCELL2 = { ...PCELL, h: 800 }, isHouse = k => k < HOUSES || k > 23; // nha_2 cao hơn 20 điểm vì có bàn ghế bày trước hiên
 //               // o_to.webp: 6 mẫu ô tô, xe ba gác, rồi sedan thể thao cánh gió trắng và đen, vẽ thu nhỏ một nửa
 const AUTOS = 9, BAGAC = 7, ACELL = 400, long = c => c.auto === BAGAC ? .65 : 1; // long: cỡ xe so với ô tô
 
@@ -218,9 +218,9 @@ const lot = (odds, n = odds.length, skip = []) => { const w = odds.slice(0, n).m
 console.assert(GUEST_ODDS.length === GUEST.length && GOODS_ODDS.length === GOODS.length && KEEPER.length === GOODS.length, 'độ hay gặp phải đủ khách và hàng');
 // Ánh đèn: cả cảnh được nhân với bản đồ sáng vẽ ở 1/4 độ nét, chỗ có đèn thì sáng lại. Nhờ vậy hình ban ngày dùng luôn cho ban đêm
 // WIN: tâm các cửa sổ sáng của từng nhà so với điểm neo, khớp nha_den.webp. SHOP: màu đèn của quán mở đêm; không có tên là đêm đóng cửa
-const WIN = [[[-89,-203],[-35,-173],[42,-162],[41,-76]],[[-86,-282],[42,-239],[42,-154],[42,-75]],[[-35,-173],[41,-161]],[[-85,-276],[41,-243],[-35,-177],[40,-157],[40,-72]],[[42,-82]],[[-85,-198],[42,-77]],[[-36,-174],[41,-161],[41,-75]],[[54,-247],[-42,-171]],[[-86,-201],[-35,-173]],[[-83,-274],[-40,-251],[42,-236],[43,-153],[41,-67]],[[43,-82]],[[-34,-176],[42,-162],[42,-75]],[[-87,-202],[-33,-176]],[[-84,-279],[-33,-251],[41,-239],[-34,-170],[41,-72]],[[-86,-203],[-32,-170],[41,-161],[44,-73]],[[-84,-279],[42,-244],[-84,-198],[-35,-177],[41,-155]],[[43,-80]],[[-32,-174],[44,-162],[44,-75]]].concat(Array(6).fill([]), [[],[[43,-110]],[[-83,-253],[42,-216],[-36,-226],[44,-109]],[[42,-170],[42,-79]],[[-84,-294],[-34,-265],[-35,-182],[42,-78]],[[-88,-218],[40,-169],[42,-76]],[[44,-232],[-58,-228],[44,-152],[-59,-164],[42,-74]],[[-220,-391],[35,-358],[-28,-355],[-226,-332],[88,-320],[-146,-294],[-222,-268],[88,-259],[-224,-208],[36,-169],[-16,-166],[-220,-142],[88,-127],[36,-104],[86,-70],[-18,-42]],[[-77,-208],[-34,-188],[44,-172],[44,-79]],[[43,-244],[-32,-176],[43,-158],[44,-76]],[[49,-88],[-78,-112],[-14,-85]],[[40,-90]],[],[[-82,-248],[-38,-230],[42,-110]],[[52,-172],[-70,-213]],[[-65,-248],[-65,-174],[-76,-96],[52,-146],[-51,-104]],[[57,-89],[-85,-129]],[[-43,-196],[-45,-77],[47,-181]],[[-55,-264],[-55,-176],[49,-161],[-103,-128],[2,-77]],[[-69,-197],[-13,-173],[50,-159],[-50,-196]]]);
-const SHOP = { 0: 'am', 1: 'xanh', 4: 'am', 5: 'am', 6: 'am', 7: 'hong', 8: 'hong', 9: 'do', 10: 'la', 15: 'xanh', 16: 'la', 24: 'am', 25: 'vang', 26: 'hong', 27: 'hong', 28: 'xanh', 29: 'hong', 30: 'am', 31: 'am', 35: 'do', 37: 'xanh' };
-const shut = k => night() && (k < HOUSES || k === 36) && !SHOP[k]; // đêm: quán không có đèn và trường đại học đóng cửa
+const WIN = [[[-89,-203],[-35,-173],[42,-162],[41,-76]],[[-86,-282],[42,-239],[42,-154],[42,-75]],[[-35,-173],[41,-161]],[[-85,-276],[41,-243],[-35,-177],[40,-157],[40,-72]],[[42,-82]],[[-85,-198],[42,-77]],[[-36,-174],[41,-161],[41,-75]],[[54,-247],[-42,-171]],[[-86,-201],[-35,-173]],[[-83,-274],[-40,-251],[42,-236],[43,-153],[41,-67]],[[43,-82]],[[-34,-176],[42,-162],[42,-75]],[[-87,-202],[-33,-176]],[[-84,-279],[-33,-251],[41,-239],[-34,-170],[41,-72]],[[-86,-203],[-32,-170],[41,-161],[44,-73]],[[-84,-279],[42,-244],[-84,-198],[-35,-177],[41,-155]],[[43,-80]],[[-32,-174],[44,-162],[44,-75]]].concat(Array(6).fill([]), [[],[[43,-110]],[[-83,-253],[42,-216],[-36,-226],[44,-109]],[[42,-170],[42,-79]],[[-84,-294],[-34,-265],[-35,-182],[42,-78]],[[-88,-218],[40,-169],[42,-76]],[[44,-232],[-58,-228],[44,-152],[-59,-164],[42,-74]],[[-220,-391],[35,-358],[-28,-355],[-226,-332],[88,-320],[-146,-294],[-222,-268],[88,-259],[-224,-208],[36,-169],[-16,-166],[-220,-142],[88,-127],[36,-104],[86,-70],[-18,-42]],[[-77,-208],[-34,-188],[44,-172],[44,-79]],[[43,-244],[-32,-176],[43,-158],[44,-76]],[[49,-88],[-78,-112],[-14,-85]],[[40,-90]],[],[[-82,-248],[-38,-230],[42,-110]],[[52,-172],[-70,-213]],[[-65,-248],[-65,-174],[-76,-96],[52,-146],[-51,-104]],[[57,-89],[-85,-129]],[[-43,-196],[-45,-77],[47,-181]],[[-55,-264],[-55,-176],[49,-161],[-103,-128],[2,-77]],[[-69,-197],[-13,-173],[50,-159],[-50,-196]],[[-75,-260],[-25,-235],[-75,-193],[-25,-168],[-52,-75],[-91,-100],[-10,-59],[51,-240],[54,-163],[51,-80]],[[-80,-219],[-35,-197],[-52,-77],[-96,-106],[-7,-60],[52,-215],[52,-91]],[],[[-202,-370],[-147,-343],[-92,-315],[-37,-288],[-202,-314],[-147,-286],[-92,-259],[-37,-231],[-202,-259],[-146,-231],[-91,-204],[-36,-176],[-202,-202],[-146,-175],[-90,-147],[-35,-119],[-216,-157],[-26,-57],[-126,-99],[37,-285],[86,-307],[37,-164],[86,-185],[37,-101],[86,-121]]]);
+const SHOP = { 0: 'am', 1: 'xanh', 4: 'am', 5: 'am', 6: 'am', 7: 'hong', 8: 'hong', 9: 'do', 10: 'la', 15: 'xanh', 16: 'la', 24: 'am', 25: 'vang', 26: 'hong', 27: 'hong', 28: 'xanh', 29: 'hong', 30: 'am', 31: 'am', 35: 'do', 37: 'xanh', 44: 'xanh', 45: 'am', 47: 'xanh' };
+const shut = k => night() && (k < HOUSES || k === 36 || k === 46) && !SHOP[k]; // đêm: quán không có đèn, trường đại học và ngân hàng đóng cửa; văn phòng vẫn sáng vì tăng ca
 const GLOW = Object.fromEntries(Object.entries({ am: '255,196,110', trang: '235,240,255', hong: '255,90,200', xanh: '90,170,255', do: '255,60,50', vang: '255,200,60', cam: '255,140,20', la: '70,255,130' }).map(([k, c]) => {
   const a = document.createElement('canvas'), x = a.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32); a.width = a.height = 64;
   r.addColorStop(0, `rgba(${c},1)`); r.addColorStop(.45, `rgba(${c},.5)`); r.addColorStop(1, `rgba(${c},0)`); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return [k, a];
@@ -476,7 +476,7 @@ function hitPed(p) {
   if (playing && !caught && !me.hurt && me.v > 2 && Math.hypot(p.x - me.x, p.y - me.y) < .7) { p.rest = 0; crash(p); }
 }
 // Ô nhà mặt trước của mỗi khu: 8 ô (q), mỗi ô một kiến trúc bốc theo hash. Tên dùng trong đơn; không có tên là nhà dân hay cây
-const LOTS = [...Array(HOUSES).keys(), HOUSES, HOUSES, HOUSES + 1, HOUSES + 2, HOUSES + 3, HOUSES + 4, ...Array(20).keys()].map((k, n) => n > 23 ? k + 24 : k);
+const LOTS = [...Array(HOUSES).keys(), HOUSES, HOUSES, HOUSES + 1, HOUSES + 2, HOUSES + 3, HOUSES + 4, ...Array(24).keys()].map((k, n) => n > 23 ? k + 24 : k);
 const blocks = new Map();                                         // dãy nhà của từng ô phố, trong một dãy không kiến trúc nào lặp lại, trừ cây
 function lotAt(i, j, q) {
   const id = i + ',' + j; let l = blocks.get(id);
@@ -491,29 +491,29 @@ function lotAt(i, j, q) {
   }
   return l[q];
 }
-const PLACE = { 0: 'Tạp Hoá', 1: 'Cơm Bình Dân', 2: 'Hiệu Sách', 3: 'Đồ Gia Dụng', 4: 'Phở Gia Đình', 5: 'Cà Phê', 6: 'Phở 3 Tô', 7: 'Nhà Nghỉ Tuỳ Anh', 8: 'KTV Lành Mạnh', 9: 'Nhà Hàng Vài Ký', 10: 'Trà Đá 5K', 11: 'Cắt Tóc Đẹp Trai', 12: 'Âm Phủ Đường', 13: 'Cầm Đồ Uy Tín', 14: 'Trại Hòm Trường Thọ', 15: 'Net Cỏ 24H', 16: 'Bún Đậu Mắm Tôm', 17: 'Vé Số Hên Xui', 19: 'Xe bánh mì', 21: 'Xe cà phê', 22: 'Xe hủ tiếu', 24: 'Cơm Tấm Đêm', 25: 'Bia Hơi', 26: 'Trà Sữa', 27: 'Bánh Kem', 28: 'Shop Quần Áo', 29: 'Mỹ Phẩm', 30: 'Nhà Trọ Bình Dân', 31: 'Chung Cư', 32: 'Nhà dân', 33: 'Nhà dân', 34: 'Nhà dân', 35: 'Ốc Đêm', 36: 'Đại Học Bôn Ba', 37: 'Tiện Lợi 24H', 38: 'Nhà dân', 39: 'Nhà dân', 40: 'Nhà dân', 41: 'Nhà dân', 42: 'Nhà dân', 43: 'Nhà dân' };
+const PLACE = { 0: 'Tạp Hoá', 1: 'Cơm Bình Dân', 2: 'Hiệu Sách', 3: 'Đồ Gia Dụng', 4: 'Phở Gia Đình', 5: 'Cà Phê', 6: 'Phở 3 Tô', 7: 'Nhà Nghỉ Tuỳ Anh', 8: 'KTV Lành Mạnh', 9: 'Nhà Hàng Vài Ký', 10: 'Trà Đá 5K', 11: 'Cắt Tóc Đẹp Trai', 12: 'Âm Phủ Đường', 13: 'Cầm Đồ Uy Tín', 14: 'Trại Hòm Trường Thọ', 15: 'Net Cỏ 24H', 16: 'Bún Đậu Mắm Tôm', 17: 'Vé Số Hên Xui', 19: 'Xe bánh mì', 21: 'Xe cà phê', 22: 'Xe hủ tiếu', 24: 'Cơm Tấm Đêm', 25: 'Bia Hơi', 26: 'Trà Sữa', 27: 'Bánh Kem', 28: 'Shop Quần Áo', 29: 'Mỹ Phẩm', 30: 'Nhà Trọ Bình Dân', 31: 'Chung Cư', 32: 'Nhà dân', 33: 'Nhà dân', 34: 'Nhà dân', 35: 'Ốc Đêm', 36: 'Đại Học Bôn Ba', 37: 'Tiện Lợi 24H', 38: 'Nhà dân', 39: 'Nhà dân', 40: 'Nhà dân', 41: 'Nhà dân', 42: 'Nhà dân', 43: 'Nhà dân', 44: 'Văn Phòng Tăng Ca', 45: 'Startup Sắp Giàu', 46: 'Ngân Hàng Niềm Tin', 47: 'Công Ty Trách Nhiệm Hết Hạn' };
 console.assert(LOTS.every(k => (PLACE[k] || k < 24) && Array.isArray(WIN[k]) && WIN[k].every(w => w.length === 2 && w[0].toFixed)), 'kiến trúc nào cũng phải có tên và danh sách cửa sổ');
 // Món nào [lấy ở quán nào, giao tới đâu]. HOME: nhà trọ, chung cư, nhà dân. Không có chỗ hợp ở gần thì lấy chỗ bất kỳ
 const HOME = [30, 31, 32, 33, 34, 38, 39, 40, 41, 42, 43];
 const SOLD = {
-  'phở': [[4, 6], [...HOME, 7, 15, 13]], 'trà sữa': [[5, 21, 26], [...HOME, 2, 11, 15, 8]], 'bánh kem': [[5, 27], [...HOME, 9, 8, 5]], 'quần áo': [[3, 0, 28], [...HOME, 8, 11]],
-  'sách': [[2], [...HOME, 36, 36, 5, 15]], 'matcha': [[5, 21, 26], [...HOME, 36, 11, 2, 28]], 'bánh mì': [[19, 37], [...HOME, 36, 36, 15, 2, 13]], 'kem trộn': [[0, 11, 29], [...HOME, 8, 11]],
-  'cơm tấm': [[24, 24, 1], [...HOME, 15, 7, 8, 37]], 'ốc xào': [[35], [...HOME, 25, 8, 7]], 'cháo vịt': [[25, 9], [...HOME, 8, 7, 15]], 'hoa hồng': [[37, 29], [...HOME, 8, 9]] };
-const LIVES = { 2: 2, 15: 2, 30: 2, 36: 2, 7: 3, 9: 3, 13: 0, 5: 0 };    // người nhận hợp với nơi giao: tiệm nét là sinh viên, nhà nghỉ là anh Tây...
+  'phở': [[4, 6], [...HOME, 7, 15, 13, 44]], 'trà sữa': [[5, 21, 26], [...HOME, 2, 11, 15, 8, 44, 45, 47]], 'bánh kem': [[5, 27], [...HOME, 9, 8, 5]], 'quần áo': [[3, 0, 28], [...HOME, 8, 11]],
+  'sách': [[2], [...HOME, 36, 36, 5, 15]], 'matcha': [[5, 21, 26], [...HOME, 36, 11, 2, 28, 45, 47]], 'bánh mì': [[19, 37], [...HOME, 36, 36, 15, 2, 13, 47, 46]], 'kem trộn': [[0, 11, 29], [...HOME, 8, 11]],
+  'cơm tấm': [[24, 24, 1], [...HOME, 15, 7, 8, 37, 44, 47]], 'ốc xào': [[35], [...HOME, 25, 8, 7]], 'cháo vịt': [[25, 9], [...HOME, 8, 7, 15]], 'hoa hồng': [[37, 29], [...HOME, 8, 9]] };
+const LIVES = { 2: 2, 15: 2, 30: 2, 36: 2, 7: 3, 9: 3, 13: 0, 5: 0, 44: 0, 45: 2, 47: 0 };    // người nhận hợp với nơi giao: tiệm nét là sinh viên, nhà nghỉ là anh Tây...
 // Chuyến của từng khách theo thứ tự GUEST: [đón ở, trả ở, lúc nào (0 cả ngày, 1 ngày, 2 đêm), câu nói khi lên xe]
 const TRIPS = [
-  [[HOME, [5, 1], 1, 'Ăn sáng lẹ rồi còn chấm công!'], [[5], [13], 1, 'Cuối tháng rồi, {t} đi... thăm cái xe!'], [[5, 1], HOME, 0, 'Tan làm rồi, về nhà thôi {x}!'], [[1, 24], HOME, 2, 'Tăng ca xong ăn vội hộp cơm, về ngủ!']],
-  [[HOME, [12], 0, 'Cho ngoại đi hốt thang thuốc!'], [[0], HOME, 0, 'Ngoại mua chai nước mắm, chạy êm nha con!'], [HOME, [17], 1, 'Đêm qua ngoại nằm mơ thấy số!'], [HOME, [11], 1, 'Ngoại đi uốn cái tóc cho trẻ!']],
-  [[[30, 31], [36], 1, 'Tới Bôn Ba lẹ {x} ơi, sắp điểm danh!'], [[36], [30, 31], 1, 'Học xong rồi, về trọ nấu mì thôi!'], [[36], [15, 10, 26], 1, 'Thầy cho nghỉ sớm, đi xoã thôi {x}!'], [[15], [36], 1, 'Cày game quên mất hôm nay thi!'], [[30], [2], 1, 'Mua sách xong là hết tiền ăn luôn!'], [[30, 2], [15], 0, 'Em đi... học nhóm ở tiệm nét!'], [[2, 5], [10, 26], 1, 'Học xong rồi, trà đá thôi {x}!'], [[15, 10], [30], 2, 'Về lẹ {x} ơi, chủ trọ sắp khoá cổng!']],
+  [[HOME, [5, 1], 1, 'Ăn sáng lẹ rồi còn chấm công!'], [[5], [13], 1, 'Cuối tháng rồi, {t} đi... thăm cái xe!'], [[5, 1], HOME, 0, 'Tan làm rồi, về nhà thôi {x}!'], [[1, 24], HOME, 2, 'Tăng ca xong ăn vội hộp cơm, về ngủ!'], [HOME, [47, 44], 1, 'Trễ một phút trừ năm chục, lẹ {x} ơi!'], [[47], HOME, 0, 'Công ty hết hạn trách nhiệm rồi, về thôi!'], [[47, 44], [5, 26, 1], 1, 'Trốn sếp ra ngoài chút xíu nha {x}!'], [[44], HOME, 2, 'Tăng ca tự nguyện… bị ép tự nguyện!'], [[47], [45], 1, 'Em nhảy việc, đừng nói ai nha {x}!']],
+  [[HOME, [12], 0, 'Cho ngoại đi hốt thang thuốc!'], [[0], HOME, 0, 'Ngoại mua chai nước mắm, chạy êm nha con!'], [HOME, [17], 1, 'Đêm qua ngoại nằm mơ thấy số!'], [HOME, [11], 1, 'Ngoại đi uốn cái tóc cho trẻ!'], [HOME, [46], 1, 'Ngoại đi lãnh lương hưu nè con!']],
+  [[[30, 31], [36], 1, 'Tới Bôn Ba lẹ {x} ơi, sắp điểm danh!'], [[36], [30, 31], 1, 'Học xong rồi, về trọ nấu mì thôi!'], [[36], [15, 10, 26], 1, 'Thầy cho nghỉ sớm, đi xoã thôi {x}!'], [[15], [36], 1, 'Cày game quên mất hôm nay thi!'], [[30], [2], 1, 'Mua sách xong là hết tiền ăn luôn!'], [[30, 2], [15], 0, 'Em đi... học nhóm ở tiệm nét!'], [[30, 36], [45, 47], 1, 'Em đi phỏng vấn, lương trả bằng kinh nghiệm!'], [[2, 5], [10, 26], 1, 'Học xong rồi, trà đá thôi {x}!'], [[15, 10], [30], 2, 'Về lẹ {x} ơi, chủ trọ sắp khoá cổng!']],
   [[[7], [4, 6, 16], 0, 'Tôi muốn ăn mắm tôm... thử thôi!'], [[7], [0, 28, 5], 1, 'Tôi đi mua nón lá!'], [[9, 25], [7], 2, 'Về khách sạn, tôi một hai ba dô rồi!'], [[5, 4], [7], 0, 'Cà phê sữa đá, tôi thức ba ngày!']],
   [[[30, 31], [8], 0, 'Tới quán lẹ nha {x}, em sắp vô ca!'], [[8], [30, 31], 0, 'Tan ca rồi, chở em về nha {x}!'], [[8], [7], 2, 'Chở em qua nhà nghỉ Tuỳ Anh nha!'], [[30, 31], [7], 0, 'Qua nhà nghỉ Tuỳ Anh nha {x}!'], [[7], [8, 30, 31], 0, 'Xong việc rồi, đi thôi {x}!'], [[11, 29], [8], 0, 'Tóc mới làm đó, {x} chạy êm nha!'], [[8], [6, 4, 24, 35], 2, 'Hát đói bụng quá, đi ăn khuya!']],
   [[HOME, [9, 25, 16], 0, 'Anh đi họp... tổ dân phố!'], [[9, 25, 16], HOME, 0, 'Chở anh về, vợ gọi mười cuộc rồi!'], [[9, 25], [8], 2, 'Tăng hai! Hôm nay anh hát!'], [[8, 9], [4, 6], 2, 'Làm tô phở cho tỉnh đã!'], [[9, 25], [7], 2, 'Vợ khoá cửa rồi, cho anh ra nhà nghỉ!']],
   [[HOME, [14, 12], 0, 'Thầy đi xem giờ cho người ta!'], [[14, 12], [17], 1, 'Thầy bấm được con số đẹp lắm!'], [[17], HOME, 0, 'Trật một số thôi con ơi...'], [[12], HOME, 2, 'Nhà này có vong, thầy tới cúng!']],
-  [[HOME, [5, 9], 0, 'Anh đi hội thảo đổi đời, em đi luôn không?'], [[5], HOME, 0, 'Anh tới tư vấn cho một gia đình!'], [[13], [5], 1, 'Anh vừa... tái cơ cấu tài sản xong!'], [[9], [7], 2, 'Tuyến trên bao anh khách sạn năm sao!']],
+  [[HOME, [5, 9], 0, 'Anh đi hội thảo đổi đời, em đi luôn không?'], [[5], HOME, 0, 'Anh tới tư vấn cho một gia đình!'], [[13], [5], 1, 'Anh vừa... tái cơ cấu tài sản xong!'], [[5], [46], 1, 'Anh đi vay... à không, đi đầu tư!'], [[45], [9], 0, 'Vừa gọi vốn xong, chưa ai bắt máy!'], [[9], [7], 2, 'Tuyến trên bao anh khách sạn năm sao!']],
   [[[11, 29], [5, 26], 0, 'Tóc xong rồi, đi check in liền!'], [HOME, [11, 28], 1, 'Cả nhà theo em đi làm đẹp nha!'], [[5, 26], [9, 16], 0, 'Đi review quán ăn nè cả nhà!'], [[8, 9], HOME, 2, 'Live xong rồi, mặt em cười muốn đơ!']],
   [[HOME, [12], 1, 'Em vô ca trực nhà thuốc nha {x}!'], [[12], HOME, 1, 'Trực xong rồi, chân em hết là của em!'], [HOME, HOME, 2, 'Em đi chích thuốc tại nhà cho bệnh nhân!'], [[24, 4, 6], HOME, 2, 'Ăn khuya xong rồi, về ngủ bù thôi!'], [HOME, [37], 2, 'Ghé mua ly cà phê, đêm nay em trực!']],
   [[HOME, [8, 9], 2, 'Đêm nay anh lên nhạc, chạy lẹ nha!'], [[8, 9], HOME, 2, 'Xả nhạc xong, tai anh còn ù!'], [[8], [24, 35], 2, 'Hết ca rồi, đi ăn khuya!'], [[30, 31], [5], 1, 'Ngủ tới trưa, giờ kiếm ly cà phê!'], [HOME, [3], 1, 'Anh đi mua dây loa!']],
-  [[HOME, [31, 37], 2, 'Chú vô ca đêm, trễ là bị trừ lương!'], [[31, 37], HOME, 1, 'Gác xong đêm rồi, về ngủ ngày!'], [HOME, [36], 1, 'Chú gác cổng trường Bôn Ba!'], [[31], [10, 24], 2, 'Đổi ca rồi, đi uống trà đá!']],
+  [[HOME, [31, 37], 2, 'Chú vô ca đêm, trễ là bị trừ lương!'], [[31, 37], HOME, 1, 'Gác xong đêm rồi, về ngủ ngày!'], [HOME, [47, 46], 2, 'Chú gác công ty, đêm nào cũng có người ở lại!'], [HOME, [36], 1, 'Chú gác cổng trường Bôn Ba!'], [[31], [10, 24], 2, 'Đổi ca rồi, đi uống trà đá!']],
 ];
 // Hai cuốc liền nhau tránh trùng khách, món, loại nơi và tên đường: order.seen ghi những gì cuốc này đã dùng, order.old là của cuốc trước
 const differ = (list, ok) => { const f = list.filter(ok); return f.length ? f : list; };  // hết lựa chọn khác thì đành trùng
@@ -1426,7 +1426,7 @@ function draw(now) {
     for (let X = wx + 4, q = 0; X <= qx - 1; X += 3, q++) {
       if (q === A) continue;
       const k = lotAt(i, j, q), back = lotAt(i, j, q + 12);
-      if (k >= 0 && isHouse(k)) put(X0 + X + (k in BIG ? 3 : 0), Y0 + qy - 1, k, SHOP[k] || k !== 36 && hash(i * 8 + q, j, 90) % 5 < 3); else if (k >= 0) put(X0 + X - 1.2, Y0 + qy - 1.3, k);
+      if (k >= 0 && isHouse(k)) put(X0 + X + (k in BIG ? 3 : 0), Y0 + qy - 1, k, SHOP[k] || k !== 36 && k !== 46 && hash(i * 8 + q, j, 90) % 5 < 3); else if (k >= 0) put(X0 + X - 1.2, Y0 + qy - 1.3, k);
       if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const hx = X + (k in BIG ? 3 : 0), [nx, ny] = proj(X0 + hx, Y0 + qy - 1), [sx, sy] = proj(X0 + X - 2.93, Y0 + qy - .95); if (vis(sx, sy, 90, 260)) list.push({ d: X0 + X + Y0 + qy - 3.45, sx, sy: sy - (HOOK[k] || 155), flag: 1 + hash(i * 8 + q, j, 96) % 1000, nha: { k, d: X0 + hx + Y0 + qy - 3.5, sx: nx, sy: ny } }); }
 const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
       if (m && !(m < 0 && q && potAt(i, j, q - 1, A) > 0)) { const [sx, sy] = proj(X0 + X - (m < 0 ? 2.75 : .25), Y0 + qy - .62); if (vis(sx, sy, 50, 90)) list.push({ d: X0 + X + Y0 + qy + Math.max(m < 0 ? -3.37 : -.87, k in BIG ? -.48 : -3.44), sx, sy, pot: Math.abs(m) - 1, dip: deco && hash(i * 8 + q, j, 88) % 5 < 4 ? 1 + (q + hash(i, j, 91)) % 4 : 0 }); }
@@ -1659,17 +1659,19 @@ function choose(dWho, dBike, dHat) {
   $('go').textContent = !people[who] ? 'Đang tải…' : own ? 'Chạy' : save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`;
   try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
-// Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT nửa thân đứng cận cảnh ở góc dưới, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
-const SIDE = '0010000100001101000011010110001011000'; // 1: tranh có vật chạm mép trái nên CSGT đứng bên phải (tranh.py tự ghi)
+// Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT đứng gần hay xa tuỳ cảnh, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
+const SIDE = 'aaba000100a0b1a1aaaa1101a11aaababbaaa'; // CSGT đứng đâu, tranh37.py tự ghi: 0 trái, 1 phải ở tiền cảnh; a trái, b phải ở hậu cảnh
 function scene(c, k) {
-  const q = k % PANES, own = q === COPPED, right = SIDE[q] === '1', w = own ? 500 : 444, h = w / NW * NH, X = own ? 50 : right ? 0 : 156; // cảnh có vật chạm mép trái thì CSGT đứng bên phải
+  const q = k % PANES, own = q === COPPED, far = SIDE[q] > '9', right = SIDE[q] === '1' || SIDE[q] === 'b', w = own ? 500 : 444, h = w / NW * NH, X = own ? 50 : right ? 0 : 156; // cảnh có vật chạm mép trái thì CSGT đứng bên phải
   const e = 6 * NW + 3 + q * 8;                                       // dải nền sạch của tranh này, để nối nền và mặt đất ra hết khung
   c.drawImage(wrecks, e, 5, 1, 1, 0, 0, 600, 420);
   c.drawImage(wrecks, e, 0, 1, NH, 0, 420 - h, 600, h);
   c.drawImage(wrecks, ...nga(k), X, 420 - h, w, h); tint(c, k);
   if (own) return;
   c.save(); if (right) { c.translate(600, 0); c.scale(-1, 1); }
-  c.drawImage(wrecks, NW, 6 * NH, 187, 279, -12, 95, 218, 325); c.restore(); // CSGT nửa thân ở tiền cảnh: gần hơn nên to hơn người phía sau
+  if (far) { c.fillStyle = 'rgba(29,26,38,.22)'; c.beginPath(); c.ellipse(80, 376, 60, 9, 0, 0, 7); c.fill(); c.drawImage(wrecks, NW + 200, 6 * NH, 152, 350, 10, 66, 137, 316); } // xa: cả người, nhỏ, chân lùi lên cao
+  else c.drawImage(wrecks, NW, 6 * NH, 187, 279, -12, 95, 218, 325); // gần: nửa thân, to hơn người phía sau
+  c.restore();
 }
 // Hộp thoại nộp phạt: game dừng hẳn cho tới khi đóng; hết tiền thì ghi nợ
 function fine() {
@@ -1755,7 +1757,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798004221'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798004738'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
