@@ -341,7 +341,7 @@ function dusk(cx, cy, offX, offY) {
 
 // ---- Trạng thái
 let luck = .5, luckT = 4, me, cars, peds, caught = null, guard = null, paused = false, goal, order, npcs = [], money = 0, trips = 0, rated = 0, playing = false, who = 0, pick = 0, hat = 0, best = 0, msgT = 0, bits = [], shift = 0, rainT = 0, wet = 0;
-try { best = +localStorage.getItem('vongpho-tien') || 0; { const v = localStorage.getItem('vongpho-nguoi'); who = Math.max(0, WHO.findIndex(w => w.lai === v || w.o === +v)); } /* bản cũ lưu số thứ tự */ pick = mod(+localStorage.getItem('vongpho-xe') || 0, RIDES.length); hat = mod(+localStorage.getItem('vongpho-mu') || 0, HATS.length); } catch {}
+try { best = +localStorage.getItem('vongpho-tien') || 0; { const v = localStorage.getItem('vongpho-nguoi'); who = Math.max(0, WHO.findIndex(w => w.lai === (['boypho', 'shipper', 'vanphong', '', 'ninja'][v] || v))); } /* bản cũ lưu số thứ tự */ pick = mod(+localStorage.getItem('vongpho-xe') || 0, RIDES.length); hat = mod(+localStorage.getItem('vongpho-mu') || 0, HATS.length); } catch {}
 // Ca chạy: trọn một ngày đêm, hết giờ thì tự tan ca; đang chở dở được chạy nốt thêm OVER giây. Đạt mốc tiền thì thưởng và mốc ca sau tăng, trượt thì hạ
 const MOC = [300, 180, 1200], OVER = 60, BONUS = .2, nextMoc = (m, ok) => Math.min(MOC[2], Math.max(MOC[1], Math.round(m * (ok ? 1.15 : .85) / 10) * 10)); // mốc đầu, sàn, trần
 let ca = 0, gross = 0;                                                       // giây còn lại của ca, âm là đang chạy nốt
@@ -1739,12 +1739,11 @@ $('mix').onclick = () => $('mixer').showModal();
 $('pause').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); $('wipe').className = ''; $('wipe').textContent = 'Xoá dữ liệu'; });  // cả ba nút và phím Esc đều đóng hộp thoại
 $('ca').addEventListener('cancel', e => e.preventDefault()); $('caGo').onclick = () => { $('ca').close(); paused = false; over(); $('go').click(); }; $('caRest').onclick = () => { $('ca').close(); paused = false; over(); };
 $('again').onclick = () => { over(); $('go').click(); }; $('rest').onclick = over; // over() để lưu kỷ lục trước
-// Xoá sạch tiến trình, phải bấm hai lần; cài đặt âm thanh giữ nguyên
+// Xoá sạch mọi thứ đã lưu (kể cả âm thanh) rồi tải lại, phải bấm hai lần; chỉ giữ dịp lễ ép trong bộ chạy thử
 $('wipe').onclick = () => {
   if (!$('wipe').className) { $('wipe').className = 'sure'; $('wipe').textContent = 'Bấm lần nữa để xoá'; return; }
-  try { for (const k of ['sippo', 'sippo-cu', 'vongpho-tien', 'vongpho-nguoi', 'vongpho-xe', 'vongpho-mu']) localStorage.removeItem(k); } catch {}
-  save = { wallet: 0, stars: [], trips: 0, owned: [START], warned: false, log: [], day: {}, sky: 0, moc: MOC[0], hoc: 0 }; best = money = who = hat = 0; pick = START;
-  $('pause').close(); over('Đã xoá dữ liệu'); choose(0, 0, 0); $('info').textContent = 'Bạn bắt đầu lại từ Xế mới với chiếc Cúp.';
+  try { for (const k of Object.keys(localStorage)) if (/^(sippo|vongpho-)/.test(k) && k !== 'vongpho-dip') localStorage.removeItem(k); } catch {}
+  location.reload();
 };
 $('who-').onclick = () => choose(-1, 0, 0); $('who+').onclick = () => choose(1, 0, 0); $('ride-').onclick = () => choose(0, -1, 0); $('ride+').onclick = () => choose(0, 1, 0);
 $('hat-').onclick = () => choose(0, 0, -1); $('hat+').onclick = () => choose(0, 0, 1);
@@ -1757,7 +1756,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798005963'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798006441'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
