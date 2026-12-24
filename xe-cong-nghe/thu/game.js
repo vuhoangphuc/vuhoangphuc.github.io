@@ -820,6 +820,13 @@ const TASTY = {
 };
 const remark = o => speak(quip(o.why === 'xui' ? UNFAIR[o.g - REGULAR] : o.why === 'Hỏng hàng' && HURT[o.item] || SAID[o.why] || o.ride && Math.random() < .5 && PRAISE[o.g] || !o.ride && Math.random() < .5 && TASTY[o.item] || SAID[o.ride ? 'khách' : /trà sữa|matcha/.test(o.item) ? 'đồ uống' : /phở|bánh mì|cơm tấm|ốc|cháo/.test(o.item) ? 'đồ ăn' : 'hàng']), o.ride ? o.g : o.to);
 const hideReview = () => $('review').open && $('review').close();
+// Thẻ đơn phóng to thành hộp đánh giá, đóng thì thu về thẻ. Trình duyệt cũ không giữ được hộp đang đóng thì hộp tắt luôn, khỏi thu
+let phong; const phongThe = thu => {
+  phong?.cancel(); const d = $('review'), a = $('order').getBoundingClientRect(), b = d.getBoundingClientRect(); if (!a.width || !b.width || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const nho = { transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})` }, to = { transform: 'none' };
+  phong = d.animate(thu ? [to, { ...nho, opacity: .3 }] : [nho, to], { duration: thu ? 220 : 340, easing: thu ? 'ease-in' : 'cubic-bezier(.2,1.25,.4,1)', fill: thu ? 'forwards' : 'none' });
+};
+$('review').addEventListener('close', () => $('review').open || phongThe(true));
 function review(o, g, e, pay, tip, extra) {
   const c = $('reviewPic').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 144, 96); // vẽ gấp đôi cho hình to vẫn nét
   if (!o.ride) c.drawImage(goods, GOODS.indexOf(o.item) * 256, o.why === 'Hỏng hàng' ? 256 : 0, 256, 256, 24, 0, 96, 96); // cuốc hàng: chỉ hình món, hỏng thì hình đổ
@@ -831,7 +838,7 @@ function review(o, g, e, pay, tip, extra) {
   $('reviewText').textContent = remark(o) + (o.stars < 4 ? ' ' + quip((PUNCH[o.why] || PUNCH.chung)(o.stars)) : ''); $('reviewTip').textContent = tip ? `Tip +${vnd(tip)}` : ''; $('reviewPay').textContent = '+' + vnd(pay);
   note(pay + tip, what, { stars: o.stars, why: o.stars === 5 ? '' : o.why === 'xui' ? 'Khách khó tính' : o.why, tip, said: $('reviewText').textContent }); nhanTin(g, $('reviewText').textContent, { sao: o.stars });
   snd(o.stars === 5 ? 'good' : o.stars === 4 ? 'okay' : 'bad'); $('review').classList.toggle('bad', o.stars < 4); $('msg').classList.remove('on'); msgT = 0;
-  $('review').open || $('review').show(); $('review').shown = performance.now(); // game vẫn chạy phía sau, chạm đâu cũng tắt
+  $('review').open || $('review').show(); phongThe(false); $('review').shown = performance.now(); // game vẫn chạy phía sau, chạm đâu cũng tắt
 }
 function updateOrder(dt) {
   for (const n of npcs) n.t -= dt; npcs = npcs.filter(n => n.t > 0 || inView(n.cx, n.cy)); // xong việc thì đứng đó tới khi mình đi khuất
@@ -1805,12 +1812,15 @@ for (const i of ['dt', 'cuoc', 'tin', 'bay', 'veNgu']) { // chạm ra ngoài má
 }
 $('pause').querySelector('form').addEventListener('submit', cat);   // chơi tiếp, chơi lại hay nghỉ đều cất máy luôn
 $('apCuoc').onclick = () => { theCuoc($('cuocThe')); $('cuocY').textContent = `${save.stars.length ? score().toFixed(1) + '★' : 'Chưa có sao'}${streak > 1 ? ` · chuỗi ${streak}` : ''} · ${trips} cuốc ca này`; mo('cuoc'); snd('click'); };
+// Chạm thẻ đơn thì mở thẳng app Cuốc; hai màn trượt lên cùng lúc
+$('order').onclick = () => { phone(); if ($('dt').open) { $('cuoc').classList.add('cung'); $('apCuoc').onclick(); } }; $('order').onkeydown = e => { if (e.key === 'Enter') $('order').onclick(); };
+$('cuoc').addEventListener('close', () => $('cuoc').classList.remove('cung'));
 $('apVi').onclick = () => { showHistory(); snd('click'); };
 $('apTin').onclick = () => {
   const el = (tag, cls, ...con) => { const x = document.createElement(tag); x.className = cls; x.append(...con); return x; }, TEN = { bay: 'Chú Bảy', app: 'Xế Công Nghệ' };
   $('tinY').textContent = save.tinMoi ? `${save.tinMoi} tin chưa đọc` : 'Đọc hết rồi';
   $('tinList').replaceChildren(...save.tin.map(t => { const m = el('i', 'ava ' + (TEN[t.g] ? t.g : 'khach')), ten = TEN[t.g] || GUEST[t.g]; if (!TEN[t.g]) m.style.backgroundPosition = `0 ${t.g / (GUEST.length - 1) * 100}%`;
-    return el('li', t.moi ? 'moi' : '', m, el('div', '', el('p', '', el('b', '', ten[0].toUpperCase() + ten.slice(1)), el('time', '', t.gio)), t.sao ? el('span', 'stars', '★'.repeat(t.sao) + '☆'.repeat(5 - t.sao)) : '', el('div', '', t.loi))); }));
+    const b = el('button', '', m, el('div', '', el('p', '', el('b', '', ten[0].toUpperCase() + ten.slice(1)), el('time', '', t.gio)), t.sao ? el('span', 'stars', '★'.repeat(t.sao) + '☆'.repeat(5 - t.sao)) : '', el('div', '', t.loi)), el('b', 'mo', '›')); b.type = 'button'; b.onclick = $({ bay: 'apBay', app: 'apCuoc' }[t.g] || 'apVi').onclick; return el('li', t.moi ? 'moi' : '', b); })); // chạm tin: chú Bảy mở phần sửa xe, app mở Cuốc, khách mở Ví có ghi cuốc đó
   if (!save.tin.length) $('tinList').append(el('li', '', 'Chưa ai nhắn gì. Chạy một cuốc đi!'));
   save.tinMoi = 0; for (const t of save.tin) t.moi = false; keep(); $('soTin').textContent = ''; mo('tin'); $('tinList').scrollTop = 0; snd('click');
 };
@@ -1942,7 +1952,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798125734'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798126683'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
