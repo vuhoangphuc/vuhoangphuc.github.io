@@ -106,6 +106,7 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
 @media(prefers-reduced-motion:reduce){#canh *{animation-duration:.01s!important;animation-iteration-count:1!important}#canhNgu span{opacity:1;animation:none}}
 /* điện thoại chạy app: dáng 9:19, đáy khuất dưới mép màn hình; thu nhỏ ở góc, bấm vào thì trồi lên */
 #nv{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(-36px + env(safe-area-inset-bottom));pointer-events:auto;box-sizing:border-box;width:62px;min-width:0;height:134px;padding:30px 0 0;border:5px solid var(--ink);border-radius:15px;background:linear-gradient(var(--blue) 23px,var(--paper) 23px);font-size:24px;line-height:1;display:block;box-shadow:0 0 0 2px #77708c,0 0 0 4px var(--ink);transform:rotate(-6deg)}
+body:has(.may[open]) #nv{visibility:hidden}/* máy lớn đang mở thì máy nhỏ ở góc ẩn đi */
 #nv::before{content:'';position:absolute;top:4px;left:16px;width:20px;height:6px;border-radius:3px;background:var(--ink)}
 #nv span{position:absolute;left:0;right:0;top:39px}#nv.xong{background:linear-gradient(var(--blue) 23px,#bdeab2 23px)}
 #nv.nhac::after{content:'!';position:absolute;top:-14px;right:-14px;box-sizing:border-box;width:24px;height:24px;border:3px solid var(--ink);border-radius:50%;background:var(--red);color:#fff;font-size:16px;line-height:18px}
@@ -245,8 +246,8 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
   <p id="fineLeft"></p>
   <p class="tap">Chạm màn hình để nộp phạt, đi tiếp</p>
 </dialog>
-<script src="am_thanh.js?v=1798122735"></script>
-<script src="dau.js?v=1798122735"></script><script src="thu/game.js?v=1798122735"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
+<script src="am_thanh.js?v=1798123165"></script>
+<script src="dau.js?v=1798123165"></script><script src="thu/game.js?v=1798123165"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
 if (!location.search.includes('tay')) { const t = setInterval(() => { const go = document.getElementById('go'); if (!window.T || !T.me || go.disabled) return; clearInterval(t); go.click(); const j = document.createElement('script'); j.src = 'thu/lai.js?' + Date.now(); document.body.append(j); }, 300); }
 </script>
 </body>
