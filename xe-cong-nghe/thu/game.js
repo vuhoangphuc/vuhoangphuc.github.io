@@ -671,13 +671,14 @@ function standing(was) {
   const now = rank(), avg = score(), enough = save.stars.length >= 5;
   if (enough && avg < BAN) {                                      // thua: làm lại từ Xế mới, tiền và xe vẫn giữ
     save.stars = []; save.trips = 0; save.warned = false; keep();
-    over('Khoá tài khoản!'); return news('App khoá tài khoản', `Điểm còn ${avg.toFixed(1)}★, dưới ${BAN}★. Bạn phải làm lại từ Xế mới. Tiền và xe vẫn còn nguyên.`, 'lập tài khoản mới', 'bad');
+    over('Khoá tài khoản!'); return news('App khoá tài khoản', `Điểm còn ${avg.toFixed(1)}★, dưới ${BAN}★. Bạn phải làm lại từ Xế mới. Tiền và xe vẫn còn nguyên.`, 'lập tài khoản mới', 'bad', true);
   }
   if (enough && avg < WARN) { if (!save.warned) { save.warned = true; keep(); news('App cảnh cáo', `Điểm của bạn chỉ còn ${avg.toFixed(1)}★. Xuống dưới ${BAN}★ là bị khoá tài khoản.`, 'hứa chạy cẩn thận', 'bad'); } }
   else save.warned = false;
   if (now > was) news('Lên cấp!', `Bạn đã thành ${RANKS[now][0]}. Mỗi đơn được thưởng thêm ${RANKS[now][3] * 100}%, nhận được nhiều cuốc hơn, và có đơn xa hơn.`, 'chạy tiếp', 'good');
 }
-function news(title, text, button, sound) {
+function news(title, text, button, sound, khoa) {                      // khoa: hiện thành thông báo trên màn hình khoá của điện thoại, còn lại là dải thông báo ở mép trên
+  $('news').className = khoa ? 'may khoaMay' : 'bao'; $('khoaGio').textContent = hourAt(save.sky); $('khoaThu').textContent = THU[save.thu];
   nhanTin('app', title.replace(/!$/, '') + '. ' + text);
   paused = true; release(); keys.clear(); $('newsTitle').textContent = title; $('newsText').textContent = text; $('newsOk').textContent = 'Chạm màn hình để ' + button;
   const show = () => { $('news').showModal(); $('news').shown = performance.now(); snd(sound); };
@@ -1716,7 +1717,7 @@ function frame(now) {
   show('donNoi', cho ? '' : goal.place);
   $('sao').hidden = !order.on; if (order.on && $('sao').dataset.n !== '' + order.stars) { $('sao').dataset.n = order.stars; $('sao').setAttribute('aria-label', `Cuốc này còn ${order.stars} trên 5 sao`); [...$('sao').children].forEach((e, i) => e.classList.toggle('lit', i < order.stars)); }
   $('order').classList.toggle('on', order.on); $('order').classList.toggle('hang', !cho); $('order').classList.toggle('khach', order.ride && !cho); // có hình bên trái: món hàng hoặc chân dung khách
-  $('order').classList.toggle('cho1', cho); gauge('order', '--hang', order.ride ? order.g : GOODS.indexOf(order.item)); gauge('order', '--left', order.on ? Math.max(0, 1 - order.t / order.par) : 0); // vạch thời gian còn lại trước khi bị trễ
+  $('order').classList.toggle('cho1', cho); gauge('order', '--hang', order.ride ? order.g : GOODS.indexOf(order.item)); gauge('order', '--left', order.on ? Math.max(0, 1 - order.t / order.par) : 0); { const con = order.on ? 1 - order.t / order.par : 1; $('order').classList.toggle('sapTre', con < .5 && con >= .25); $('order').classList.toggle('gapTre', con < .25); } // vạch thời gian còn lại trước khi bị trễ
   const tag = playing ? [streak && !(order.wait > 0) && `chuoi|${streak}`, shift === 1 && 'mua', shift === 2 && 'cao', night() && 'dem', order.rush && !(order.wait > 0) && 'gap', order.quen && !(order.wait > 0) && 'quen', order.tien && !order.on && !(order.wait > 0) && `nhanh|${Math.ceil(TIEN - order.t)}`].filter(Boolean).join(';') : ''; // trạng thái ca và đơn, dựng lại khi đổi
   $('met').hidden = !playing; { const k = save.met > WORN ? 'la' : tired() ? 'ngu' : 'tinh'; if ($('met').className !== k) nhan($('met'), k); }
   $('xeHao').hidden = !playing; { const h = doXe(me.k).hao, k = h > REU ? 'reu' : h > .5 ? 'mon' : 'tot'; if ($('xeHao').className !== k) nhan($('xeHao'), k); }
@@ -1972,7 +1973,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Có đơn mới kìa!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798128043'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798129245'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
