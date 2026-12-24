@@ -821,12 +821,6 @@ const TASTY = {
 };
 const remark = o => speak(quip(o.why === 'xui' ? UNFAIR[o.g - REGULAR] : o.why === 'Hỏng hàng' && HURT[o.item] || SAID[o.why] || o.ride && Math.random() < .5 && PRAISE[o.g] || !o.ride && Math.random() < .5 && TASTY[o.item] || SAID[o.ride ? 'khách' : /trà sữa|matcha/.test(o.item) ? 'đồ uống' : /phở|bánh mì|cơm tấm|ốc|cháo/.test(o.item) ? 'đồ ăn' : 'hàng']), o.ride ? o.g : o.to);
 const hideReview = () => $('review').open && $('review').close();
-// Thẻ đơn phóng to thành hộp đánh giá, đóng thì thu về thẻ. Trình duyệt cũ không giữ được hộp đang đóng thì hộp tắt luôn, khỏi thu
-let phong = []; const phongThe = thu => {
-  for (const x of phong) x.cancel(); const d = $('review'), a = $('order').getBoundingClientRect(), b = d.getBoundingClientRect(); phong = []; if (!a.width || !b.width) return;
-  phong = nay(d, [a.x - b.x, a.y - b.y, b.right - a.right, b.bottom - a.bottom], thu); if (thu) hien($('order'), 300);
-};
-$('review').addEventListener('close', () => $('review').open || phongThe(true));
 function review(o, g, e, pay, tip, extra) {
   const c = $('reviewPic').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 144, 96); // vẽ gấp đôi cho hình to vẫn nét
   if (!o.ride) c.drawImage(goods, GOODS.indexOf(o.item) * 256, o.why === 'Hỏng hàng' ? 256 : 0, 256, 256, 24, 0, 96, 96); // cuốc hàng: chỉ hình món, hỏng thì hình đổ
@@ -838,14 +832,15 @@ function review(o, g, e, pay, tip, extra) {
   $('reviewText').textContent = remark(o) + (o.stars < 4 ? ' ' + quip((PUNCH[o.why] || PUNCH.chung)(o.stars)) : ''); $('reviewTip').textContent = tip ? `Tip +${vnd(tip)}` : ''; $('reviewPay').textContent = '+' + vnd(pay);
   note(pay + tip, what, { stars: o.stars, why: o.stars === 5 ? '' : o.why === 'xui' ? 'Khách khó tính' : o.why, tip, said: $('reviewText').textContent }); nhanTin(g, $('reviewText').textContent, { sao: o.stars });
   snd(o.stars === 5 ? 'good' : o.stars === 4 ? 'okay' : 'bad'); $('review').classList.toggle('bad', o.stars < 4); $('msg').classList.remove('on'); msgT = 0;
-  $('review').open || $('review').show(); phongThe(false); $('review').shown = performance.now(); // game vẫn chạy phía sau, chạm đâu cũng tắt
+  $('review').open || $('review').show(); $('review').shown = performance.now(); // đánh giá là một kiểu nội dung của thẻ đơn, nên khung tự phóng ra rồi thu về; chạm đâu cũng tắt
 }
 const moiDon = () => order.moi > 0 && !order.on && !(order.wait > 0), chuaNhan = () => order.wait > 0 || moiDon(); // đang mời; chưa có cuốc nào để chạy
 const nhanDon = () => { order.moi = 0; snd('pick'); say('Nhận đơn! Theo mũi tên nhé'); };
 function updateOrder(dt) {
   for (const n of npcs) n.t -= dt; npcs = npcs.filter(n => n.t > 0 || inView(n.cx, n.cy)); // xong việc thì đứng đó tới khi mình đi khuất
   const o = order;
-  if (o.wait > 0) { o.cho = (o.cho || 0) + dt; if ((o.wait -= dt) <= 0) { snd('pick'); buzz([60, 60, 60]); say(o.quen ? 'Khách quen gọi lại!' : o.tien ? 'Tiện đường! Đón nhanh +' + EXTRA_TIEN + 'k' : o.ride ? 'Có khách mới!' : 'Có đơn hàng mới!'); } return; }
+  if (o.wait > 0) { o.cho = (o.cho || 0) + dt; if (!(o.wait = Math.max(o.wait - dt, $('review').open ? .01 : 0))) { // đang xem đánh giá thì đơn mới chờ thẻ trống
+    snd('pick'); buzz([60, 60, 60]); say(o.quen ? 'Khách quen gọi lại!' : o.tien ? 'Tiện đường! Đón nhanh +' + EXTRA_TIEN + 'k' : o.ride ? 'Có khách mới!' : 'Có đơn hàng mới!'); } return; }
   if (moiDon()) { if ((o.moi -= dt) <= 0) nhanDon(); return; }
   o.t += dt; if (o.tien && !o.on && o.t > TIEN) o.tien = false;
   if (o.face && (o.face.t -= dt) <= 0) o.face = null;
@@ -1652,13 +1647,14 @@ const truot = new ResizeObserver(L => { for (const { target: e } of L) { const p
 // Thu phóng kiểu Dynamic Island: chỉ khung (::before) co giãn, lố một chút rồi về, viền không méo; khung xong thì nội dung mới hiện
 const lang = matchMedia('(prefers-reduced-motion:reduce)');
 const hien = (e, cho) => { if (!lang.matches) for (const [c, pseudoElement] of [...[...e.children].map(c => [c]), [e, '::after']]) c.animate([{ opacity: 0 }, { opacity: 0, offset: cho / (cho + 160) }, { opacity: 1 }], { duration: cho + 160, pseudoElement }); };
-const nay = (e, le, thu) => {                                      // le: mép trái, trên, phải, dưới của khung nhỏ/cũ so với e; thu: từ e về khung đó, xong giữ nguyên
-  if (lang.matches) return []; const b = e.clientLeft, k = n => ({ inset: [1, 2, 3, 0].map(i => le[i] * n - b + 'px').join(' ') }), pseudoElement = '::before';
-  if (thu) return [e.animate([k(0), k(1)], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards', pseudoElement }), ...[...e.children].map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 70, fill: 'forwards' }))];
-  hien(e, 340); return [e.animate([{ ...k(1), easing: 'cubic-bezier(.4,0,.2,1)' }, { ...k(-.08), offset: .62 }, { ...k(.025), offset: .82 }, k(0)], { duration: 420, pseudoElement })];
+const nay = (e, le) => {                                           // le: mép trái, trên, phải, dưới của khung cũ so với khung mới
+  if (lang.matches) return; const b = e.clientLeft, k = n => ({ inset: [1, 2, 3, 0].map(i => le[i] * n - b + 'px').join(' ') });
+  const chay = (x, k, o) => x.animate([{ ...k(1), easing: 'cubic-bezier(.4,0,.2,1)' }, { ...k(-.08), offset: .62 }, { ...k(.025), offset: .82 }, k(0)], { duration: 420, ...o });
+  for (let x = e; x = x.nextElementSibling;) chay(x, n => ({ transform: `translateY(${-le[3] * n}px)` })); // đèn, nhãn, sao bên dưới trượt theo mép khung
+  hien(e, 340); return chay(e, k, { pseudoElement: '::before' });
 };
 // Thẻ đơn đổi nội dung nhiều hay ít thì phóng ra hoặc thu lại từ cỡ cũ; lệch vài px thì thôi
-let coThe = [0, 0], dangNay = []; new ResizeObserver(() => {
+let coThe = [0, 0], dangNay; new ResizeObserver(() => {
   const e = $('order'), [w, h] = coThe, W = e.offsetWidth, H = e.offsetHeight; coThe = [W, H];
   if (w && W && Math.abs(W - w) + Math.abs(H - h) > 8) dangNay = nay(e, [(W - w) / 2, 0, (W - w) / 2, H - h]);
 }).observe($('order'));
@@ -1822,7 +1818,7 @@ function phone() {
   mo('dt'); snd('click');
 }
 $('nv').onclick = phone; $('dtDong').onclick = cat;
-for (const i of ['dt', 'cuoc', 'tin', 'bay', 'veNgu']) { // chạm ra ngoài máy cũng cất máy
+for (const i of ['dt', 'cuoc', 'tin', 'bay', 'veNgu', 'pause']) { // chạm ra ngoài máy cũng cất máy; ở Cài đặt là chơi tiếp
   $(i).addEventListener('click', e => { if (e.target === $(i) && performance.now() - $(i).shown > 400) cat(); });
   $(i).addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
   const b = $(i).querySelector('.cat'); if (b) b.onclick = cat;
@@ -1830,7 +1826,7 @@ for (const i of ['dt', 'cuoc', 'tin', 'bay', 'veNgu']) { // chạm ra ngoài má
 $('pause').querySelector('form').addEventListener('submit', cat);   // chơi tiếp, chơi lại hay nghỉ đều cất máy luôn
 $('apCuoc').onclick = () => { theCuoc($('cuocThe')); $('cuocY').textContent = `${save.stars.length ? score().toFixed(1) + '★' : 'Chưa có sao'}${streak > 1 ? ` · chuỗi ${streak}` : ''} · ${trips} cuốc ca này`; mo('cuoc'); snd('click'); };
 // Chạm thẻ đơn thì mở thẳng app Cuốc; hai màn trượt lên cùng lúc
-$('order').addEventListener('click', e => dangNay[0]?.playState === 'running' && e.stopPropagation(), true); // khung chưa co giãn xong thì chữ và nút chưa hiện, không nhận chạm
+$('order').addEventListener('click', e => dangNay?.playState === 'running' && e.stopPropagation(), true); // khung chưa co giãn xong thì chữ và nút chưa hiện, không nhận chạm
 $('order').onclick = e => { if (e.target.closest('button')) return;
   phone(); if ($('dt').open) { $('cuoc').classList.add('cung'); $('apCuoc').onclick(); } }; $('donMo').onkeydown = e => { if (e.key === 'Enter') $('order').onclick(e); };
 $('cuoc').addEventListener('close', () => $('cuoc').classList.remove('cung'));
@@ -1856,7 +1852,9 @@ $('apNgu').onclick = () => {
 $('apCai').onclick = () => { mo('pause'); snd('click'); };
 $('dtNgu').onclick = () => { cat(); endShift(true); };
 $('dtSua').onclick = () => { suaXe('Chú Bảy sửa'); cat(); say('Chú Bảy sửa xong, chạy êm ru!'); };
-addEventListener('pointerdown', () => { const d = $('review'); if (d.open && performance.now() - d.shown > 400) d.close(); }, true);
+let vuaDong = false; // chạm vào thẻ để tắt đánh giá thì thẻ co lại ngay, cú chạm đó không được rơi trúng nút hay nhãn khác
+addEventListener('click', e => { if (vuaDong && e.detail) { e.stopPropagation(); e.preventDefault(); } vuaDong = false; }, true);
+addEventListener('pointerdown', e => { const d = $('review'); vuaDong = d.open && !!e.target.closest?.('#order'); if (d.open && performance.now() - d.shown > 400) d.close(); }, true);
 addEventListener('keydown', e => { const d = $('review'); if (d.open && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') && performance.now() - d.shown > 400) d.close(); });
 $('fine').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); if (playing) grumble('phạt'); }); $('nga').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); }); $('news').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
 // Bấm vào ví: xem lịch sử, game dừng trong lúc xem

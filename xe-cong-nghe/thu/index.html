@@ -35,7 +35,7 @@ button:disabled{opacity:.65;cursor:default}#go{line-height:1.15}
 #right{display:flex;gap:6px;align-items:stretch}#stop{pointer-events:auto;display:block;margin:0;min-height:0;min-width:0;height:28px;width:42px;border-width:2px;border-radius:9px;box-sizing:border-box;padding:0;position:relative;background:linear-gradient(var(--ink),var(--ink)) calc(50% - 4px) 50%/4px 12px no-repeat,linear-gradient(var(--ink),var(--ink)) calc(50% + 4px) 50%/4px 12px no-repeat,var(--paper)}
 
 #mid{position:fixed;top:calc(42px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 24px)}#order{box-sizing:border-box;position:relative;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:9px;padding:6px 8px 7px;font-weight:700;width:max-content;max-width:min(300px,calc(100vw - 84px));text-align:center;line-height:1.1;pointer-events:auto;cursor:pointer}#order[hidden]{display:none}
-#order.on{padding-block:4px 9px}#order.cho1{padding-block:4px}#order.cho1 .don+.don{display:none}#trai,#side{position:relative;z-index:2}#order{z-index:1;background:none;border-color:transparent}#order::before,#review::before{content:'';position:absolute;z-index:-1;inset:-2px;box-sizing:border-box;margin:0;padding:0;background:var(--paper);border:2px solid var(--ink);border-radius:9px}#donMo{position:relative}#order.hang #donMo{padding-left:38px}#order.hang #donMo::before{content:'';position:absolute;left:-3px;top:50%;width:40px;height:40px;transform:translateY(-50%);background:url(hang.webp) calc(var(--hang) * -40px) 0/480px 80px no-repeat}#order.khach #donMo::before{background:url(khach_mat.webp) 0 calc(var(--hang) * -40px)/160px 480px no-repeat}
+#order.on{padding-block:4px 9px}#order.cho1{padding-block:4px}#order.cho1 .don+.don{display:none}#trai,#side{position:relative;z-index:2}#order{z-index:1;background:none;border-color:transparent}#order::before{content:'';position:absolute;z-index:-1;inset:-2px;box-sizing:border-box;margin:0;padding:0;background:var(--paper);border:2px solid var(--ink);border-radius:9px}#donMo{position:relative}#order.hang #donMo{padding-left:38px}#order.hang #donMo::before{content:'';position:absolute;left:-3px;top:50%;width:40px;height:40px;transform:translateY(-50%);background:url(hang.webp) calc(var(--hang) * -40px) 0/480px 80px no-repeat}#order.khach #donMo::before{background:url(khach_mat.webp) 0 calc(var(--hang) * -40px)/160px 480px no-repeat}
 #order:not(.cho1){padding-block:8px 9px}#order.on:not(.cho1){padding-block:3px 14px}#order.on::after{content:"";position:absolute;box-sizing:border-box;left:6px;right:6px;bottom:4px;height:9px;border:2px solid var(--ink);border-radius:5px;background:linear-gradient(90deg,var(--vach,#2f9e4f) calc(var(--left,0)*100%),#fff 0)}#order.sapTre{--vach:var(--yellow)}#order.gapTre{--vach:var(--red)}
 #sao{display:flex;gap:3px}#sao[hidden]{display:none}#sao.noi{visibility:hidden}#sao svg{width:14px;height:14px;background:var(--sao) 0 0/200% 100%}#sao path{display:none}#sao .lit{background-position:100% 0;filter:drop-shadow(0 0 3px #ffc83d)}.don{display:flex;justify-content:center;align-items:center}.don p{margin:0;min-width:0;overflow:hidden;white-space:nowrap}.don span{display:inline-block;padding:0 5px;vertical-align:top}
 .don .dai{-webkit-mask:linear-gradient(90deg,#0000,#000 5px calc(100% - 5px),#0000);mask:linear-gradient(90deg,#0000,#000 5px calc(100% - 5px),#0000)}.don .dai span{animation:truot var(--t) linear infinite}@keyframes truot{0%,16%{transform:none}50%,66%{transform:translateX(var(--d))}100%{transform:none}}@media(prefers-reduced-motion:reduce){.don p{white-space:normal}.don .dai span{animation:none}}
@@ -46,7 +46,6 @@ button:disabled{opacity:.65;cursor:default}#go{line-height:1.15}
 #msg{position:fixed;left:0;right:0;top:max(30%,268px);text-align:center;pointer-events:none;padding:0 16px;font:700 30px/1.25 So0,Handjet,ui-monospace,monospace;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .25s}
 #msg.on{opacity:1}
 @keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}}
-@media(prefers-reduced-motion:reduce){#review{animation:none}}
 #menu{position:fixed;inset:auto 0 0;background:var(--yellow);border-top:6px solid var(--ink);padding:14px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:grid;justify-items:center;gap:10px;text-align:center}
 h1{margin:0;font-size:clamp(46px,14vw,68px);line-height:1;color:var(--red)}
 #menu p{margin:0;max-width:44ch}
@@ -59,8 +58,8 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:2px}
 dialog{border:5px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);padding:18px 20px;width:min(300px,86vw);text-align:center}
 dialog::backdrop{background:rgba(20,17,28,.6)}
 dialog h2{margin:0;font:700 32px/1.2 So0,Handjet,ui-monospace,monospace;color:var(--red)}
-#fine p{margin:4px 0}#fine,#nga{cursor:pointer;outline:none}#review{position:fixed;inset:0 0 auto;height:fit-content;z-index:5}#review[open]{display:grid;grid-template-columns:108px 1fr;gap:0 10px;align-items:center}#review p{grid-column:1/-1}dialog .tap{font-size:16px;opacity:.7;margin-top:10px}
-#review h2{font-size:19px;color:var(--ink)}#reviewPic{width:108px;height:72px}
+#fine p{margin:4px 0}#fine,#nga{cursor:pointer;outline:none}#order:has(>#review[open]){width:min(300px,100vw - 84px);padding:9px 10px 10px!important}#order:has(>#review[open])>:not(#review){display:none}#order:has(>#review[open])::after{display:none}#review{position:static;width:auto;margin:0;padding:0;border:0;background:none;outline:none;text-align:left;font-size:17px;font-weight:400;line-height:1.2}#review p{margin:4px 0 0}#review[open]{display:grid;grid-template-columns:90px 1fr;gap:0 10px;align-items:center}#review p{grid-column:1/-1}dialog .tap{font-size:16px;opacity:.7;margin-top:10px}
+#review h2{font-size:19px;line-height:1.1;color:var(--ink)}#reviewPic{width:90px;height:60px}
 #reviewStars{display:block;font-size:24px;line-height:1.1;color:#b8741a}#review.bad #reviewStars{color:var(--red)}
 #reviewExtra{font-weight:700}#reviewExtra:empty,#reviewTip:empty{display:none}
 #reviewPay{font:700 30px/1.1 So0,Handjet,ui-monospace,monospace;color:#23793b}#reviewTip{display:inline-block;margin-left:8px;vertical-align:4px;font-size:16px;background:var(--yellow);border-radius:6px;padding:1px 8px}
@@ -135,17 +134,17 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 .may .lui{display:none}#dt[open]~.may .lui{display:block;float:left;position:relative;width:26px;min-height:0;height:26px;margin:8px 4px 0 -8px;padding:0;border:0;background:none;color:#fff;font-size:30px;line-height:22px}.lui::after{content:'';position:absolute;inset:-9px}
 #tinList{padding-inline:0}#tinList li{border-bottom:2px dashed #b9afd0;position:relative;font-size:15px;line-height:1.15;text-align:center}#tinList button{display:flex;gap:9px;align-items:flex-start;width:100%;margin:0;padding:7px 9px 7px 11px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;text-transform:none;letter-spacing:normal}#tinList button:active{background:#d3c8ea}#tinList button>div{flex:1;min-width:0}#tinList .mo{align-self:center;font-size:24px;color:#6b5d63}#tinList p{display:flex;justify-content:space-between;margin:0}#tinList p b{font-size:17px}#tinList time{color:#6b5d63}#tinList .moi::before{content:'';position:absolute;left:44px;top:5px;width:9px;height:9px;border:2px solid var(--ink);border-radius:50%;background:var(--red);z-index:1}
 .ava{flex:none;box-sizing:border-box;width:44px;height:44px;border:2px solid var(--ink);border-radius:50%;background:var(--paper) url(khach_mat.webp) 0 0/400% auto}.ava.bay{background:var(--paper) url(nhan.webp?20) 94.12% 50%/1800% 100%}.ava.app{background:var(--paper) url(emoji.webp) 73.91% 50%/2400% 100%}
-.noi{display:flex;gap:9px;align-items:flex-end;margin-bottom:12px}.noi p{margin:0;padding:8px 11px;background:var(--paper);border:2px solid var(--ink);border-radius:14px 14px 14px 3px;font-size:17px}#dtNgu{background:#2b3170}#dtSua{background:#23793b}.may .cat,#dtDong{background:var(--paper);color:var(--ink)}
+.noi{display:flex;gap:9px;align-items:flex-end;margin-bottom:12px}.noi p{margin:0;padding:8px 11px;background:var(--paper);border:2px solid var(--ink);border-radius:14px 14px 14px 3px;font-size:17px}#dtNgu{background:#2b3170}#dtSua{background:#23793b}.may .cat{position:absolute;left:0;right:0;top:-53px;width:auto;min-height:36px;padding:4px 0;border:0;background:none;color:#fff;font-size:18px;text-transform:none;text-shadow:0 2px 0 var(--ink),1px 0 0 var(--ink),-1px 0 0 var(--ink)}/* lời nhắc nằm ngoài máy; chạm đâu ngoài máy cũng cất */.may:has(>.cat),#dt[open]~.may,#pause[open]~#mixer{--t:max(56px + env(safe-area-inset-top),100dvh - var(--h) + 24px)}#dt:has(~.may[open])>.cat,#pause:has(~#mixer[open])>.cat{visibility:hidden}
 /* mời cuốc: năm giây đầu được bỏ, vạch trong nút chạy hết thì tự nhận */
 #moi{display:flex;gap:6px;margin-top:6px}#moi[hidden],#moiY[hidden]{display:none}#moiY{display:block;margin-top:3px;font-size:16px;color:#23793b}#order button{pointer-events:auto;min-width:0;min-height:44px;padding:2px 9px;border-width:2px;font-size:17px}#moi button{flex:1}#nhan,#gan{background:#23793b;color:#fff}#gan{width:100%;margin:6px 0 0}#bo{background:linear-gradient(90deg,var(--yellow) calc(var(--con,1)*100%),#fff 0)}
 @media(prefers-reduced-motion:no-preference){#nv.reng{animation:reng .35s linear infinite}}@keyframes reng{25%{transform:rotate(-11deg) translateY(-4px)}75%{transform:rotate(-1deg) translateY(-4px)}}
 .may .day>button+button,.man>button+button{margin-top:8px}.man>button{background:var(--paper);color:var(--ink)}
-#dt[open]~.may,#pause[open]~#mixer,#ca[open]~#tiem{animation:none}#dt[open]~#cuoc.cung{animation:dt .22s ease-out}#review[open]{animation:none}#review{border-radius:12px;transition:display .32s allow-discrete}#review{background:none;border-color:transparent;box-shadow:none}#review::before{grid-column:auto;inset:-3px;border-width:3px;border-radius:12px;box-shadow:0 5px 0 rgba(20,17,28,.35)}#review:not([open]){pointer-events:none}#dt[open]~.may::backdrop,#pause[open]~#mixer::backdrop,#ca[open]~#tiem::backdrop{background:none}/* chuyển màn trên cùng một máy, không trồi thêm máy nữa */
+#dt[open]~.may,#pause[open]~#mixer,#ca[open]~#tiem{animation:none}#dt[open]~#cuoc.cung{animation:dt .22s ease-out}#dt[open]~.may::backdrop,#pause[open]~#mixer::backdrop,#ca[open]~#tiem::backdrop{background:none}/* chuyển màn trên cùng một máy, không trồi thêm máy nữa */
 /* tin nhắn đẩy của app: trượt từ mép trên, không che xe đang chạy */
-.bao{box-sizing:border-box;width:min(350px,94vw);margin:calc(44px + env(safe-area-inset-top)) auto auto;padding:9px 12px;border-width:3px;border-radius:18px;cursor:pointer;outline:none;box-shadow:0 5px 0 rgba(20,17,28,.35);text-align:left;font-size:17px;line-height:1.2}
-.bao::before{content:'Xế Công Nghệ · vừa xong';display:block;grid-column:1/-1;margin:-9px -12px 7px;padding:4px 14px;background:var(--blue);color:#fff;border-radius:14px 14px 0 0;font-size:15px;font-weight:700}
-.bao p{margin:4px 0 0}.bao h2{font-size:22px;line-height:1.1}
-@media(prefers-reduced-motion:no-preference){.may[open]{animation:dt .22s ease-out}.bao[open]{animation:bao .22s ease-out}}@keyframes bao{from{transform:translateY(-120%)}}@keyframes dt{from{transform:translateY(70%) rotate(-5deg);pointer-events:none}99%{pointer-events:none}}/* đang trượt thì chưa nhận chạm, khỏi mua nhầm */
+
+
+
+@media(prefers-reduced-motion:no-preference){.may[open]{animation:dt .22s ease-out}}@keyframes dt{from{transform:translateY(70%) rotate(-5deg);pointer-events:none}99%{pointer-events:none}}/* đang trượt thì chưa nhận chạm, khỏi mua nhầm */
 @media(max-height:600px){.the{padding-block:3px;margin-bottom:8px}.man{padding-top:12px}#dtApp{gap:6px 0;padding-top:4px}}
 </style>
 </head>
@@ -154,7 +153,7 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 <div id="hud" hidden>
   <time id="gio" title="Giờ trong game"></time>
   <div id="trai"><button class="sign" id="purse" title="Ví" aria-haspopup="dialog"><span id="score">0</span></button><b id="luck" role="button" tabindex="0"><i></i></b><b id="xeHao" hidden></b><b id="met" hidden></b></div>
-  <div id="mid"><div id="order" hidden><div id="donMo" role="button" tabindex="0" title="Mở app Cuốc"><div class="don"><p><span id="donViec"></span></p></div><div class="don"><p><span id="donNoi"></span></p></div><span id="moiY" hidden></span></div><div id="moi" hidden><button id="bo" type="button">Bỏ qua</button><button id="nhan" type="button">Nhận đơn</button></div><button id="gan" type="button" hidden>Nhận cuốc gần</button></div><div id="side"><div id="tags"></div></div><div id="light" role="img"><div id="lamps"><i style="--on:#ff3b30;--off:#5a2422"></i><i style="--on:#ffc83d;--off:#5c4a20"></i><i style="--on:#3ddc68;--off:#1f4a2c"></i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="#6dff8f" stroke-width="2.8"/></svg></div></div><div id="sao" role="img" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg></div></div><button id="nv" type="button" aria-haspopup="dialog"><s id="nvHinh"></s><span id="nvSum"></span><i id="nvCa"></i></button>
+  <div id="mid"><div id="order" hidden><div id="donMo" role="button" tabindex="0" title="Mở app Cuốc"><div class="don"><p><span id="donViec"></span></p></div><div class="don"><p><span id="donNoi"></span></p></div><span id="moiY" hidden></span></div><div id="moi" hidden><button id="bo" type="button">Bỏ qua</button><button id="nhan" type="button">Nhận đơn</button></div><button id="gan" type="button" hidden>Nhận cuốc gần</button><dialog id="review" aria-labelledby="reviewWho"><canvas id="reviewPic" width="288" height="192" aria-hidden="true"></canvas><div><h2 id="reviewWho"></h2><span id="reviewStars" role="img"></span><strong id="reviewPay"></strong><b id="reviewTip"></b></div><p id="reviewText"></p><p id="reviewExtra"></p></dialog></div><div id="side"><div id="tags"></div></div><div id="light" role="img"><div id="lamps"><i style="--on:#ff3b30;--off:#5a2422"></i><i style="--on:#ffc83d;--off:#5c4a20"></i><i style="--on:#3ddc68;--off:#1f4a2c"></i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="#6dff8f" stroke-width="2.8"/></svg></div></div><div id="sao" role="img" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg></div></div><button id="nv" type="button" aria-haspopup="dialog"><s id="nvHinh"></s><span id="nvSum"></span><i id="nvCa"></i></button>
   <div id="right"><div class="sign" id="rating" title="Đánh giá" aria-label="Đánh giá" role="group"><span id="rate">–</span></div><button id="stop" aria-label="Tạm dừng"></button></div>
 </div>
 <div id="msg" role="status"></div>
@@ -177,7 +176,7 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
   <div class="man"><div class="the cuoc" id="dtCuoc"></div>
   <div id="dtApp"><button id="apCuoc" type="button"><i style="background-color:#ffc83d"><s class="ic em" style="background-position-x:4.35%"></s><u id="nvViec"></u></i>Cuốc</button><button id="apVi" type="button"><i style="background-color:#23793b"><s class="ic em" style="background-position-x:100.00%"></s></i>Ví</button><button id="apTin" type="button"><i style="background-color:#6fd08a"><svg class="ic" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 2h14v9H8v1H7v1H6v1H4v-3H1z" fill="#1d1a26"/><path d="M2 3h12v7H7v1H6v1H5v-2H2z" fill="#fff"/><path d="M4 5h8v1H4zM4 7h5v1H4z" fill="#23793b"/></svg><u id="soTin"></u></i>Tin nhắn</button>
   <button id="apBay" type="button"><i style="background-color:#3b8fd6"><s class="ic nh" style="background-position-x:94.12%"></s><u id="soBay"></u></i>Chú Bảy</button><button id="apNgu" type="button"><i style="background-color:#2b3170"><s class="ic nh" style="background-position-x:47.06%"></s><u id="soNgu"></u></i>Về ngủ</button><button id="apCai" type="button"><i style="background-color:#8d87a3"><svg class="ic" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h4v2h2V1h2v1h1v2h-1v2h2v4h-2v2h1v2h-1v1h-2v-1h-2v2H6v-2H4v1H2v-1H1v-2h1v-2H0V6h2V4H1V2h1V1h2v1h2z" fill="#1d1a26"/><path d="M7 1h2v2h3V2h1v1h1v1h-1v3h2v2h-2v3h1v1h-1v1h-1v-1H9v2H7v-2H4v1H3v-1H2v-1h1V9H1V7h2V4H2V3h1V2h1v1h3z" fill="#c9c6d6"/><path d="M6 6h4v4H6z" fill="#1d1a26"/><path d="M7 7h2v2H7z" fill="#77708c"/></svg></i>Cài đặt</button></div></div>
-  <div class="day"><button id="dtDong" type="button" autofocus>Cất máy</button></div>
+  <button id="dtDong" class="cat" type="button" autofocus>Bấm để cất điện thoại</button>
 </dialog>
 <dialog id="cuoc" class="may" aria-labelledby="cuocTitle">
   <div class="dau"><h2 id="cuocTitle">Cuốc</h2><p id="cuocY"></p></div>
@@ -185,29 +184,31 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
   <div class="the"><p><b>Tiền ca này</b><span id="caGio"></span></p><b id="caNow"></b><i id="caVach" class="vach"></i></div>
   <div class="the"><p><b>Nhiệm vụ</b><span>+30k mỗi việc</span></p><ul id="tasks"></ul></div>
   <div class="the" id="level"><b id="levelName"></b><i></i><span id="levelNext"></span></div></div>
-  <div class="day"><button class="cat" type="button" autofocus>Cất máy</button></div>
+  <button class="cat" type="button" autofocus>Bấm để cất điện thoại</button>
 </dialog>
 <dialog id="tin" class="may" aria-labelledby="tinTitle">
   <div class="dau"><h2 id="tinTitle">Tin nhắn</h2><p id="tinY"></p></div>
   <ul class="man" id="tinList" tabindex="0"></ul>
-  <div class="day"><button class="cat" type="button" autofocus>Cất máy</button></div>
+  <button class="cat" type="button" autofocus>Bấm để cất điện thoại</button>
 </dialog>
 <dialog id="bay" class="may" aria-labelledby="bayTitle">
   <div class="dau"><h2 id="bayTitle">Chú Bảy</h2><p>Sửa xe tận nơi, có ghi nợ</p></div>
   <div class="man"><div class="noi"><i class="ava bay"></i><p id="bayLoi"></p></div>
   <div class="the"><p><b>Hao mòn</b><b id="bayMon"></b></p><i id="bayVach" class="vach do"></i><div id="bayGia" class="nho"></div></div></div>
-  <div class="day"><button id="dtSua" type="button"></button><button class="cat" type="button" autofocus>Cất máy</button></div>
+  <div class="day"><button id="dtSua" type="button"></button></div>
+  <button class="cat" type="button" autofocus>Bấm để cất điện thoại</button>
 </dialog>
 <dialog id="veNgu" class="may" aria-labelledby="nguTitle">
   <div class="dau"><h2 id="nguTitle">Về ngủ</h2><p>Tắt app, tan ca sớm</p></div>
   <div class="man"><div class="the"><p><b>Đang mệt</b><b id="nguMet"></b></p><i id="nguVach" class="vach do"></i><div id="nguY" class="nho"></div></div></div>
-  <div class="day"><button id="dtNgu" type="button"></button><button class="cat" type="button" autofocus>Cất máy</button></div>
+  <div class="day"><button id="dtNgu" type="button"></button></div>
+  <button class="cat" type="button" autofocus>Bấm để cất điện thoại</button>
 </dialog>
 <dialog id="pause" class="may" aria-labelledby="pauseTitle"><form method="dialog">
   <div class="dau"><h2 id="pauseTitle">Cài đặt</h2><p>Đã tạm dừng</p></div>
   <div class="man"><button id="mix" type="button">Cài đặt âm thanh</button><button id="again">Chơi lại</button><button id="rest">Nghỉ, đổi xe</button><button id="wipe" type="button">Xoá dữ liệu</button></div>
-  <div class="day"><button autofocus>Chơi tiếp</button></div>
-</form></dialog>
+</form>
+  <button class="cat" type="button" autofocus>Bấm để chơi tiếp</button></dialog>
 <dialog id="mixer" class="may" aria-labelledby="mixerTitle"><form method="dialog">
   <div class="dau"><h2 id="mixerTitle">Âm thanh</h2></div>
   <div class="man"><div class="the" id="channels"></div>
@@ -251,15 +252,6 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
   <p id="newsText"></p></div>
   <p class="tap" id="newsOk"></p>
 </dialog>
-<dialog id="review" class="bao" aria-labelledby="reviewWho">
-  <canvas id="reviewPic" width="288" height="192" aria-hidden="true"></canvas>
-  <div><h2 id="reviewWho"></h2>
-  <span id="reviewStars" role="img"></span>
-  <strong id="reviewPay"></strong>
-  <b id="reviewTip"></b></div>
-  <p id="reviewText"></p>
-  <p id="reviewExtra"></p>
-</dialog>
 <dialog id="nga" aria-labelledby="ngaWhat">
   <canvas id="ngaPic" width="480" height="400" aria-hidden="true"></canvas><b id="ngaSay"></b>
   <h2 id="ngaWhat"></h2>
@@ -274,8 +266,8 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
   <p id="fineLeft"></p>
   <p class="tap" id="fineTap"></p>
 </dialog>
-<script src="am_thanh.js?v=1798129533"></script>
-<script src="dau.js?v=1798129533"></script><script src="thu/game.js?v=1798129533"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
+<script src="am_thanh.js?v=1798131248"></script>
+<script src="dau.js?v=1798131248"></script><script src="thu/game.js?v=1798131248"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
 if (!location.search.includes('tay')) { const t = setInterval(() => { const go = document.getElementById('go'); if (!window.T || !T.me || go.disabled) return; clearInterval(t); go.click(); const j = document.createElement('script'); j.src = 'thu/lai.js?' + Date.now(); document.body.append(j); }, 300); }
 </script>
 </body>
