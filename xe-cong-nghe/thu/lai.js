@@ -29,7 +29,7 @@
     <h4>Cố tình đâm</h4><div class=luoi>${keo('Chó mèo', 'dPet', 0, 100, 10)}${keo('Người', 'dBo', 0, 100, 10)}${keo('Xe máy', 'dMay', 0, 100, 10)}${keo('Ô tô', 'dOto', 0, 100, 10)}</div>
     ${keo('<strong>Cố tình phạm luật</strong>', 'bad', 0, 100, 10)}
     <div class=lk>${bat('Đèn đỏ', 'den')}${bat('Vỉa hè', 'he')}${bat('Ngược chiều', 'nguoc')}${bat('<span title="Gặp CSGT là phạm">Gặp CSGT</span>', 'bait')}</div>
-    <div class=lk style="border-top:1px solid #fff3;margin-top:4px;padding-top:2px">${bat('Nhận cuốc gần', 'gan')}<button type=button data-o=xoa>Đếm lại</button><select data-o=dip aria-label="Trang trí"><option value="">Dịp: theo ngày</option><option value=khong>Dịp: không</option><option value=noel>Noel</option><option value=duong>Tết Dương</option><option value=tet>Tết Nguyên Đán</option><option value=le>30/4, 2/9</option><option value=thu>Trung Thu</option></select></div>
+    <div class=lk style="border-top:1px solid #fff3;margin-top:4px;padding-top:2px">${bat('Nhận cuốc gần', 'gan')}<button type=button data-o=xoa>Đếm lại</button><button type=button data-o=test>Test giao diện</button><select data-o=dip aria-label="Trang trí"><option value="">Dịp: theo ngày</option><option value=khong>Dịp: không</option><option value=noel>Noel</option><option value=duong>Tết Dương</option><option value=tet>Tết Nguyên Đán</option><option value=le>30/4, 2/9</option><option value=thu>Trung Thu</option></select></div>
     <div data-o=info style="margin-top:4px;color:#ffd84a"></div>
     <div data-o=stat style="opacity:.85;white-space:pre-line"></div></details>
     <details open style="margin-top:6px;border-top:1px solid #fff4;padding-top:4px"><summary style="cursor:pointer;font-weight:700">Hiệu năng <b data-o=fps></b></summary>
@@ -58,6 +58,87 @@
   ui.querySelector('[data-o=hetca]').onclick = () => { T.ca = Math.min(T.ca, 1); };
   ui.querySelector('[data-o=xoa]').onclick = () => { for (const k in S) if (k !== 'don') S[k] = 0; };
   document.body.appendChild(ui);
+  // Test giao diện: tự mở lần lượt mọi màn hình và tính năng, mỗi cảnh đứng yên theo thanh "Đóng hộp", kiểm cảnh đó có hiện đúng không rồi báo tổng kết
+  ui.querySelector('[data-o=test]').onclick = () => {
+    if (window.__test) return; const $ = id => document.getElementById(id), G = T.gd, mo = id => $(id).open, hien = id => $(id).offsetHeight > 0, bam = id => $(id).click();
+    const troi = h => { for (let t = 0; t < 400; t++) { T.sky = t; if (Math.abs(T.gio() - h) < .1) return; } };
+    const don = (ride, them = {}) => { for (let i = 0; i < 80; i++) { G.don(); if (T.order.ride === ride) break; } Object.assign(T.order, { bom: false, wait: 0, moi: 0, rush: false, quen: false, tien: false }, them); };
+    const cho = (ride, phan) => { don(ride, { on: true }); G.diem(); T.order.t = T.order.par * phan; }, giu = o => () => Object.assign(T.order, o), the = re => re.test($('order').innerText);
+    const app = nut => () => { G.dt(); if (nut) bam(nut); }, sao = (n, ride) => () => { don(ride, { stars: n, why: n < 5 ? 'Trễ' : '' }); G.danhGia({ ...T.order }, T.order.g, n > 3 ? '😍' : '😡', n * 17, n > 4 ? 20 : 0, ''); T.order.wait = 9; };
+    const may0 = f => { const r = Math.random; Math.random = () => 0; try { f(); } finally { Math.random = r; } }, day = h => () => { troi(h); G.dream(true); }, xe1 = v => () => { don(false, { wait: 9 }); xe().hao = v; };
+    // [tên, cách mở, cách kiểm, giữ nguyên trạng thái trong lúc xem]
+    const C = [
+      ['Hướng dẫn người mới', () => { T.save.hoc = 0; don(false); }, () => hien('hoc')],
+      ['Thẻ: đang chờ cuốc', () => don(false, { wait: 9, slow: false }), () => the(/chờ cuốc mới/), giu({ wait: 9, cho: 0 })],
+      ['Thẻ: ế khách, cuốc gần', () => don(false, { wait: 15, slow: true }), () => hien('gan') && the(/Ế quá/), giu({ wait: 15, cho: 9 })],
+      ['Thẻ: đơn hàng mới', () => don(false, { moi: 5 }), () => hien('nhan') && hien('bo') && the(/Đơn mới/)],
+      ['Thẻ: khách mới', () => don(true, { moi: 5 }), () => hien('nhan') && the(/Khách mới/)],
+      ['Đi lấy hàng, mũi tên vàng', () => don(false), () => !hien('moi') && the(/^\s*Lấy/)],
+      ['Đi đón khách', () => don(true), () => the(/^\s*Đón/)],
+      ['Đang giao, còn nhiều giờ', () => cho(false, .1), () => $('order').matches('.on:not(.sapTre,.gapTre)')],
+      ['Đang chở, còn dưới nửa giờ', () => cho(true, .6), () => $('order').matches('.on.sapTre')],
+      ['Sắp trễ', () => cho(false, .85), () => $('order').matches('.on.gapTre')],
+      ['Địa chỉ dài thì trượt ngang', () => { cho(false, .2); T.goal.place = 'Công Ty Trách Nhiệm Hết Hạn, Đường Kẹt Cứng'; }, () => !!document.querySelector('#order .dai')],
+      ['Đánh giá 5 sao, có tip', sao(5, false), () => mo('review') && $('review').parentNode === $('order')],
+      ['Đánh giá thấp', sao(2, true), () => mo('review') && $('review').matches('.bad')],
+      ['Nhãn: mưa, hoả tốc, khách quen, chuỗi', () => { don(true, { rush: true, quen: true }); T.shift = 1; T.streak = 4; }, () => document.querySelectorAll('#tags b').length >= 4],
+      ['Nhãn: cao điểm', () => { don(false); T.shift = 2; }, () => !!document.querySelector('#tags .cao')],
+      ['Đêm, đèn đường', () => { don(false); troi(22); }, () => T.dark > .5 && !!document.querySelector('#tags .dem')],
+      ['Buồn ngủ', () => { don(false, { wait: 9 }); T.save.met = .7; }, () => $('met').matches('.ngu')],
+      ['Mệt lả, nhoè hình', () => { don(false); T.save.met = .97; }, () => $('met').matches('.la')],
+      ['Hên 100%', () => { don(false, { wait: 9 }); G.luck = 1; }, () => T.luck === 1 && hien('luck')],
+      ['Xui 10%', () => { don(false, { wait: 9 }); G.luck = .1; }, () => T.luck === .1 && hien('luck')],
+      ['Xe hao mòn', xe1(.6), () => $('xeHao').matches('.mon')], ['Xe rệu rã', xe1(.85), () => $('xeHao').matches('.reu')],
+      ['Bảng chú thích', () => { don(true, { rush: true }); T.shift = 1; setTimeout(G.chu, 150); }, () => mo('chu') && $('chuList').children.length > 1],
+      ['Điện thoại: màn chính', app(), () => mo('dt')], ['App Cuốc', app('apCuoc'), () => mo('cuoc')], ['App Ví', app('apVi'), () => mo('history')], ['App Tin nhắn', app('apTin'), () => mo('tin')],
+      ['App Chú Bảy', () => { xe().hao = .6; app('apBay')(); }, () => mo('bay')], ['App Về ngủ', app('apNgu'), () => mo('veNgu')], ['App Cài đặt', app('apCai'), () => mo('pause')], ['Chỉnh âm thanh', () => { app('apCai')(); bam('mix'); }, () => mo('mixer')],
+      ['Tin: lên cấp', () => G.news('Lên cấp!', 'Bạn đã thành Xế cứng. Mỗi đơn được thưởng thêm 10%.', 'chạy tiếp', 'good'), () => mo('news') && $('news').matches('.tot')],
+      ['Tin: app cảnh cáo', () => G.news('App cảnh cáo', 'Điểm của bạn chỉ còn 3.1★. Xuống dưới 2.5★ là bị khoá tài khoản.', 'hứa chạy cẩn thận', 'bad'), () => mo('news')],
+      ['Tin: khoá tài khoản', () => G.news('App khoá tài khoản', 'Điểm còn 2.4★, dưới 2.5★. Bạn phải làm lại từ Xế mới. Tiền và xe vẫn còn nguyên.', 'lập tài khoản mới', 'bad'), () => mo('news')],
+      ['Ngã xe', () => { don(false, { wait: 9 }); G.nga(5, 'Đâm người đi bộ!'); }, () => mo('nga')],
+      ...['Leo vỉa hè', 'Chạy ngược chiều', 'Vượt đèn đỏ'].map(w => ['Phạt: ' + w.toLowerCase(), () => { G.luck = 0; G.phat(w); }, () => mo('fine') && !$('fine').matches('.tha')]),
+      ['CSGT nhắc nhở, không phạt', () => { G.luck = 1; may0(() => G.phat('Vượt đèn đỏ')); }, () => mo('fine') && $('fine').matches('.tha')],
+      ['Tai nạn: đền và phạt', () => { G.luck = 0; G.phat('Gây tai nạn', [0, 15, 'xe máy', 15]); }, () => mo('fine') && $('fine').matches('.gop')],
+      ['Tai nạn: thương lượng, tha phạt', () => { G.luck = 1; may0(() => G.phat('Gây tai nạn', [0, 15, 'xe máy', 0])); }, () => mo('fine') && $('fine').matches('.gop.tha')],
+      ['Xe hỏng giữa ca', () => { xe().hao = .95; G.hong(); }, () => mo('hong')],
+      ['Tan ca, đạt mốc', () => { T.save.moc = 300; G.tien = 420; G.tanCa(); }, () => mo('ca') && hien('caGo')],
+      ['Tan ca, kiệt sức', () => { T.save.met = 1; G.tanCa(); }, () => mo('ca') && !hien('caGo')],
+      ['Tiệm sửa xe', () => { G.tanCa(); bam('caTiem'); }, () => mo('tiem')],
+      ['Cảnh ngủ', () => G.dream(), () => mo('canh') && !$('canh').matches('.sang')],
+      ...[['bình minh', 5.5, 'som'], ['buổi sáng', 9, 'sang2'], ['trưa', 12.5, 'trua'], ['chiều', 16, 'chieu'], ['tối', 20, 'toi'], ['khuya', 23, 'khuya']].map(([t, h, c]) => ['Ngủ dậy: ' + t, day(h), () => mo('canh') && $('canh').matches('.sang.' + c)]),
+      ['Nhắc xoay dọc máy', () => $('doc').showModal(), () => mo('doc')],
+      ['Màn chọn xe', () => G.over(), () => hien('menu')],
+    ];
+    // về lại đường phố bình thường trước mỗi cảnh
+    const sach = () => {
+      for (const d of [...document.querySelectorAll('dialog[open]')].reverse()) { d.returnValue = 'ok'; d.id === 'ca' || d.id === 'canh' ? d.id === 'canh' ? d.close('ok') : bam('caGo') : d.close('ok'); }
+      Object.assign(T.save, { met: .1, hoc: 1 }); xe().hao = .1; T.shift = 0; T.streak = 0; G.luck = .5; troi(8); if (!T.playing) bam('go'); G.say('');
+    };
+    const nen = document.createElement('div'); nen.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99;pointer-events:auto'; const R = nen.attachShadow({ mode: 'open' }); nen.id = 'testUI';
+    R.innerHTML = `<style>div{display:flex;align-items:center;gap:2px;padding:0 6px;background:#141820ee;color:#fff;font:13px/1.25 system-ui,sans-serif}span{flex:1;min-width:0}b{color:#ffd84a}button{all:unset;cursor:pointer;min-width:38px;height:40px;text-align:center;font-size:17px;color:#9fd0ff}button:focus-visible{outline:2px solid #ffd84a}ul{margin:0;padding:8px 14px 4px 28px;background:#141820ee;color:#ff9a8f;font:13px/1.35 system-ui,sans-serif;max-height:40vh;overflow:auto}</style><ul hidden></ul><div><span role=status></span><button title="Cảnh trước">‹</button><button title="Dừng, chạy tiếp">⏸</button><button title="Cảnh sau">›</button><button title="Thoát">✕</button></div>`;
+    for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'keydown']) nen.addEventListener(ev, e => e.stopPropagation());
+    const chu = R.querySelector('span'), [lui, dung, toi, thoat] = R.querySelectorAll('button'), kq = [], loi = e => { V.loi = e.message || String(e.reason); }, V = window.__test = { i: -1, t: 0, dung: false, loi: '', kq, n: C.length, xong: false, ten: C.map(c => c[0]) }, cu = P.on;
+    P.on = false; T.stick.on = false; ui.style.display = 'none'; addEventListener('error', loi); addEventListener('unhandledrejection', loi);
+    const cham = () => { // chấm cảnh đang xem: đúng màn hình, không tràn ngang, không có lỗi mã
+      if (V.i < 0 || V.i >= C.length) return; const d = [...document.querySelectorAll('dialog[open]')].pop(), b = d?.getBoundingClientRect(); let ok = false; try { ok = C[V.i][2](); } catch (e) { loi(e); }
+      kq[V.i] = V.loi ? 'lỗi mã: ' + V.loi : !ok ? 'không hiện đúng' : b && (b.left < -1 || b.right > innerWidth + 1) ? 'tràn ngang' : '';
+    };
+    const den = i => {
+      V.i = Math.max(0, i); V.t = 0; V.loi = ''; V.xong = V.i >= C.length; sach();
+      if (V.xong) { const hu = kq.flatMap((k, j) => k ? [`${C[j][0]}: ${k}`] : []), ul = R.querySelector('ul'); chu.innerHTML = `<b>${kq.filter(k => k === '').length}/${C.length} cảnh đạt</b>${hu.length ? '' : ', không thấy lỗi'}`; ul.hidden = !hu.length; ul.replaceChildren(...hu.map(t => Object.assign(document.createElement('li'), { textContent: t }))); return; }
+      R.querySelector('ul').hidden = true; chu.textContent = `${V.i + 1}/${C.length} · ${C[V.i][0]}`;
+      setTimeout(() => { if (window.__test !== V || V.t > .3) return; try { C[V.i]?.[1](); } catch (e) { loi(e); } }, 120); // chờ các hộp vừa đóng báo xong
+    };
+    const nhip = setInterval(() => {
+      const cha = [...document.querySelectorAll('dialog[open]:not(#review)')].pop() || document.body; if (nen.parentNode !== cha) cha.append(nen); const tren = cha !== document.body || !$('menu').hidden; nen.style.top = tren ? 0 : 'auto'; nen.style.bottom = tren ? 'auto' : 0; // hộp thoại khoá mọi thứ bên ngoài nên thanh này phải nằm trong hộp trên cùng; nằm trên đỉnh để không che nút ở đáy điện thoại
+      T.me.hurt = 1; T.me.v = 0; T.ca = 200; T.stick.on = false; if (V.xong) return;
+      C[V.i][3]?.(); if (T.order.moi > 0) T.order.moi = 4; V.t += .05; const du = Math.max(P.close, /^Ngã xe/.test(C[V.i][0]) ? 2.4 : 1);
+      if (V.t >= du - .1 && kq[V.i] === undefined || V.t < du && V.t > du - .06) cham(); if (V.t >= du && !V.dung) den(V.i + 1);
+    }, 50);
+    lui.onclick = () => den(V.i - 1); toi.onclick = () => { if (!V.xong) { cham(); den(V.i + 1); } }; dung.onclick = () => { V.dung = !V.dung; dung.textContent = V.dung ? '▶' : '⏸'; };
+    thoat.onclick = () => { clearInterval(nhip); window.__test = null; removeEventListener('error', loi); removeEventListener('unhandledrejection', loi); sach(); nen.remove(); ui.style.display = ''; P.on = cu; };
+    den(0);
+  };
   // Đo hiệu năng: bọc requestAnimationFrame, draw và drawImage của game một lần duy nhất
   const F = window.__perf ||= (() => {
     const F = { gap: [], js: [], paint: [], imgs: 0, n: 0, seen: 0, last: 0 }, raf = window.requestAnimationFrame.bind(window), D = CanvasRenderingContext2D.prototype, di = D.drawImage, put = (a, v) => { a.push(v); if (a.length > 600) a.shift(); };
