@@ -119,6 +119,7 @@
     if (!P.on) return; S.t = (S.t || 0) + .05;
     const o0 = T.order;                                      // tiền trên quãng đường thấp quá thì bỏ
     if (P.bo && o0.moi > 0 && o0.moi < 4 && !(o0.wait > 0) && !document.getElementById('moi').hidden && (10 + o0.traXa * .65 + o0.dist * .25) * (o0.ride ? 1 : /quần áo|sách|bánh mì/.test(o0.item) ? .85 : /bánh kem|hoa hồng/.test(o0.item) ? 1.35 : 1) * (o0.rush ? 1.5 : 1) * (o0.ride && o0.quen ? 1.2 : 1) / (o0.dist + o0.traXa + 20) < (window.__nguong ?? .5)) { S.bo = (S.bo || 0) + 1; document.getElementById('bo').click(); }
+    if (o0 === T.order && o0.moi > 0 && o0.moi < 3 && !document.getElementById('moi').hidden) document.getElementById('nhan').click(); // để người xem kịp đọc thẻ rồi mới nhận
     if (P.gan && !document.getElementById('gan').hidden) document.getElementById('gan').click();
     if (dlg?.id === 'dt') { T.stick.on = false; return; }   // người xem tự mở điện thoại thì để yên cho xem
     if (dlg) { dlg.__t = (dlg.__t || 0) + 50; if (dlg.__t > P.close * 1000) { dlg.__t = 0; if (dlg.id === 'hong') { S.hong = (S.hong || 0) + 1; document.getElementById('hongSua').click(); } else if (dlg.id === 'ca') { tiem(); const g = document.querySelectorAll('#caNgu button'); (T.save.met > .55 ? g[Math.random() * g.length | 0] : document.getElementById('caGo')).click(); } else dlg.close(); } T.stick.on = false; return; }

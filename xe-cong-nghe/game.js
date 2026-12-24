@@ -586,7 +586,7 @@ const WAIT = [3, 32];                                             // giây chờ
 const idle = (l = luck, k = rank(), r = Math.random()) => Math.min(WAIT_MAX, (WAIT[0] + WAIT[1] * (1 - l) ** 2) * RANKS[k][4] * (1 + .4 * dark()) * (.8 + r * .4)); // xui mấy cũng không chờ quá WAIT_MAX giây
 // Nối cuốc trong ca. Tiện đường: khách mới ở gần chỗ vừa trả, tới đón trong TIEN giây thì cộng EXTRA_TIEN. Khách quen: khách từng chấm 5 sao gọi lại, không bao giờ ngay cuốc kế tiếp
 const TIEN = 25, EXTRA_TIEN = 10, QUEN = 1.2, NEAR_PAY = .8, HOI_GAN = 5; // HOI_GAN: chờ bao nhiêu giây thì hiện nút nhận cuốc gần
-const MOI = 5, PHAT_BO = 4;                                       // MOI: giây được bỏ cuốc, hết thì tự nhận; PHAT_BO: mỗi lần bỏ trong ca thì chờ thêm từng này giây
+const MOI = 5, PHAT_BO = 4;                                       // MOI: giây để chọn bỏ hay nhận, hết thì tự nhận rồi mới có mũi tên chỉ đường; PHAT_BO: mỗi lần bỏ trong ca thì chờ thêm từng này giây
 let fans = [], boQua = 0;
 const HELLO = ['Lại là {x} hả? Hên ghê!', '{t} đặt trúng {x} hoài luôn!', 'Quen đường rồi ha {x}!', 'Có {x} chở là {t} yên tâm.'];
 function newOrder(next = false) {
@@ -821,10 +821,9 @@ const TASTY = {
 const remark = o => speak(quip(o.why === 'xui' ? UNFAIR[o.g - REGULAR] : o.why === 'Hỏng hàng' && HURT[o.item] || SAID[o.why] || o.ride && Math.random() < .5 && PRAISE[o.g] || !o.ride && Math.random() < .5 && TASTY[o.item] || SAID[o.ride ? 'khách' : /trà sữa|matcha/.test(o.item) ? 'đồ uống' : /phở|bánh mì|cơm tấm|ốc|cháo/.test(o.item) ? 'đồ ăn' : 'hàng']), o.ride ? o.g : o.to);
 const hideReview = () => $('review').open && $('review').close();
 // Thẻ đơn phóng to thành hộp đánh giá, đóng thì thu về thẻ. Trình duyệt cũ không giữ được hộp đang đóng thì hộp tắt luôn, khỏi thu
-let phong; const phongThe = thu => {
-  phong?.cancel(); const d = $('review'), a = $('order').getBoundingClientRect(), b = d.getBoundingClientRect(); if (!a.width || !b.width || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const nho = { transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})` }, to = { transform: 'none' };
-  phong = d.animate(thu ? [to, { ...nho, opacity: .3 }] : [nho, to], { duration: thu ? 220 : 340, easing: thu ? 'ease-in' : 'cubic-bezier(.2,1.25,.4,1)', fill: thu ? 'forwards' : 'none' });
+let phong = []; const phongThe = thu => {
+  for (const x of phong) x.cancel(); const d = $('review'), a = $('order').getBoundingClientRect(), b = d.getBoundingClientRect(); phong = []; if (!a.width || !b.width) return;
+  phong = nay(d, [a.x - b.x, a.y - b.y, b.right - a.right, b.bottom - a.bottom], thu); if (thu) hien($('order'), 300);
 };
 $('review').addEventListener('close', () => $('review').open || phongThe(true));
 function review(o, g, e, pay, tip, extra) {
@@ -840,11 +839,14 @@ function review(o, g, e, pay, tip, extra) {
   snd(o.stars === 5 ? 'good' : o.stars === 4 ? 'okay' : 'bad'); $('review').classList.toggle('bad', o.stars < 4); $('msg').classList.remove('on'); msgT = 0;
   $('review').open || $('review').show(); phongThe(false); $('review').shown = performance.now(); // game vẫn chạy phía sau, chạm đâu cũng tắt
 }
+const moiDon = () => order.moi > 0 && !order.on && !(order.wait > 0), chuaNhan = () => order.wait > 0 || moiDon(); // đang mời; chưa có cuốc nào để chạy
+const nhanDon = () => { order.moi = 0; snd('pick'); say('Nhận đơn! Theo mũi tên nhé'); };
 function updateOrder(dt) {
   for (const n of npcs) n.t -= dt; npcs = npcs.filter(n => n.t > 0 || inView(n.cx, n.cy)); // xong việc thì đứng đó tới khi mình đi khuất
   const o = order;
   if (o.wait > 0) { o.cho = (o.cho || 0) + dt; if ((o.wait -= dt) <= 0) { snd('pick'); buzz([60, 60, 60]); say(o.quen ? 'Khách quen gọi lại!' : o.tien ? 'Tiện đường! Đón nhanh +' + EXTRA_TIEN + 'k' : o.ride ? 'Có khách mới!' : 'Có đơn hàng mới!'); } return; }
-  o.t += dt; if (o.moi > 0) o.moi = o.on ? 0 : o.moi - dt; if (o.tien && !o.on && o.t > TIEN) o.tien = false;
+  if (moiDon()) { if ((o.moi -= dt) <= 0) nhanDon(); return; }
+  o.t += dt; if (o.tien && !o.on && o.t > TIEN) o.tien = false;
   if (o.face && (o.face.t -= dt) <= 0) o.face = null;
   if (o.talk && msgT <= 0 && (o.talk.t -= dt) <= 0) o.talk = null; // nhãn lớn đang hiện thì lời khách chờ, khỏi đè nhau
   for (const k of [1, 1.75, 2.5]) if (o.on && o.t > o.par * k && o.t - dt <= o.par * k) { lose(1, 'Trễ giờ'); react(k > 1 ? '😡' : '😤'); say('Trễ giờ! −1 sao'); snd('late'); } // trễ càng lâu càng mất sao
@@ -1530,7 +1532,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   }
   list.push(...posts);
   for (const p of peds) list.push(p.fall > 0 && !p.pet ? { d: p.x + p.y, fell: p, pic: [p.dye ? dyed.falls2 : falls2, p.k < 4 ? p.k : p.k + 4, 1], flip: p.ax } : { d: p.x + p.y, ped: p });
-  if (playing && !(order.wait > 0)) {
+  if (playing && !chuaNhan()) {
     const [x, y] = proj(goal.x, goal.y), t = now / 300, r = 38 + Math.sin(t) * 3, c = order.on ? '61,220,104' : '255,200,61'; // vàng: đón, xanh: trả
     g.lineWidth = 5; g.strokeStyle = `rgb(${c})`; g.beginPath(); g.ellipse(x, y, r, r / 2, 0, 0, 7); g.stroke();
     g.fillStyle = `rgba(${c},.28)`; g.fill();
@@ -1545,7 +1547,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   const stand = (n, e) => { const [x, y] = proj(n.cx, n.cy); if (vis(x, y, 60, 150)) list.push({ d: n.cx + n.cy, stand: n, x, y, e }); };
   for (const n of npcs) stand(n, n.t > 0 && n.e);
   // chờ sẵn: khách đi xe, người gửi (đang cầm hàng), người nhận (tay không); nơi trả khách thì không có ai
-  if (playing && !(order.on && order.ride) && !(order.bom && order.ride !== order.on)) stand({ ...goal, g: order.on ? order.to : order.ride ? order.g : sender(), hold: !order.on && !order.ride && order.item }, order.wait > 0 ? null : order.t > order.par ? '😤' : order.on || order.ride ? '🙋' : '📦');
+  if (playing && !(order.on && order.ride) && !(order.bom && order.ride !== order.on)) stand({ ...goal, g: order.on ? order.to : order.ride ? order.g : sender(), hold: !order.on && !order.ride && order.item }, chuaNhan() ? null : order.t > order.par ? '😤' : order.on || order.ride ? '🙋' : '📦');
   list.sort((a, b) => a.d - b.d);
   for (const o of list) {
     if (o.prop) drawProp(o);
@@ -1591,7 +1593,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
       glow(x, y, back ? 26 : 58, c, back ? .5 : .9, 1, back ? .3 : .6); glow(o.sx + 14 * m, o.sy + (back ? -7 : 6), 90, c, back ? .25 : .5, .5, back ? .12 : .28);
     } else if (o.names) glow(o.sx, o.sy - 70, 60, 'trang', .35); else if (o.text) glow(o.sx, o.sy - 130, 120, 'trang', .45);
     for (const o of list) if (o.stand) glow(o.x, o.y - 32, 62, 'am', .7);
-    if (playing && !(order.wait > 0)) { const [x, y] = proj(goal.x, goal.y); glow(x, y, 80, order.on ? 'la' : 'vang', .7, .55); }
+    if (playing && !chuaNhan()) { const [x, y] = proj(goal.x, goal.y); glow(x, y, 80, order.on ? 'la' : 'vang', .7, .55); }
     for (const [x, y] of lit2) glow(x, y, 46, 'am', .7);
     dusk(cx, cy, offX, offY);
   }
@@ -1611,7 +1613,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   const talk = order.talk && msgT <= 0 && !order.face && !me.down;
   // mũi tên chỉ đường xoay quanh người chơi, tới gần thì ẩn
   const [gx, gy] = proj(goal.x, goal.y), ax = (gx - cx) * Z, ay = (gy - cy) * Z;
-  if (Math.hypot(ax, ay) > 130 && !me.down && !(order.wait > 0)) {
+  if (Math.hypot(ax, ay) > 130 && !me.down && !chuaNhan()) {
     const a = Math.atan2(ay, ax), r = (talk && Math.sin(a) < -.1 ? 165 : 100) + Math.sin(now / 180) * 4; // khách đang nói thì mũi tên hướng lên né ra ngoài bong bóng
     let px = W / 2 + Math.cos(a) * r, py = offY - 30 * Z + Math.sin(a) * r; const low = $('hoc').hidden ? H : $('hoc').offsetTop - 28, up = py > low; // màn thấp: mũi tên không chui xuống dưới khung hướng dẫn
     // màn thấp: đích ở phía trên thì mũi tên né sang bên khay đèn và khay sao; giữ bên đang né để khỏi nhảy qua lại
@@ -1645,8 +1647,21 @@ let last = 0;
 const nhan = (e, k, so = '') => { e.className = k; e.classList.toggle('nhan', k === 'chuoi' && combo() > 1); e.replaceChildren(tranh(k), so); e.title = e.ariaLabel = NHAN[k][0]; e.role = 'button'; e.tabIndex = 0; return e; };
 const show = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 // Thẻ đơn: dòng nào dài hơn thẻ thì trượt ngang tới hết chữ rồi trượt về, khoảng 35px mỗi giây
-const truot = new ResizeObserver(() => { for (const id of ['donViec', 'donNoi']) { const t = $(id), p = t.parentNode, d = t.offsetWidth - p.clientWidth; p.classList.toggle('dai', d > 0); if (d > 0) { p.style.setProperty('--d', -d + 'px'); p.style.setProperty('--t', Math.max(5, d / 12) + 's'); } } });
-for (const id of ['donViec', 'donNoi']) { truot.observe($(id)); truot.observe($(id).parentNode); }
+const truot = new ResizeObserver(L => { for (const { target: e } of L) { const p = e.closest('p'), t = p.firstChild, d = t.offsetWidth - p.clientWidth; p.classList.toggle('dai', d > 0); if (d > 0) { p.style.setProperty('--d', -d + 'px'); p.style.setProperty('--t', Math.max(5, d / 12) + 's'); } } });
+// Thu phóng kiểu Dynamic Island: chỉ khung (::before) co giãn, lố một chút rồi về, viền không méo; khung xong thì nội dung mới hiện
+const lang = matchMedia('(prefers-reduced-motion:reduce)');
+const hien = (e, cho) => { if (!lang.matches) for (const [c, pseudoElement] of [...[...e.children].map(c => [c]), [e, '::after']]) c.animate([{ opacity: 0 }, { opacity: 0, offset: cho / (cho + 160) }, { opacity: 1 }], { duration: cho + 160, pseudoElement }); };
+const nay = (e, le, thu) => {                                      // le: mép trái, trên, phải, dưới của khung nhỏ/cũ so với e; thu: từ e về khung đó, xong giữ nguyên
+  if (lang.matches) return []; const b = e.clientLeft, k = n => ({ inset: [1, 2, 3, 0].map(i => le[i] * n - b + 'px').join(' ') }), pseudoElement = '::before';
+  if (thu) return [e.animate([k(0), k(1)], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards', pseudoElement }), ...[...e.children].map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 70, fill: 'forwards' }))];
+  hien(e, 340); return [e.animate([{ ...k(1), easing: 'cubic-bezier(.4,0,.2,1)' }, { ...k(-.08), offset: .62 }, { ...k(.025), offset: .82 }, k(0)], { duration: 420, pseudoElement })];
+};
+// Thẻ đơn đổi nội dung nhiều hay ít thì phóng ra hoặc thu lại từ cỡ cũ; lệch vài px thì thôi
+let coThe = [0, 0], dangNay = []; new ResizeObserver(() => {
+  const e = $('order'), [w, h] = coThe, W = e.offsetWidth, H = e.offsetHeight; coThe = [W, H];
+  if (w && W && Math.abs(W - w) + Math.abs(H - h) > 8) dangNay = nay(e, [(W - w) / 2, 0, (W - w) / 2, H - h]);
+}).observe($('order'));
+const truotNgang = t => { truot.observe(t); truot.observe(t.parentNode); return t; }; truotNgang($('donViec')); truotNgang($('donNoi'));
 let neBen = 1;
 const gauge = (id, name, v) => { const e = $(id), t = v.toFixed(2); if (e.style.getPropertyValue(name) !== t) e.style.setProperty(name, t); };
 // Máy không theo kịp thì giảm độ nét từng nấc; giảm mà không nhanh hơn (vd máy khoá 30 hình/giây) thì trả lại và thôi
@@ -1666,17 +1681,19 @@ function lesson() {
   const k = !playing || save.hoc || me.down || caught || order.wait > 0 ? -1 : order.on ? near ? 4 : 3 : moved < 4 ? 0 : near ? 2 : 1;
   show('hoc', k < 0 ? '' : HOC[k]); $('hoc').hidden = k < 0;
 }
-$('bo').onclick = () => { if (!(order.moi > 0) || order.wait > 0 || order.on) return; $('bo').blur(); boQua++; newOrder(); order.slow = (order.wait = idle() + PHAT_BO * boQua) > 10; snd('click'); say('Bỏ cuốc, chờ đơn khác!'); };
+$('nhan').onclick = () => { if (!moiDon()) return; $('nhan').blur(); nhanDon(); };
+$('bo').onclick = () => { if (!moiDon()) return; $('bo').blur(); boQua++; newOrder(); order.slow = (order.wait = idle() + PHAT_BO * boQua) > 10; snd('click'); say('Bỏ cuốc, chờ đơn khác!'); };
 $('gan').onclick = () => { if (!(order.wait > 0)) return; $('gan').blur(); order.near = true; order.tien = false; order.wait = order.moi = 0; newStop(); snd('pick'); say(order.ride ? 'Khách gần đây!' : 'Đơn gần đây!'); };
 // Máy nhỏ ở góc: đang chờ, đi lấy còn bao xa, đang chở còn bao lâu; số đỏ là tin chưa đọc, dấu ! là nên ngủ hoặc nên sửa xe
 const BAY = ['', 'Xe {x} kêu lạch cạch rồi đó con. Bữa nào rảnh ghé chú coi cho.', 'Xe {x} của con kêu như nồi cám heo! Sửa lẹ đi, nằm đường bây giờ!'];
+const tenDon = () => order.ride ? 'Khách mới: ' + GUEST[order.g] : 'Đơn mới: ' + order.item;
 function mayNho() {
   if (!playing) return;
   const o = order, cho = o.wait > 0, x = doXe(me.k), muc = x.hao > REU ? 2 : x.hao > .5 ? 1 : 0, k = cho ? 'cho' : (o.on ? 'cho2' : 'lay') + (o.ride ? ' khach' : ''), con = Math.ceil(o.par - o.t), nhac = tired() > 0 || muc > 0;
   if (muc > (x.nhac || 0)) nhanTin('bay', BAY[muc].replace('{x}', RIDES[me.k]), { moi: true }); x.nhac = muc;
-  const lop = [k, o.moi > 0 && !cho && !o.on && 'reng', (nhac || save.tinMoi) && 'nhac'].filter(Boolean).join(' ');
+  const lop = [k, moiDon() && 'reng', (nhac || save.tinMoi) && 'nhac'].filter(Boolean).join(' ');
   if ($('nv').className !== lop) $('nv').className = lop;
-  show('nvSum', cho ? 'Chờ' : !o.on ? quang(Math.hypot(goal.x - me.x, goal.y - me.y)) : con > 0 ? `${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'Trễ!');
+  show('nvSum', cho ? 'Chờ' : moiDon() ? 'Mới!' : !o.on ? quang(Math.hypot(goal.x - me.x, goal.y - me.y)) : con > 0 ? `${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'Trễ!');
   const so = nhac ? '!' : '' + save.tinMoi; if ($('nv').dataset.so !== so) $('nv').dataset.so = so;
 }
 function frame(now) {
@@ -1689,10 +1706,11 @@ function frame(now) {
   { const z = playing && save.met > WORN ? Math.round((save.met - WORN) / (1 - WORN) * (calm ? 1 : 2 + Math.sin(clock * 1.1)) * 2) / 2 : 0, f = z ? `blur(${z}px)` : ''; if (cv.style.filter !== f) cv.style.filter = f; } // mệt lả: cảnh nhoè theo nhịp, chữ và nút vẫn rõ
   show('gio', THU[save.thu] + ' ' + hourAt(save.sky)); $('gio').classList.toggle('toi', night());
   gauge('level', '--up', up ? Math.min(1, (save.trips - RANKS[r][1]) / (up[1] - RANKS[r][1])) : 1);
-  { const moi = playing && ca > 0 && order.moi > 0 && !(order.wait > 0) && !order.on; $('moi').hidden = !moi; if (moi) { show('moiY', `${uoc(order)} · trả cách ${quang(order.traXa)}`); gauge('bo', '--con', order.moi / MOI); } }
-  $('gan').hidden = !(playing && ca > 0 && order.wait > 2 && order.cho > HOI_GAN);
+  { const moi = playing && ca > 0 && moiDon(), gan = playing && ca > 0 && order.wait > 2 && order.cho > HOI_GAN; // một thẻ cho cả ba lúc: chờ đơn (ế thì mời cuốc gần), có đơn mới, đang chạy
+    $('moi').hidden = !moi; $('gan').hidden = !gan; $('moiY').hidden = !moi && !gan; if (moi) gauge('bo', '--con', order.moi / MOI);
+    show('moiY', moi ? `${uoc(order)} · trả cách ${quang(order.traXa)}` : gan ? `Có cuốc ngắn gần đây, tiền ít hơn ${Math.round((1 - NEAR_PAY) * 100)}%` : ''); }
   const cho = order.wait > 0;
-  show('donViec', ca <= 0 && !order.on ? 'Hết giờ, tan ca thôi!' : cho ? order.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…' : order.ride ? (order.on ? 'Chở ' : 'Đón ') + GUEST[order.g] : (order.on ? 'Giao ' : 'Lấy ') + order.item);
+  show('donViec', ca <= 0 && !order.on ? 'Hết giờ, tan ca thôi!' : cho ? order.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…' : moiDon() ? tenDon() : order.ride ? (order.on ? 'Chở ' : 'Đón ') + GUEST[order.g] : (order.on ? 'Giao ' : 'Lấy ') + order.item);
   show('donNoi', cho ? '' : goal.place);
   $('sao').hidden = !order.on; if (order.on && $('sao').dataset.n !== '' + order.stars) { $('sao').dataset.n = order.stars; $('sao').setAttribute('aria-label', `Cuốc này còn ${order.stars} trên 5 sao`); [...$('sao').children].forEach((e, i) => e.classList.toggle('lit', i < order.stars)); }
   $('order').classList.toggle('on', order.on); $('order').classList.toggle('hang', !cho); $('order').classList.toggle('khach', order.ride && !cho); // có hình bên trái: món hàng hoặc chân dung khách
@@ -1789,11 +1807,11 @@ const APP = ['mixer', 'pause', 'history', 'cuoc', 'tin', 'bay', 'veNgu', 'dt'], 
 for (const i of APP) if (i !== 'dt') $(i).querySelector('.thanh').after(Object.assign(document.createElement('button'), { type: 'button', className: 'lui', ariaLabel: 'Quay lại', textContent: '‹', onclick: e => { e.stopPropagation(); $(i).close(); } }));
 // Thẻ cuốc kiểu app tài xế: tuyến lấy → trả, tiền ước tính, sao còn lại, vạch giờ
 function theCuoc(e) {
-  const el = (tag, cls, ...con) => { const x = document.createElement(tag); x.className = cls; x.append(...con); return x; }, o = order, con = Math.ceil(o.par - o.t);
+  const el = (tag, cls, ...con) => { const x = document.createElement(tag); x.className = cls; x.append(...con); return x; }, o = order, con = Math.ceil(o.par - o.t), dong = chu => { const s = el('span', '', chu), d = el('div', 'don', el('p', '', s)); truotNgang(s); return d; }; // địa chỉ dài thì trượt ngang như thẻ đơn
   if (o.wait > 0) return e.replaceChildren(el('p', '', el('b', '', o.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…')), el('div', 'nho', 'Bật app sẵn rồi, có đơn là máy rung.'));
   const v = el('i', 'vach'); v.style.setProperty('--dat', o.on ? Math.max(0, 1 - o.t / o.par).toFixed(2) : 1);
-  e.replaceChildren(el('p', '', el('b', '', o.ride ? (o.on ? 'Đang chở ' : 'Đón ') + GUEST[o.g] : (o.on ? 'Đang giao ' : 'Lấy ') + o.item), el('b', 'tien', uoc(o))),
-    el('div', 'tuyen' + (o.on ? ' on' : ''), el('i', ''), el('span', '', o.on ? o.lay || 'Đã lấy' : goal.place), el('i', 'd'), el('span', '', o.on ? goal.place : o.tra.place)),
+  e.replaceChildren(el('p', '', el('b', '', moiDon() ? tenDon() : o.ride ? (o.on ? 'Đang chở ' : 'Đón ') + GUEST[o.g] : (o.on ? 'Đang giao ' : 'Lấy ') + o.item), el('b', 'tien', uoc(o))),
+    el('div', 'tuyen' + (o.on ? ' on' : ''), el('i', ''), dong(o.on ? o.lay || 'Đã lấy' : goal.place), el('i', 'd'), dong(o.on ? goal.place : o.tra.place)),
     el('p', '', el('span', 'stars', '★'.repeat(o.stars) + '☆'.repeat(5 - o.stars)), el('span', '', (o.on ? con > 0 ? `còn ${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'trễ rồi!' : 'tới lấy') + ' · ' + quang(Math.hypot(goal.x - me.x, goal.y - me.y)))), v);
 }
 function phone() {
@@ -1811,7 +1829,9 @@ for (const i of ['dt', 'cuoc', 'tin', 'bay', 'veNgu']) { // chạm ra ngoài má
 $('pause').querySelector('form').addEventListener('submit', cat);   // chơi tiếp, chơi lại hay nghỉ đều cất máy luôn
 $('apCuoc').onclick = () => { theCuoc($('cuocThe')); $('cuocY').textContent = `${save.stars.length ? score().toFixed(1) + '★' : 'Chưa có sao'}${streak > 1 ? ` · chuỗi ${streak}` : ''} · ${trips} cuốc ca này`; mo('cuoc'); snd('click'); };
 // Chạm thẻ đơn thì mở thẳng app Cuốc; hai màn trượt lên cùng lúc
-$('order').onclick = () => { phone(); if ($('dt').open) { $('cuoc').classList.add('cung'); $('apCuoc').onclick(); } }; $('order').onkeydown = e => { if (e.key === 'Enter') $('order').onclick(); };
+$('order').addEventListener('click', e => dangNay[0]?.playState === 'running' && e.stopPropagation(), true); // khung chưa co giãn xong thì chữ và nút chưa hiện, không nhận chạm
+$('order').onclick = e => { if (e.target.closest('button')) return;
+  phone(); if ($('dt').open) { $('cuoc').classList.add('cung'); $('apCuoc').onclick(); } }; $('donMo').onkeydown = e => { if (e.key === 'Enter') $('order').onclick(e); };
 $('cuoc').addEventListener('close', () => $('cuoc').classList.remove('cung'));
 $('apVi').onclick = () => { showHistory(); snd('click'); };
 $('apTin').onclick = () => {
@@ -1947,7 +1967,7 @@ $('go').onclick = () => {
   }
   if (doXe(pick).hao >= HONG) return shop();                      // xe hỏng thì vào tiệm, không chạy được
   people = people.map((p, i) => i === who ? p : null);            // nhả bộ nhớ các nhân vật chỉ xem qua
-  reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
+  reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Có đơn mới kìa!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
 Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp'))).then(r => {
