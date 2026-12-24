@@ -1643,24 +1643,18 @@ function lesson() {
   const k = !playing || save.hoc || me.down || caught || order.wait > 0 ? -1 : order.on ? near ? 4 : 3 : moved < 4 ? 0 : near ? 2 : 1;
   show('hoc', k < 0 ? '' : HOC[k]); $('hoc').hidden = k < 0;
 }
-// Đang chở thì màn hình chỉ giữ điểm đến, đồng hồ và tiền ca. Khung nhiệm vụ tự thu, trả xong tự mở lại; người chơi tự bấm mở thì để yên
-let carrying = false, folded = false; if (innerWidth < 360) $('nv').open = false; // máy hẹp: khung mở sẽ đè lên cần lái
-function carry(on) {
-  if (on === carrying) return; carrying = on; document.body.classList.toggle('cho', on);
-  if (on) { folded = $('nv').open; $('nv').open = false; } else if (folded) $('nv').open = true;
-}
 $('gan').onclick = () => { if (!(order.wait > 0)) return; $('gan').blur(); order.near = true; order.tien = false; order.wait = 0; newStop(); snd('pick'); say(order.ride ? 'Khách gần đây!' : 'Đơn gần đây!'); };
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); adapt(now - last); last = now;
-  update(dt); { const a = performance.now(); draw(now); window.__veMs = performance.now() - a; } engine(!playing || me.down ? -1 : !paused ? me.v : $('chu').open ? 0 : -1); // đang xem chú thích thì xe vẫn nổ máy tại chỗ
+  update(dt); { const a = performance.now(); draw(now); window.__veMs = performance.now() - a; } engine(!playing || me.down ? -1 : !paused ? me.v : $('chu').open || $('dt').open ? 0 : -1); // đang xem chú thích, điện thoại thì xe vẫn nổ máy tại chỗ
   show('score', about(save.wallet)); show('rate', save.stars.length ? score().toFixed(1) : '–'); $('rating').classList.toggle('low', save.stars.length >= 5 && score() < WARN);
   const r = rank(), up = RANKS[r + 1], left = up && up[1] - save.trips; // cấp hiện tại và còn bao nhiêu cuốc nữa thì lên
   show('levelName', RANKS[r][0]); show('levelNext', !up ? 'Cấp cao nhất' : left > 0 ? `${left} cuốc nữa lên ${up[0]}` : `Cần ${up[2]}★ để lên ${up[0]}`);
-  show('caNow', playing ? `Ca: ${gross}/${save.moc}k · ${ca > 0 ? `${ca / 60 | 0}:${String(ca % 60 | 0).padStart(2, '0')}` : `nốt ${Math.max(0, Math.ceil(OVER + ca))}s`}` : ''); $('caNow').classList.toggle('dat', gross >= save.moc); lesson();
+  show('caNow', `${gross}k / ${save.moc}k`); show('caGio', ca > 0 ? `còn ${ca / 60 | 0}:${String(ca % 60 | 0).padStart(2, '0')}` : `nốt ${Math.max(0, Math.ceil(OVER + ca))}s`); gauge('caVach', '--dat', Math.min(1, gross / save.moc)); $('caNow').classList.toggle('dat', gross >= save.moc); gauge('nvCa', '--ca', Math.max(0, ca / CYCLE)); $('nv').classList.toggle('nhac', playing && (tired() > 0 || doXe(me.k).hao > .5)); lesson(); // dấu ! khi nên ngủ hoặc nên sửa xe
   { const z = playing && save.met > WORN ? Math.round((save.met - WORN) / (1 - WORN) * (calm ? 1 : 2 + Math.sin(clock * 1.1)) * 2) / 2 : 0, f = z ? `blur(${z}px)` : ''; if (cv.style.filter !== f) cv.style.filter = f; } // mệt lả: cảnh nhoè theo nhịp, chữ và nút vẫn rõ
   show('gio', THU[save.thu] + ' ' + hourAt(save.sky)); $('gio').classList.toggle('toi', night());
   gauge('level', '--up', up ? Math.min(1, (save.trips - RANKS[r][1]) / (up[1] - RANKS[r][1])) : 1);
-  $('gan').hidden = !(playing && ca > 0 && order.wait > 2 && order.cho > HOI_GAN); carry(playing && order.on);
+  $('gan').hidden = !(playing && ca > 0 && order.wait > 2 && order.cho > HOI_GAN);
   const cho = order.wait > 0;
   show('donViec', ca <= 0 && !order.on ? 'Hết giờ, tan ca thôi!' : cho ? order.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…' : order.ride ? (order.on ? 'Chở ' : 'Đón ') + GUEST[order.g] : (order.on ? 'Giao ' : 'Lấy ') + order.item);
   show('donNoi', cho ? '' : goal.place);
@@ -1751,7 +1745,22 @@ function fine() {
 // Không có nút: chạm đâu cũng đóng, bỏ qua chạm đang dở lúc hộp vừa hiện. Bàn phím: Enter, dấu cách hoặc Esc
 for (const d of [$('fine'), $('nga'), $('news'), $('history'), $('chu')]) {           // hộp chỉ có một lựa chọn: chạm đâu cũng đóng
   const ok = () => performance.now() - d.shown > 400 && d.close(); d.addEventListener('click', ok); d.addEventListener('keydown', e => (e.key === 'Enter' || e.key === ' ') && ok()); }
-$('nv').onclick = e => { if (!e.target.closest('summary')) $('nv').open = false; }; // bấm đâu trong khung cũng thu gọn; thanh tiêu đề thì trình duyệt tự lo
+// Khung điện thoại dùng chung: thanh giờ, pin chép từ máy đầu tiên; mở máy nào cũng chỉnh giờ trong game
+for (const d of document.querySelectorAll('.may:not(#dt) .dau')) d.prepend(document.querySelector('.thanh').cloneNode(true));
+const mo = id => { for (const e of document.querySelectorAll('.gio')) e.textContent = hourAt(save.sky); $(id).showModal(); $(id).shown = performance.now(); };
+// Điện thoại: cấp, nhiệm vụ, về ngủ sớm và gọi thợ. Đang ngã hay bị CSGT giữ thì chưa mở được
+function phone() {
+  if (!playing || me.down || caught || ngaT > 0) return;
+  paused = true; release(); keys.clear(); hideReview(); $('nv').blur();
+  const h = doXe(me.k).hao, n = giaHong(), hong = h >= HONG, ngu = $('dtNgu'), sua = $('dtSua'); ngu.className = '';
+  ngu.children[1].textContent = 'Tắt app về ngủ'; ngu.lastChild.textContent = order.on ? 'Giao xong đã' : `Đang mệt ${Math.round(save.met * 100)}%`; ngu.disabled = order.on;
+  sua.lastChild.textContent = h < .05 ? 'Xe còn tốt' : `Hao mòn ${Math.round(h * 100)}%, ${vnd(n)}` + (save.wallet >= n ? '' : hong ? ', ghi nợ' : ', thiếu tiền'); sua.disabled = h < .05 || save.wallet < n && !hong;
+  mo('dt'); snd('click');
+}
+$('nv').onclick = phone; $('dtDong').onclick = () => $('dt').close(); $('dt').addEventListener('click', e => { if (e.target === $('dt') && performance.now() - $('dt').shown > 400) $('dt').close(); }); // chạm ra ngoài cũng cất máy
+$('dt').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
+$('dtNgu').onclick = () => { const b = $('dtNgu'); if (!b.className) { b.className = 'sure'; b.children[1].textContent = 'Bấm lần nữa để tan ca'; return; } $('dt').close(); endShift(true); };
+$('dtSua').onclick = () => { suaXe('Chú Bảy sửa'); $('dt').close(); say('Chú Bảy sửa xong, chạy êm ru!'); };
 addEventListener('pointerdown', () => { const d = $('review'); if (d.open && performance.now() - d.shown > 400) d.close(); }, true);
 addEventListener('keydown', e => { const d = $('review'); if (d.open && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') && performance.now() - d.shown > 400) d.close(); });
 $('fine').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); if (playing) grumble('phạt'); }); $('nga').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); }); $('news').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
@@ -1768,7 +1777,7 @@ function showHistory() {
     return li;
   }));
   if (!save.log.length) $('historyList').append(el('li', 'Chưa có khoản nào. Chạy một cuốc đi!'));
-  $('history').showModal(); $('history').shown = performance.now(); $('historyList').scrollTop = 0; $('purse').blur();
+  mo('history'); $('historyList').scrollTop = 0; $('purse').blur();
 }
 // Bấm một nhãn bất kỳ: hiện chú thích của các nhãn đang có. Game dừng nhưng tiếng phố, tiếng máy vẫn chạy
 function legend() {
@@ -1782,12 +1791,12 @@ function legend() {
 for (const e of [$('tags'), $('met'), $('luck'), $('xeHao')]) { e.onclick = legend; e.onkeydown = v => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); legend(); } }; }
 $('chu').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
 $('purse').onclick = $('card').onclick = showHistory; $('history').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
-function endShift() {
+function endShift(som = false) { // som: tự tắt app về sớm, chưa đạt thì mốc giữ nguyên chứ không nhẹ đi
   const kiet = save.met >= 1, late = order.on, ok = gross >= save.moc, got = gross, lost = gross - money, bonus = ok ? Math.round(got * BONUS) : 0, m = save.moc, row = (a, b, c = '') => { const li = document.createElement('li'); li.className = c; li.append(Object.assign(document.createElement('span'), { textContent: a }), Object.assign(document.createElement('b'), { textContent: b })); return li; };
   paused = true; release(); keys.clear();
   if (bonus) { earn(bonus); note(bonus, 'Thưởng đạt mốc ca'); }
-  save.moc = nextMoc(m, ok); keep();
-  $('caTitle').textContent = kiet ? 'Kiệt sức rồi!' : ok ? 'Tan ca, đạt mốc!' : 'Tan ca!';
+  save.moc = som && !ok ? m : nextMoc(m, ok); keep();
+  $('caTitle').textContent = kiet ? 'Kiệt sức rồi!' : ok ? 'Tan ca, đạt mốc!' : som ? 'Tắt app, về nhà!' : 'Tan ca!';
   $('caList').replaceChildren(row('Số cuốc', trips + (trips ? ` · ${(rated / trips).toFixed(1)}★` : '')), row('Kiếm được', `${got}k / ${m}k`, ok ? 'dat' : ''), ...lost > 0 ? [row('Phạt, đền', '−' + vnd(lost), 'mat')] : [], ...bonus ? [row('Thưởng đạt mốc', '+' + vnd(bonus), 'dat')] : [], row('Mốc ca sau', save.moc + 'k'), row('Độ mệt', Math.round(save.met * 100) + '%', tired() ? 'mat' : ''));
   $('caGo').hidden = $('caRest').hidden = kiet; $('caHoi').textContent = kiet ? 'Mắt mở hết lên, phải ngủ thôi!' : tired() ? 'Mắt díp lại rồi, ngủ một giấc không?' : 'Bạn có muốn ngủ một giấc không?';
   $('caNgu').replaceChildren(...[4, 6, 8, SANG()].filter((h, i) => i < 3 || h >= 4).map((h, i) => { // còn chưa đầy 4 tiếng là sáng thì khỏi mời ngủ tới sáng
@@ -1796,7 +1805,7 @@ function endShift() {
     b.onclick = () => { if ($('canh').open) return; sleep(h); dream(); }; return b;
   }));
   $('caWhy').textContent = late ? 'Quá giờ, cuốc cuối không kịp giao nên không có tiền.' : ok ? '' : `Còn thiếu ${m - got}k.${save.moc < m ? ' Ca sau mốc nhẹ hơn nhé!' : ''}`;
-  choose(0, 0, 0); $('ca').returnValue = ''; $('ca').showModal(); snd(ok ? 'good' : 'okay');
+  choose(0, 0, 0); $('ca').returnValue = ''; mo('ca'); snd(ok ? 'good' : 'okay');
 }
 // Tiệm sửa xe cho xe đang chọn, mở từ màn chọn xe hoặc bảng tan ca
 function shop() {
@@ -1805,24 +1814,24 @@ function shop() {
   $('tiemXe').textContent = `${RIDES[pick]} · Ví ${purse(save.wallet)}`; $('tiemBen').textContent = `Chạy khoảng ${String(Math.round(6 * HONG / ben(pick)) / 2).replace('.', ',')} ca là xe hỏng, đâm xe thì nhanh hơn. Xe đắt, cấp cao thì bền hơn.`;
   $('tiemList').replaceChildren(dong('Bảo dưỡng', `Hao mòn ${Math.round(hao * 100)}%, ` + (no ? 'xe hỏng' : hao > .5 ? 'xe yếu' : 'xe tốt'), giaBao(pick), hao < .05 ? 'Còn tốt' : '', chi(giaBao(pick), 'Bảo dưỡng', () => { doXe(pick).hao = 0; }, no), 'tiemBao', no),
     ...NANG.map(([ten, y], i) => dong(`${ten} ${'●'.repeat(nc[i])}${'○'.repeat(BAC - nc[i])}`, y, giaNang(pick, i), nc[i] < BAC ? '' : 'Tối đa', chi(giaNang(pick, i), 'Nâng ' + ten.toLowerCase(), () => { doXe(pick).nc[i]++; }))));
-  if (!$('tiem').open) $('tiem').showModal();
+  if (!$('tiem').open) mo('tiem');
 }
 $('tiemMo').onclick = $('caTiem').onclick = shop;
 // Xe hỏng giữa ca: thợ tới tận nơi nên đắt gấp rưỡi, chỉ có một nút là sửa
-const giaHong = () => Math.ceil(giaBao(me.k) * 1.5 / 5) * 5;
+const giaHong = () => Math.ceil(giaBao(me.k) * 1.5 / 5) * 5, suaXe = what => { const n = giaHong(); save.wallet -= n; doXe(me.k).hao = 0; note(-n, `${what} ${RIDES[me.k]}`); snd('good'); };
 function hong() {
   paused = true; release(); keys.clear(); const n = giaHong();
-  $('hongY').textContent = 'Thợ tới tận nơi nên đắt hơn sửa ở tiệm.' + (save.wallet < n ? ' Thiếu tiền thì thợ cho ghi nợ.' : ''); $('hongSua').textContent = `Sửa xe: ${vnd(n)}`;
+  $('hongY').textContent = 'Chú Bảy tới tận nơi nên đắt hơn sửa ở tiệm.' + (save.wallet < n ? ' Thiếu tiền thì chú cho ghi nợ.' : ''); $('hongSua').textContent = `Sửa xe: ${vnd(n)}`;
   $('hong').returnValue = ''; $('hong').showModal(); snd('late');
 }
-$('hongSua').onclick = () => { const n = giaHong(); save.wallet -= n; doXe(me.k).hao = 0; note(-n, 'Sửa xe hỏng ' + RIDES[me.k]); snd('good'); $('hong').close('ok'); say('Xe ngon lành rồi, chạy tiếp!'); };
+$('hongSua').onclick = () => { suaXe('Sửa xe hỏng'); $('hong').close('ok'); say('Xe ngon lành rồi, chạy tiếp!'); };
 $('hong').addEventListener('close', () => { if ($('hong').returnValue !== 'ok') return $('hong').showModal(); paused = !!document.querySelector('dialog[open]:not(#review)'); }); // Esc không trốn được
 function over(title) {                                                 // người chơi tự bấm nghỉ
   ngaT = 0;
   playing = false; release(); hideReview(); $('msg').classList.remove('on'); msgT = 0;
   const record = money > best; if (record) { best = money; try { localStorage.setItem('vongpho-tien', best); } catch {} }
   $('title').textContent = typeof title === 'string' ? title : 'Tan ca!'; $('info').textContent = `Bạn kiếm được ${purse(money)} sau ${trips} chuyến${trips ? `, khách chấm ${(rated / trips).toFixed(1)}★` : ''}. ${record ? 'Kỷ lục mới!' : 'Kỷ lục: ' + purse(best) + '.'}`;
-  choose(0, 0, 0); $('menu').hidden = false; $('hud').hidden = $('order').hidden = $('level').hidden = true; $('go').focus();
+  choose(0, 0, 0); $('menu').hidden = false; $('hud').hidden = $('order').hidden = true; $('go').focus();
 }
 // Chỉ chơi màn dọc: điện thoại nằm ngang thì dừng game và nhắc xoay máy
 const flat = matchMedia('(orientation:landscape) and (max-height:520px)'), upright = () => {
@@ -1830,9 +1839,9 @@ const flat = matchMedia('(orientation:landscape) and (max-height:520px)'), uprig
   if (flat.matches) { paused = true; release(); keys.clear(); $('doc').showModal(); } else $('doc').close();
 };
 $('doc').addEventListener('cancel', e => e.preventDefault()); $('doc').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); }); flat.addEventListener('change', upright); upright();
-$('stop').onclick = () => { paused = true; release(); keys.clear(); $('stop').blur(); $('pause').showModal(); };
-const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { const [name, need] = TASKS[i], li = Object.assign(document.createElement('li'), { textContent: `${n >= need ? '✔' : '○'} ${name} ${Math.min(n, need)}/${need}` }); li.classList.toggle('xong', n >= need); return li; })) || show('nvSum', `${daily().filter(([i, n]) => n >= TASKS[i][1]).length}/3`);
-$('mix').onclick = () => $('mixer').showModal();
+$('stop').onclick = () => { paused = true; release(); keys.clear(); $('stop').blur(); mo('pause'); };
+const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { const [name, need] = TASKS[i], li = Object.assign(document.createElement('li'), { textContent: `${n >= need ? '✔' : '○'} ${name} ${Math.min(n, need)}/${need}` }); li.classList.toggle('xong', n >= need); return li; })) || (n => { show('nvSum', n + '/3'); $('nv').classList.toggle('xong', n === 3); $('nv').ariaLabel = `Điện thoại, nhiệm vụ ${n}/3`; })(daily().filter(([i, n]) => n >= TASKS[i][1]).length);
+$('mix').onclick = () => mo('mixer');
 $('pause').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); $('wipe').className = ''; $('wipe').textContent = 'Xoá dữ liệu'; });  // cả ba nút và phím Esc đều đóng hộp thoại
 $('ca').addEventListener('close', () => { if ($('ca').returnValue !== 'ok') $('ca').showModal(); }); // Esc hay nút Quay lại không trốn được, phải chọn
 // Cảnh ngủ rồi trời sáng, tự chạy hết hoặc chạm để bỏ qua từng cảnh. Đã ngủ và lưu trước khi chiếu, đóng ngang cũng không mất gì
@@ -1864,10 +1873,10 @@ $('go').onclick = () => {
   }
   if (doXe(pick).hao >= HONG) return shop();                      // xe hỏng thì vào tiệm, không chạy được
   people = people.map((p, i) => i === who ? p : null);            // nhả bộ nhớ các nhân vật chỉ xem qua
-  reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = $('level').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
+  reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798034993'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798122735'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };

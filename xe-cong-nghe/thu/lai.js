@@ -118,6 +118,7 @@
       const c = document.getElementById('ca'); if (c.open && !c.__dem) S.ca = (S.ca || 0) + 1; c.__dem = c.open; }
     if (!P.on) return; S.t = (S.t || 0) + .05;
     if (P.gan && !document.getElementById('gan').hidden) document.getElementById('gan').click();
+    if (dlg?.id === 'dt') { T.stick.on = false; return; }   // người xem tự mở điện thoại thì để yên cho xem
     if (dlg) { dlg.__t = (dlg.__t || 0) + 50; if (dlg.__t > P.close * 1000) { dlg.__t = 0; if (dlg.id === 'hong') { S.hong = (S.hong || 0) + 1; document.getElementById('hongSua').click(); } else if (dlg.id === 'ca') { tiem(); const g = document.querySelectorAll('#caNgu button'); (T.save.met > .55 ? g[Math.random() * g.length | 0] : document.getElementById('caGo')).click(); } else dlg.close(); } T.stick.on = false; return; }
     if (!T.playing || T.paused || document.querySelector('dialog[open]')) { T.stick.on = false; return; }
     const me = T.me, g = T.goal, o = T.order, p = [me.x, me.y]; redAhead = false;
