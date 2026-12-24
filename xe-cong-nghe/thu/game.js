@@ -33,7 +33,7 @@ const TAIL = [,
 const FACE = [...'😍😤😡😱👍__😨']; // chân dung khach_mat.webp: cột 0 vui, 1 bực, 2 giận, 3 sợ (vị trí trong chuỗi chia 4)
 const EMO = [...'🙋📦😤👋😋👍🤗😊😵😡😱😨⏰🥱😆🎵📱😎🤬😠😐😍']; // thứ tự hình trong emoji.webp, mỗi ô 64
 const FACES = ['🎵', '😊', '📱', '😎'];
-const FX = 128, HELMET = 0, SANDAL = 5, BURST = 6, DUST = 7, PARCEL = 8, DOWN = 2, FINE = 30, FINE_LITE = 20; // DOWN: số giây nằm đường khi ngã; FINE: tiền phạt vượt đèn đỏ, gây tai nạn; FINE_LITE: leo vỉa hè, chạy ngược chiều (nghìn)
+const FX = 128, HELMET = 0, SANDAL = 5, BURST = 6, DUST = 7, PARCEL = 8, DOWN = 2; // DOWN: số giây nằm đường khi ngã
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const CELL = 192, FEET = 28;                    // ô trong xe.webp; tâm chạm đất cách đáy ô FEET px
 // nha.webp, 6 hình một hàng: 0-17 nhà ống nền 3x2 ô (góc trước dưới ở điểm neo), rồi cây, xe bánh mì, bàn ghế, xe cà phê, xe hủ tiếu; vẽ thu nhỏ một nửa
@@ -358,7 +358,7 @@ try { best = +localStorage.getItem('vongpho-tien') || 0; { const v = localStorag
 const MOC = [300, 180, 1200], OVER = 60, BONUS = .2, nextMoc = (m, ok) => Math.min(MOC[2], Math.max(MOC[1], Math.round(m * (ok ? 1.15 : .85) / 10) * 10)); // mốc đầu, sàn, trần
 let ca = 0, gross = 0;                                                       // giây còn lại của ca, âm là đang chạy nốt
 // ví, xe đã mua, điểm và số chuyến: giữ lại qua các ca. Người chơi cũ được tính sẵn tiền bằng kỷ lục
-let save = { wallet: Math.max(0, best), stars: [], trips: 0, owned: [START], warned: false, log: [], day: {}, sky: 0, thu: 0, met: 0, moc: MOC[0], hoc: 0, xe: {} };
+let save = { wallet: Math.max(0, best), stars: [], trips: 0, owned: [START], warned: false, log: [], day: {}, sky: 0, thu: 0, met: 0, moc: MOC[0], hoc: 0, xe: {}, tin: [], tinMoi: 0 };
 try { const o = JSON.parse(localStorage.getItem('sippo') || '{}'); for (const k in save) if (typeof o[k] === typeof save[k] && Array.isArray(o[k]) === Array.isArray(save[k])) save[k] = o[k]; } catch {}
 if (!save.owned.includes(START)) save.owned.push(START);
 if (save.trips) save.hoc = 1;                                    // người chơi cũ biết chơi rồi, khỏi hướng dẫn
@@ -398,6 +398,8 @@ const NHAN = {
 };
 const hinh = (n, e = document.createElement('i')) => { e.className = 'hinh'; e.style.backgroundPositionX = n / 17 * 100 + '%'; return e; };
 const tranh = k => hinh(5 + Object.keys(NHAN).indexOf(k));
+// Hộp thư trong điện thoại. g: số khách (lấy chân dung), 'bay' hoặc 'app'; moi: tin chưa hiện ở đâu khác thì báo đỏ
+const nhanTin = (g, loi, { sao = 0, moi = false } = {}) => { save.tin = [{ g, loi, sao, moi, gio: hourAt(save.sky) }, ...save.tin].slice(0, 20); if (moi) { save.tinMoi++; snd('click'); } keep(); };
 const note = (n, what, more) => { save.log = [{ n, what, at: Date.now(), ...more }, ...save.log].slice(0, 60); keep(); };
 const earn = n => { money += n; if (n > 0) gross += n; // gross: tiền kiếm trong ca, chưa trừ phạt và đền; mốc ca tính theo số này để khỏi bị phạt hai lần
   save.wallet += n; keep(); };
@@ -543,45 +545,53 @@ const CURB = .8;                                                    // tâm vòn
 // Mép nhà nào có bồn hoa: 0 không, âm ở mép trái, dương ở mép phải, độ lớn là 1 + mẫu bồn. Chừa cửa và chỗ khách đứng ở giữa, chừa cả bảng đầu hẻm
 const potAt = (i, j, q, A) => { const k = lotAt(i, j, q), h = hash(i * 8 + q, j, 93), left = h & 8; return q !== A && k >= 0 && isHouse(k) && h % 5 < (deco ? 3 : 2) && q !== (left ? A + 1 : A - 1) ? (left ? -1 : 1) * (1 + h % 6) : 0; };
 // Tìm điểm dừng trước một trong các kiến trúc ks, cách xe từ lo tới hi; đêm thì bỏ quán đã đóng cửa
-function stopAt(ks, lo, hi, old = []) {
-  const found = [], i0 = cell(0, me.x).i, j0 = cell(1, me.y).i;
+function stopAt(ks, lo, hi, old = [], tu = me) {
+  const found = [], i0 = cell(0, tu.x).i, j0 = cell(1, tu.y).i;
   for (let i = i0 - 2; i <= i0 + 2; i++) for (let j = j0 - 4; j <= j0 + 4; j++) for (let q = 0; q < 8; q++) {
     const k = lotAt(i, j, q); if (q === alley(i, j) || !ks.includes(k) || shut(k)) continue;
-    const at = start(0, i) + wide(0, i) + 2.5 + q * 3 + (k in BIG ? 1.5 : 0), edge = start(1, j + 1), d = Math.abs(at - me.x) + Math.abs(edge + CURB - me.y);
+    const at = start(0, i) + wide(0, i) + 2.5 + q * 3 + (k in BIG ? 1.5 : 0), edge = start(1, j + 1), d = Math.abs(at - tu.x) + Math.abs(edge + CURB - tu.y);
     const place = `${PLACE[k]}, ${street(1, j + 1)}`; if (inView(at, edge - .45)) continue; // khách phải đứng sẵn ở ngoài khung nhìn
     if (d >= lo && d <= hi && !parts({ place }).some(n => old.includes(n))) found.push([{ k, side: 0, f: -1, hem: false, place, cx: at, cy: edge - .45, x: at, y: edge + CURB }, d]);
   }
   return found[Math.random() * found.length | 0];
 }
 // Điểm dừng: khách đứng (cx, cy) trên vỉa hè mặt trước để không bị nhà che, xe tấp vào (x, y) ở làn sát đó
-function newStop() {
-  let s, d; const r = rank(), [lo, hi] = order.near && order.on ? [26, 46] : order.on ? [40 + r * 3, 75 + r * 5] : order.near || order.tien ? [10, 28] : [14 + r * 2, 46 + r * 5]; // đang chở thì cuốc phải đủ dài, còn điểm đón thì ở gần; cấp càng cao càng xa
-  const ks = (order.ride ? order.trip : SOLD[order.item])[+order.on].filter(k => !shut(k)), old = order.old, near = differ(ks, k => !old.includes(PLACE[k]) && (order.ride || !old.includes(LIVES[k]))),
-    fit = stopAt([any(near)], lo, hi, old) || stopAt(near, lo, hi, old) || stopAt(near, lo * .7, hi * 1.4, old) || stopAt(ks, lo, hi * 2); // bốc loại nơi trước để nơi hiếm cũng có phần
+function timDiem(on, tu) {
+  let s, d; const r = rank(), [lo, hi] = order.near && on ? [26, 46] : on ? [40 + r * 3, 75 + r * 5] : order.near || order.tien ? [10, 28] : [14 + r * 2, 46 + r * 5]; // đang chở thì cuốc phải đủ dài, còn điểm đón thì ở gần; cấp càng cao càng xa
+  const ks = (order.ride ? order.trip : SOLD[order.item])[+on].filter(k => !shut(k)), old = order.old, near = differ(ks, k => !old.includes(PLACE[k]) && (order.ride || !old.includes(LIVES[k]))),
+    fit = stopAt([any(near)], lo, hi, old, tu) || stopAt(near, lo, hi, old, tu) || stopAt(near, lo * .7, hi * 1.4, old, tu) || stopAt(ks, lo, hi * 2, [], tu); // bốc loại nơi trước để nơi hiếm cũng có phần
   let tries = 0; if (fit) [s, d] = fit; else do {                                // bốn mặt của khu phố, hoặc trong hẻm nếu khu đó có
-    const i = cell(0, me.x).i + (Math.random() * 5 | 0) - 2, j = cell(1, me.y).i + (Math.random() * 7 | 0) - 3, A = alley(i, j), hem = Math.random() < .35;
+    const i = cell(0, tu.x).i + (Math.random() * 5 | 0) - 2, j = cell(1, tu.y).i + (Math.random() * 7 | 0) - 3, A = alley(i, j), hem = Math.random() < .35;
     if (hem && A < 0) { d = 0; continue; }
     const X0 = start(0, i) + wide(0, i), X1 = start(0, i + 1), Y0 = start(1, j) + wide(1, j), Y1 = start(1, j + 1);
     const side = hem || Math.random() < .4 ? 1 : 0, f = hem || Math.random() < .5 ? -1 : 1; // side: khách đứng cạnh đường dọc; f: hướng từ lòng đường tới khách
     const at = side ? Y0 + 2 + Math.random() * 4 : X0 + 3 + Math.random() * 20, edge = hem ? X0 + 1 + A * 3 : side ? (f < 0 ? X1 : X0) : f < 0 ? Y1 : Y0;
     const stop = hem ? edge + 1.9 : edge - f * CURB, who = hem ? edge + .5 : edge + f * .45;
     s = { side, f, hem, place: hem ? alleyName(i, j) : side ? street(0, f < 0 ? i + 1 : i) : street(1, f < 0 ? j + 1 : j), cx: side ? who : at, cy: side ? at : who, x: side ? stop : at, y: side ? at : stop };
-    d = Math.abs(s.x - me.x) + Math.abs(s.y - me.y);
+    d = Math.abs(s.x - tu.x) + Math.abs(s.y - tu.y);
   } while (d < lo || d > hi || tries++ < 200 && (inView(s.cx, s.cy) || parts(s).some(n => old.includes(n))));
   console.assert(!blocked(s.x, s.y) && (s.hem ? inAlley : onRoad)(s.x, s.y), 'điểm dừng phải nằm trên đường hoặc trong hẻm');
-  if (order.on && !order.ride && LIVES[s.k] !== undefined && LIVES[s.k] !== order.g) order.to = LIVES[s.k];
-  goal = s; order.seen.push(...parts(s), ...(order.ride ? [order.g] : [order.item, order.on ? order.to : sender()])); order.dist = d; order.t = 0; order.par = d / 3 + (order.rush ? 12 : 20);    // par: quá số giây này là trễ
+  return [s, d];
+}
+// Nhận cuốc thì chọn luôn điểm trả, nên thẻ mời cuốc báo đúng đường và tiền; lúc đón xong mà nơi trả vừa đóng cửa thì tìm lại
+function newStop() {
+  let s, d; const o = order;
+  if (o.on && o.tra && !shut(o.tra.k)) { s = o.tra; d = Math.abs(s.x - me.x) + Math.abs(s.y - me.y); } else [s, d] = timDiem(o.on, me);
+  if (o.on) { o.lay = goal?.place; o.tra = null; } else { [o.tra, o.traXa] = timDiem(true, s); }
+  const t = o.on ? s : o.tra; if (!o.ride && LIVES[t.k] !== undefined && LIVES[t.k] !== o.g) o.to = LIVES[t.k];
+  if (!o.on) o.xaLay = d; goal = s; o.seen.push(...parts(s), ...(o.ride ? [o.g] : [o.item, o.on ? o.to : sender()])); o.dist = d; o.t = 0; o.par = d / 3 + (o.rush ? 12 : 20);    // par: quá số giây này là trễ
 }
 const WAIT_MAX = 20;
 const WAIT = [3, 32];                                             // giây chờ cuốc mới: hên nhất 3, xui nhất (vận may 20%) khoảng 23, rồi nhân theo cấp, ban đêm lâu thêm 40%, lệch ngẫu nhiên 20%
 const idle = (l = luck, k = rank(), r = Math.random()) => Math.min(WAIT_MAX, (WAIT[0] + WAIT[1] * (1 - l) ** 2) * RANKS[k][4] * (1 + .4 * dark()) * (.8 + r * .4)); // xui mấy cũng không chờ quá WAIT_MAX giây
 // Nối cuốc trong ca. Tiện đường: khách mới ở gần chỗ vừa trả, tới đón trong TIEN giây thì cộng EXTRA_TIEN. Khách quen: khách từng chấm 5 sao gọi lại, không bao giờ ngay cuốc kế tiếp
 const TIEN = 25, EXTRA_TIEN = 10, QUEN = 1.2, NEAR_PAY = .8, HOI_GAN = 5; // HOI_GAN: chờ bao nhiêu giây thì hiện nút nhận cuốc gần
-let fans = [];
+const MOI = 5, PHAT_BO = 4;                                       // MOI: giây được bỏ cuốc, hết thì tự nhận; PHAT_BO: mỗi lần bỏ trong ca thì chờ thêm từng này giây
+let fans = [], boQua = 0;
 const HELLO = ['Lại là {x} hả? Hên ghê!', '{t} đặt trúng {x} hoài luôn!', 'Quen đường rồi ha {x}!', 'Có {x} chở là {t} yên tâm.'];
 function newOrder(next = false) {
   const old = order?.seen || [], fan = next && Math.random() < .4 ? fans.find(f => !old.includes(f)) : undefined, ride = fan !== undefined || Math.random() < .5, g = fan ?? lot(GUEST_ODDS, ride ? GUEST.length : REGULAR, old);
-  order = { rush: Math.random() < .2, ride, g, to: lot(GUEST_ODDS, REGULAR, [g, ...old]), item: GOODS[lot(GOODS_ODDS, GOODS.length, [...GOODS.keys()].filter(i => old.includes(GOODS[i]) || old.includes(KEEPER[i])))], trip: ride && trip(g, old), old, seen: [], bom: Math.random() < .25 * (1 - luck), on: false, stars: 5, why: '', face: null, talk: null, chat: 2.5, quen: fan !== undefined, tien: next && Math.random() < .3 };
+  order = { rush: Math.random() < .2, ride, g, to: lot(GUEST_ODDS, REGULAR, [g, ...old]), item: GOODS[lot(GOODS_ODDS, GOODS.length, [...GOODS.keys()].filter(i => old.includes(GOODS[i]) || old.includes(KEEPER[i])))], trip: ride && trip(g, old), old, seen: [], bom: Math.random() < .25 * (1 - luck), on: false, moi: save.hoc ? MOI : 0, stars: 5, why: '', face: null, talk: null, chat: 2.5, quen: fan !== undefined, tien: next && Math.random() < .3 };
   if (order.quen) { fans = fans.filter(f => f !== fan); order.bom = false; }
   if (!save.hoc) order.rush = order.bom = false;                  // cuốc học việc: không hoả tốc, không bom
   newStop();
@@ -627,9 +637,16 @@ function quest(o) {
     if (ok(o)) t[1]++; else if (row) t[1] = 0;
     if (t[1] >= need) { earn(REWARD); note(REWARD, 'Nhiệm vụ ngày: ' + name); done.push(name); snd('good'); }
   }
-  const q = daily(); if (done.length && q.every(([i, n]) => n >= TASKS[i][1])) { save.day.q = pick3(q.map(t => t[0])); setTimeout(() => say('Xong hết nhiệm vụ! Có 3 nhiệm vụ mới'), 2500); } // làm xong cả 3 thì ra lượt mới, tránh lặp lượt cũ
+  const q = daily(); if (done.length && q.every(([i, n]) => n >= TASKS[i][1])) { save.day.q = pick3(q.map(t => t[0])); setTimeout(() => { say('Xong hết nhiệm vụ! Có 3 nhiệm vụ mới'); nhanTin('app', 'Xong hết việc hôm nay rồi! Có 3 nhiệm vụ mới, vô app Cuốc coi nha.', { moi: true }); }, 2500); } // làm xong cả 3 thì ra lượt mới, tránh lặp lượt cũ
   keep(); return done;
 }
+// Bảng giá (nghìn đồng). Mỗi nhóm hàng: [hệ số giá, tiền đền khi ngã làm hỏng]; khách từ REGULAR trở đi hay chấm sao vô cớ nên trả cao hơn
+const NHOM = { re: [.85, 5], thuong: [1, 15], vo: [1.35, 40] }, nhom = o => NHOM[/quần áo|sách|bánh mì/.test(o.item) ? 're' : /bánh kem|hoa hồng/.test(o.item) ? 'vo' : 'thuong'], KHO = 1.15, TRAN = 3; // TRAN: chuỗi, hoả tốc, mưa, đêm, khách quen nhân chồng tối đa từng này
+const gia = (o, xa, cap = rank()) => (10 + xa * .65 + (o.xaLay || 0) * .25) * (o.ride ? o.g >= REGULAR ? KHO : 1 : nhom(o)[0]) * (1 + RANKS[cap][3]) * (1 + so(me.k)[4]) * Math.min(TRAN, combo() * (o.rush ? 1.5 : 1) * (shift ? 1.2 : 1) * (night() ? NIGHT_PAY : 1) * (o.ride && o.quen ? QUEN : 1)) * (o.near ? NEAR_PAY : 1); // tiền nếu đủ 5 sao; xaLay: đường đi lấy
+// CSGT phạt: cố ý không có trần và không giảm cho người mới, vi phạm lần nào phạt lần đó
+const PHAT = { 'Leo vỉa hè': 150, 'Chạy ngược chiều': 200, 'Vượt đèn đỏ': 300, 'Gây tai nạn': 50 }; // lỗi cố ý phạt nặng để nhắc luật; tai nạn thì nhẹ, càng may càng dễ được tha; may trên 90% thì lỗi nào cũng có nửa cơ hội chỉ bị nhắc nhở
+const uoc = o => 'khoảng ' + vnd(Math.max(5, Math.round(gia(o, o.on ? o.dist : o.traXa) * (o.on ? o.stars / 5 : 1) / 5) * 5));
+const quang = xa => { const m = Math.max(10, Math.round(xa * .5) * 10); return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + 'km' : m + 'm'; }; // 1 ô ≈ 5 m, làm tròn chục mét
 function arrive() {
   const s = goal, o = order;
   if (o.bom && o.ride !== o.on) { snd('bad'); buzz(120); say(o.ride ? 'Khách bom cuốc! Chẳng thấy ai chờ' : `Khách bom ${o.item}! Không ai ra nhận`); newOrder(); order.slow = (order.wait = idle()) > 10; return; } // bom: điểm đón khách hoặc điểm nhận hàng không có ai
@@ -639,7 +656,7 @@ function arrive() {
   }
   const was = rank(), lost = streak >= 3 && o.stars < 5, unfair = o.ride && !o.quen && o.g >= REGULAR && o.stars > 3 && Math.random() < UNLUCKY * 2 * (1 - luck), real = o.stars, done = quest(o); tasks(); streak = o.stars === 5 ? streak + 1 : 0;
   if (unfair) { o.stars = 1 + Math.random() * 3 | 0; o.why = 'xui'; }  // khách khó đoán: mất tiền, nhưng điểm và chuỗi tính theo sao thật vì không phải lỗi của mình
-  const pay = Math.round((10 + o.dist * .8) * o.stars / 5 * (1 + RANKS[was][3]) * (1 + so(me.k)[4]) * combo() * (o.rush ? 1.5 : 1) * (shift ? 1.2 : 1) * (night() ? NIGHT_PAY : 1) * (o.ride && o.quen ? QUEN : 1) * (o.near ? NEAR_PAY : 1)) + (o.extra || 0), e = verdict(o), lk = .6 + .8 * luck, tip = o.stars === 5 && Math.random() < TIP * lk ? Math.max(5, Math.round((5 + (Math.random() * 5 | 0) * 5) * lk / 5) * 5) : 0; // may mắn: tip nhiều lần hơn, tip to hơn
+  const pay = Math.round(gia(o, o.dist, was) * o.stars / 5) + (o.extra || 0), e = verdict(o), lk = .6 + .8 * luck, tip = o.stars === 5 && Math.random() < TIP * lk ? Math.max(5, Math.round((5 + (Math.random() * 5 | 0) * 5) * lk / 5) * 5) : 0; // may mắn: tip nhiều lần hơn, tip to hơn
   save.hoc = 1; trips++; rated += real; save.trips++; save.stars = [...save.stars, real].slice(-RECENT); earn(pay + tip);
   const n = { g: o.ride ? o.g : o.to, ...s, e, t: 4, hold: !o.ride && o.item }; // người nhận cầm hàng trên tay
   if (o.ride) {                                                   // khách xuống xe đứng trên vỉa hè (trong hẻm thì đứng cạnh xe), né chỗ xe đang đỗ
@@ -661,6 +678,7 @@ function standing(was) {
   if (now > was) news('Lên cấp!', `Bạn đã thành ${RANKS[now][0]}. Mỗi đơn được thưởng thêm ${RANKS[now][3] * 100}%, nhận được nhiều cuốc hơn, và có đơn xa hơn.`, 'chạy tiếp', 'good');
 }
 function news(title, text, button, sound) {
+  nhanTin('app', title.replace(/!$/, '') + '. ' + text);
   paused = true; release(); keys.clear(); $('newsTitle').textContent = title; $('newsText').textContent = text; $('newsOk').textContent = 'Chạm màn hình để ' + button;
   const show = () => { $('news').showModal(); $('news').shown = performance.now(); snd(sound); };
   $('review').open ? $('review').addEventListener('close', show, { once: true }) : show(); // đang xem hộp hoàn thành đơn thì chờ đóng xong; game đứng yên từ lúc này
@@ -811,15 +829,15 @@ function review(o, g, e, pay, tip, extra) {
   const what = o.ride ? `Chở ${GUEST[g]}` : `Giao ${o.item} cho ${GUEST[g]}`; $('reviewWho').textContent = what; $('reviewStars').textContent = '★'.repeat(o.stars) + '☆'.repeat(5 - o.stars); $('reviewStars').setAttribute('aria-label', o.stars + ' sao');
   $('reviewExtra').textContent = extra;
   $('reviewText').textContent = remark(o) + (o.stars < 4 ? ' ' + quip((PUNCH[o.why] || PUNCH.chung)(o.stars)) : ''); $('reviewTip').textContent = tip ? `Tip +${vnd(tip)}` : ''; $('reviewPay').textContent = '+' + vnd(pay);
-  note(pay + tip, what, { stars: o.stars, why: o.stars === 5 ? '' : o.why === 'xui' ? 'Khách khó tính' : o.why, tip, said: $('reviewText').textContent });
+  note(pay + tip, what, { stars: o.stars, why: o.stars === 5 ? '' : o.why === 'xui' ? 'Khách khó tính' : o.why, tip, said: $('reviewText').textContent }); nhanTin(g, $('reviewText').textContent, { sao: o.stars });
   snd(o.stars === 5 ? 'good' : o.stars === 4 ? 'okay' : 'bad'); $('review').classList.toggle('bad', o.stars < 4); $('msg').classList.remove('on'); msgT = 0;
   $('review').open || $('review').show(); $('review').shown = performance.now(); // game vẫn chạy phía sau, chạm đâu cũng tắt
 }
 function updateOrder(dt) {
   for (const n of npcs) n.t -= dt; npcs = npcs.filter(n => n.t > 0 || inView(n.cx, n.cy)); // xong việc thì đứng đó tới khi mình đi khuất
   const o = order;
-  if (o.wait > 0) { o.cho = (o.cho || 0) + dt; if ((o.wait -= dt) <= 0) { snd('pick'); say(o.quen ? 'Khách quen gọi lại!' : o.tien ? 'Tiện đường! Đón nhanh +' + EXTRA_TIEN + 'k' : o.ride ? 'Có khách mới!' : 'Có đơn hàng mới!'); } return; }
-  o.t += dt; if (o.tien && !o.on && o.t > TIEN) o.tien = false;
+  if (o.wait > 0) { o.cho = (o.cho || 0) + dt; if ((o.wait -= dt) <= 0) { snd('pick'); buzz([60, 60, 60]); say(o.quen ? 'Khách quen gọi lại!' : o.tien ? 'Tiện đường! Đón nhanh +' + EXTRA_TIEN + 'k' : o.ride ? 'Có khách mới!' : 'Có đơn hàng mới!'); } return; }
+  o.t += dt; if (o.moi > 0) o.moi = o.on ? 0 : o.moi - dt; if (o.tien && !o.on && o.t > TIEN) o.tien = false;
   if (o.face && (o.face.t -= dt) <= 0) o.face = null;
   if (o.talk && msgT <= 0 && (o.talk.t -= dt) <= 0) o.talk = null; // nhãn lớn đang hiện thì lời khách chờ, khỏi đè nhau
   for (const k of [1, 1.75, 2.5]) if (o.on && o.t > o.par * k && o.t - dt <= o.par * k) { lose(1, 'Trễ giờ'); react(k > 1 ? '😡' : '😤'); say('Trễ giờ! −1 sao'); snd('late'); } // trễ càng lâu càng mất sao
@@ -835,7 +853,7 @@ function reset() {
   rainT = 40 + Math.random() * 80; wet = shift === 1 ? 1 : 0;   // mưa tạnh giữa ca sau 40-120 giây
   cars = []; for (let i = 0; i < (shift === 2 ? 24 : 16); i++) { const c = { id: i }; cars.push(c); spawn(c, true); }
   peds = []; for (let i = 0; i < (shift === 2 ? 18 : 14); i++) peds.push(spawnPed({}, true)); for (let i = 0; i < 5; i++) peds.push(spawnPed({ pet: 1 }, true)); caught = guard = null;
-  ca = CYCLE; npcs = []; money = gross = trips = 0; fans = []; rated = streak = 0; newOrder(); stick.on = false; keys.clear();
+  ca = CYCLE; npcs = []; money = gross = trips = 0; fans = []; rated = streak = boQua = 0; newOrder(); stick.on = false; keys.clear();
   tasks();
 }
 
@@ -959,13 +977,14 @@ function crash(c) {
   if (me.v < 2 && !hit) { me.hurt = 1; me.v = 0; return; }      // chạm nhẹ thì không ngã
   foe = c; if (!c.pet) snd('brake');                                                 // tiếng phanh gấp chỉ kêu cùng tai nạn
   if (!order.on && !hit) streak = 0;                                    // ngã lúc chạy không cũng mất chuỗi; đang chở thì đơn đó tự mất 5 sao
-  const [pay, whom] = c.pet ? [0, c.k < 2 ? 'con chó' : 'con mèo'] : !c.L ? [5, 'người đi bộ'] : !c.auto ? [10, c.cop ? 'xe CSGT' : 'xe máy'] : c.auto === BAGAC ? [10, 'xe ba gác'] : [15, 'ô tô']; // tiền đền (nghìn): cao nhất bằng nửa mức CSGT phạt
+  const [pay, whom] = c.pet ? [0, c.k < 2 ? 'con chó' : 'con mèo'] : !c.L ? [20, 'người đi bộ'] : !c.auto ? [15, c.cop ? 'xe CSGT' : 'xe máy'] : c.auto === BAGAC ? [15, 'xe ba gác'] : [30, 'ô tô'], duoc = !c.L ? 5 : c.auto && c.auto !== BAGAC ? 15 : 10; // tiền đền và tiền được đền (nghìn)
   me.va = c.pet ? .02 : !c.L ? .03 : !c.auto ? .05 : c.auto === BAGAC ? .06 : .08; // độ mòn cộng thêm khi đứng dậy
-  if (hit) { earn(pay); note(pay, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(pay)}`); c.v = 0; c.wait = 0; }
+  if (hit) { earn(duoc); note(duoc, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(duoc)}`); c.v = 0; c.wait = 0; }
   else { if (pay) { earn(-pay); note(-pay, 'Đền tiền: đâm ' + whom); } // chó mèo thì không phải đền
+  const hang = order.on && !order.ride && !order.vo ? nhom(order)[1] : 0; if (hang) { order.vo = true; earn(-hang); note(-hang, 'Đền hàng hỏng: ' + order.item); } // mỗi đơn đền hàng một lần
   const i = near(0, me.x), j = near(1, me.y), pic = picOf(c);
-  if (pay && copSees(i, j)) me.ticket = [i, j, 'Gây tai nạn', [pic, pay, whom]]; // ngã tư gần nhất có CSGT nhìn thấy: đứng dậy xong bị phạt, tranh ngã để dành vào biên bản
-  me.down = DOWN; me.hurt = DOWN + 1.5; (me.ticket ? say : t => crashCard(pic, t))((!order.on ? pay ? 'Gây tai nạn,' : 'Ngã xe,' : order.ride ? 'Khách ngã! −2 sao,' : 'Hỏng hàng! −2 sao,') + (pay ? ` đền ${vnd(pay)}` : ` đụng phải ${whom}`)); lose(2, order.ride ? 'Khách bị ngã' : 'Hỏng hàng'); if (c.auto) { c.v = 0; c.wait = 0; c.mad = -4; swear(c, c.auto === BAGAC ? 'ba gác' : 'ô tô'); } else knock(c); // ô tô không ngã, chỉ dừng lại chửi
+  if (pay && copSees(i, j)) me.ticket = [i, j, 'Gây tai nạn', [pic, pay, whom, hang]]; // ngã tư gần nhất có CSGT nhìn thấy: đứng dậy xong bị phạt, tranh ngã để dành vào biên bản
+  me.down = DOWN; me.hurt = DOWN + 1.5; (me.ticket ? say : t => crashCard(pic, t))((!order.on ? pay ? 'Gây tai nạn,' : 'Ngã xe,' : order.ride ? 'Khách ngã! −2 sao,' : 'Hỏng hàng! −2 sao,') + (pay ? ` đền ${vnd(pay)}` : ` đụng phải ${whom}`) + (hang ? `, đền ${order.item} ${vnd(hang)}` : '')); lose(2, order.ride ? 'Khách bị ngã' : 'Hỏng hàng'); if (c.auto) { c.v = 0; c.wait = 0; c.mad = -4; swear(c, c.auto === BAGAC ? 'ba gác' : 'ô tô'); } else knock(c); // ô tô không ngã, chỉ dừng lại chửi
   }
   me.v = Math.min(me.v, 6); me.rx = me.x; me.ry = me.y; me.rh = me.h + (Math.random() - .5); me.shake = .35;
   toss(HELMET, me.x, me.y, me.h + .8, 3.2, 230, 3.2, 24);           // mũ, bằng cỡ đang đội trên đầu
@@ -1596,10 +1615,9 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     g.fillStyle = order.on ? '#3ddc68' : '#ffc83d'; g.strokeStyle = '#1d1a26'; g.lineWidth = 5; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(24, 0); g.lineTo(-14, -18); g.lineTo(-6, 0); g.lineTo(-14, 18); g.closePath(); g.stroke(); g.fill(); g.restore();
     // khoảng cách đường chim bay tới điểm đến, 1 ô ≈ 5 m, làm tròn chục mét
-    const m = Math.max(10, Math.round(Math.hypot(goal.x - me.x, goal.y - me.y) * .5) * 10);
     g.font = '700 18px So0, Handjet, ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4;
     const tx = up || che ? Math.min(W - 26, Math.max(26, px + (px < W / 2 ? -50 : 50))) : W / 2 + Math.cos(a) * (r - 40), ty = up ? low : che ? py : offY - 30 * Z + Math.sin(a) * (r - 40);
-    const km = m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + 'km' : m + 'm';
+    const km = quang(Math.hypot(goal.x - me.x, goal.y - me.y));
     g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.strokeText(km, tx, ty); g.fillText(km, tx, ty);
   }
   for (const b of [...cars, ...peds]) if (b.mad > 0 && b.say) { const [x, y] = proj(b.x, b.y); speech(offX + (x - cx) * Z, offY + (y - (b.L ? 100 : 76) - cy) * Z, b.say); }
@@ -1643,17 +1661,30 @@ function lesson() {
   const k = !playing || save.hoc || me.down || caught || order.wait > 0 ? -1 : order.on ? near ? 4 : 3 : moved < 4 ? 0 : near ? 2 : 1;
   show('hoc', k < 0 ? '' : HOC[k]); $('hoc').hidden = k < 0;
 }
-$('gan').onclick = () => { if (!(order.wait > 0)) return; $('gan').blur(); order.near = true; order.tien = false; order.wait = 0; newStop(); snd('pick'); say(order.ride ? 'Khách gần đây!' : 'Đơn gần đây!'); };
+$('bo').onclick = () => { if (!(order.moi > 0) || order.wait > 0 || order.on) return; $('bo').blur(); boQua++; newOrder(); order.slow = (order.wait = idle() + PHAT_BO * boQua) > 10; snd('click'); say('Bỏ cuốc, chờ đơn khác!'); };
+$('gan').onclick = () => { if (!(order.wait > 0)) return; $('gan').blur(); order.near = true; order.tien = false; order.wait = order.moi = 0; newStop(); snd('pick'); say(order.ride ? 'Khách gần đây!' : 'Đơn gần đây!'); };
+// Máy nhỏ ở góc: đang chờ, đi lấy còn bao xa, đang chở còn bao lâu; số đỏ là tin chưa đọc, dấu ! là nên ngủ hoặc nên sửa xe
+const BAY = ['', 'Xe {x} kêu lạch cạch rồi đó con. Bữa nào rảnh ghé chú coi cho.', 'Xe {x} của con kêu như nồi cám heo! Sửa lẹ đi, nằm đường bây giờ!'];
+function mayNho() {
+  if (!playing) return;
+  const o = order, cho = o.wait > 0, x = doXe(me.k), muc = x.hao > REU ? 2 : x.hao > .5 ? 1 : 0, k = cho ? 'cho' : (o.on ? 'cho2' : 'lay') + (o.ride ? ' khach' : ''), con = Math.ceil(o.par - o.t), nhac = tired() > 0 || muc > 0;
+  if (muc > (x.nhac || 0)) nhanTin('bay', BAY[muc].replace('{x}', RIDES[me.k]), { moi: true }); x.nhac = muc;
+  const lop = [k, o.moi > 0 && !cho && !o.on && 'reng', (nhac || save.tinMoi) && 'nhac'].filter(Boolean).join(' ');
+  if ($('nv').className !== lop) $('nv').className = lop;
+  show('nvSum', cho ? 'Chờ' : !o.on ? quang(Math.hypot(goal.x - me.x, goal.y - me.y)) : con > 0 ? `${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'Trễ!');
+  const so = nhac ? '!' : '' + save.tinMoi; if ($('nv').dataset.so !== so) $('nv').dataset.so = so;
+}
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); adapt(now - last); last = now;
   update(dt); { const a = performance.now(); draw(now); window.__veMs = performance.now() - a; } engine(!playing || me.down ? -1 : !paused ? me.v : $('chu').open || $('dt').open ? 0 : -1); // đang xem chú thích, điện thoại thì xe vẫn nổ máy tại chỗ
   show('score', about(save.wallet)); show('rate', save.stars.length ? score().toFixed(1) : '–'); $('rating').classList.toggle('low', save.stars.length >= 5 && score() < WARN);
   const r = rank(), up = RANKS[r + 1], left = up && up[1] - save.trips; // cấp hiện tại và còn bao nhiêu cuốc nữa thì lên
   show('levelName', RANKS[r][0]); show('levelNext', !up ? 'Cấp cao nhất' : left > 0 ? `${left} cuốc nữa lên ${up[0]}` : `Cần ${up[2]}★ để lên ${up[0]}`);
-  show('caNow', `${gross}k / ${save.moc}k`); show('caGio', ca > 0 ? `còn ${ca / 60 | 0}:${String(ca % 60 | 0).padStart(2, '0')}` : `nốt ${Math.max(0, Math.ceil(OVER + ca))}s`); gauge('caVach', '--dat', Math.min(1, gross / save.moc)); $('caNow').classList.toggle('dat', gross >= save.moc); gauge('nvCa', '--ca', Math.max(0, ca / CYCLE)); $('nv').classList.toggle('nhac', playing && (tired() > 0 || doXe(me.k).hao > .5)); lesson(); // dấu ! khi nên ngủ hoặc nên sửa xe
+  show('caNow', `${gross}k / ${save.moc}k`); show('caGio', ca > 0 ? `còn ${ca / 60 | 0}:${String(ca % 60 | 0).padStart(2, '0')}` : `nốt ${Math.max(0, Math.ceil(OVER + ca))}s`); gauge('caVach', '--dat', Math.min(1, gross / save.moc)); $('caNow').classList.toggle('dat', gross >= save.moc); gauge('nvCa', '--ca', Math.max(0, ca / CYCLE)); lesson(); mayNho();
   { const z = playing && save.met > WORN ? Math.round((save.met - WORN) / (1 - WORN) * (calm ? 1 : 2 + Math.sin(clock * 1.1)) * 2) / 2 : 0, f = z ? `blur(${z}px)` : ''; if (cv.style.filter !== f) cv.style.filter = f; } // mệt lả: cảnh nhoè theo nhịp, chữ và nút vẫn rõ
   show('gio', THU[save.thu] + ' ' + hourAt(save.sky)); $('gio').classList.toggle('toi', night());
   gauge('level', '--up', up ? Math.min(1, (save.trips - RANKS[r][1]) / (up[1] - RANKS[r][1])) : 1);
+  { const moi = playing && ca > 0 && order.moi > 0 && !(order.wait > 0) && !order.on; $('moi').hidden = !moi; if (moi) { show('moiY', `${uoc(order)} · trả cách ${quang(order.traXa)}`); gauge('bo', '--con', order.moi / MOI); } }
   $('gan').hidden = !(playing && ca > 0 && order.wait > 2 && order.cho > HOI_GAN);
   const cho = order.wait > 0;
   show('donViec', ca <= 0 && !order.on ? 'Hết giờ, tan ca thôi!' : cho ? order.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…' : order.ride ? (order.on ? 'Chở ' : 'Đón ') + GUEST[order.g] : (order.on ? 'Giao ' : 'Lấy ') + order.item);
@@ -1733,14 +1764,14 @@ function fine() {
   const { why, cop, acc } = caught; caught = null;
   if (cop && cop.L) { const off = l => Math.abs(across({ ...cop, L: l }) - (l.ax ? cop.x : cop.y)) + Math.abs(Math.sin((l.h - cop.h) / 2)) * 2; cop.L = LANES.reduce((a, b) => off(b) < off(a) ? b : a); cop.turn = cop.dodge = cop.slip = null; } // nhập lại làn gần nhất
   paused = true; release(); keys.clear(); me.v = 0; me.hurt = 1.5; me.pass = 6;   // vừa phạt xong thì có 6 giây để về đúng làn
-  const sum = why === 'Leo vỉa hè' || why === 'Chạy ngược chiều' ? FINE_LITE : FINE; earn(-sum); note(-sum, 'CSGT phạt: ' + why); if (order.ride && why === 'Vượt đèn đỏ' && Math.random() < .5) lose(1, why);
+  const tha = Math.random() < (why === 'Gây tai nạn' ? luck : luck > .9 ? .5 : 0), sum = tha ? 0 : PHAT[why], hang = acc?.[3] || 0; if (sum) { earn(-sum); note(-sum, 'CSGT phạt: ' + why); } if (order.ride && why === 'Vượt đèn đỏ' && Math.random() < .5) lose(1, why);
   const both = !!(acc && wrecks); $('finePic').hidden = !both; $('fine').classList.toggle('gop', both); $('fineCop').hidden = both; // vừa đâm vừa bị bắt: một thông báo, cảnh ngã ở trên, CSGT ghi biên bản ở dưới
   if (both) scene($('finePic').getContext('2d'), acc[0]);
-  $('fineWhy').textContent = acc ? `${why}: đâm ${acc[2]}` : why; $('fineSay').textContent = both ? quip(NGA[acc[0] % PANES]) : ''; $('finePart').textContent = acc ? `Đền ${acc[2]} ${vnd(acc[1])} + phạt ${vnd(sum)}` : '';
-  $('fineSum').textContent = `−${vnd(sum + (acc ? acc[1] : 0))}`; $('fineLeft').textContent = save.wallet < 0 ? `Ví đang nợ ${purse(-save.wallet)}, chạy thêm chuyến để trả nhé.` : `Ví còn ${purse(save.wallet)}.`;
+  $('fineWhy').textContent = acc ? `${why}: đâm ${acc[2]}` : why; $('fineSay').textContent = both ? quip(NGA[acc[0] % PANES]) : ''; $('finePart').textContent = acc ? `Đền ${acc[2]} ${vnd(acc[1])}${hang ? ` + ${order.item} ${vnd(hang)}` : ''}${tha ? ', thương lượng được' : ` + phạt ${vnd(sum)}`}` : tha ? `Hên đó! Lần sau là phạt ${vnd(PHAT[why])} nha.` : '';
+  $('fine').classList.toggle('tha', tha); $('fineTap').textContent = `Chạm màn hình để ${tha ? 'cảm ơn' : 'nộp phạt'}, đi tiếp`; $('fineSum').textContent = tha ? acc ? 'Tha phạt!' : 'Nhắc nhở!' : `−${vnd(sum + hang + (acc ? acc[1] : 0))}`; $('fineLeft').textContent = save.wallet < 0 ? `Ví đang nợ ${purse(-save.wallet)}, chạy thêm chuyến để trả nhé.` : `Ví còn ${purse(save.wallet)}.`;
   const c = $('fineCop').getContext('2d'); c.clearRect(0, 0, 400, 260);
   c.drawImage(ticket, 5 * 200, 0, 200, 260, 0, 0, 200, 260); c.drawImage(ticket, who * 200, 0, 200, 260, 200, 0, 200, 260); // CSGT ghi biên bản, nhân vật gãi đầu
-  $('fine').showModal(); $('fine').shown = performance.now(); snd('fine'); buzz(250);
+  $('fine').showModal(); $('fine').shown = performance.now(); snd(tha ? 'good' : 'fine'); buzz(250);
 }
 // Không có nút: chạm đâu cũng đóng, bỏ qua chạm đang dở lúc hộp vừa hiện. Bàn phím: Enter, dấu cách hoặc Esc
 for (const d of [$('fine'), $('nga'), $('news'), $('history'), $('chu')]) {           // hộp chỉ có một lựa chọn: chạm đâu cũng đóng
@@ -1748,19 +1779,54 @@ for (const d of [$('fine'), $('nga'), $('news'), $('history'), $('chu')]) {     
 // Khung điện thoại dùng chung: thanh giờ, pin chép từ máy đầu tiên; mở máy nào cũng chỉnh giờ trong game
 for (const d of document.querySelectorAll('.may:not(#dt) .dau')) d.prepend(document.querySelector('.thanh').cloneNode(true));
 const mo = id => { for (const e of document.querySelectorAll('.gio')) e.textContent = hourAt(save.sky); $(id).showModal(); $(id).shown = performance.now(); };
-// Điện thoại: cấp, nhiệm vụ, về ngủ sớm và gọi thợ. Đang ngã hay bị CSGT giữ thì chưa mở được
+// Điện thoại: màn chính có thẻ cuốc và sáu app, app nào mở ra cũng là một hộp thoại chồng lên màn chính nên đóng là quay lại. Đang ngã hay bị CSGT giữ thì chưa mở được
+const APP = ['mixer', 'pause', 'history', 'cuoc', 'tin', 'bay', 'veNgu', 'dt'], cat = () => { for (const i of APP) if ($(i).open) $(i).close(); };
+for (const i of APP) if (i !== 'dt') $(i).querySelector('.thanh').after(Object.assign(document.createElement('button'), { type: 'button', className: 'lui', ariaLabel: 'Quay lại', textContent: '‹', onclick: e => { e.stopPropagation(); $(i).close(); } }));
+// Thẻ cuốc kiểu app tài xế: tuyến lấy → trả, tiền ước tính, sao còn lại, vạch giờ
+function theCuoc(e) {
+  const el = (tag, cls, ...con) => { const x = document.createElement(tag); x.className = cls; x.append(...con); return x; }, o = order, con = Math.ceil(o.par - o.t);
+  if (o.wait > 0) return e.replaceChildren(el('p', '', el('b', '', o.slow ? 'Ế quá, chờ cuốc hơi lâu…' : 'Đang chờ cuốc mới…')), el('div', 'nho', 'Bật app sẵn rồi, có đơn là máy rung.'));
+  const v = el('i', 'vach'); v.style.setProperty('--dat', o.on ? Math.max(0, 1 - o.t / o.par).toFixed(2) : 1);
+  e.replaceChildren(el('p', '', el('b', '', o.ride ? (o.on ? 'Đang chở ' : 'Đón ') + GUEST[o.g] : (o.on ? 'Đang giao ' : 'Lấy ') + o.item), el('b', 'tien', uoc(o))),
+    el('div', 'tuyen' + (o.on ? ' on' : ''), el('i', ''), el('span', '', o.on ? o.lay || 'Đã lấy' : goal.place), el('i', 'd'), el('span', '', o.on ? goal.place : o.tra.place)),
+    el('p', '', el('span', 'stars', '★'.repeat(o.stars) + '☆'.repeat(5 - o.stars)), el('span', '', (o.on ? con > 0 ? `còn ${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'trễ rồi!' : 'tới lấy') + ' · ' + quang(Math.hypot(goal.x - me.x, goal.y - me.y)))), v);
+}
 function phone() {
   if (!playing || me.down || caught || ngaT > 0) return;
   paused = true; release(); keys.clear(); hideReview(); $('nv').blur();
-  const h = doXe(me.k).hao, n = giaHong(), hong = h >= HONG, ngu = $('dtNgu'), sua = $('dtSua'); ngu.className = '';
-  ngu.children[1].textContent = 'Tắt app về ngủ'; ngu.lastChild.textContent = order.on ? 'Giao xong đã' : `Đang mệt ${Math.round(save.met * 100)}%`; ngu.disabled = order.on;
-  sua.lastChild.textContent = h < .05 ? 'Xe còn tốt' : `Hao mòn ${Math.round(h * 100)}%, ${vnd(n)}` + (save.wallet >= n ? '' : hong ? ', ghi nợ' : ', thiếu tiền'); sua.disabled = h < .05 || save.wallet < n && !hong;
+  theCuoc($('dtCuoc')); $('soTin').textContent = save.tinMoi || ''; $('soBay').textContent = doXe(me.k).hao > .5 ? '!' : ''; $('soNgu').textContent = tired() ? '!' : '';
   mo('dt'); snd('click');
 }
-$('nv').onclick = phone; $('dtDong').onclick = () => $('dt').close(); $('dt').addEventListener('click', e => { if (e.target === $('dt') && performance.now() - $('dt').shown > 400) $('dt').close(); }); // chạm ra ngoài cũng cất máy
-$('dt').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
-$('dtNgu').onclick = () => { const b = $('dtNgu'); if (!b.className) { b.className = 'sure'; b.children[1].textContent = 'Bấm lần nữa để tan ca'; return; } $('dt').close(); endShift(true); };
-$('dtSua').onclick = () => { suaXe('Chú Bảy sửa'); $('dt').close(); say('Chú Bảy sửa xong, chạy êm ru!'); };
+$('nv').onclick = phone; $('dtDong').onclick = cat;
+for (const i of ['dt', 'cuoc', 'tin', 'bay', 'veNgu']) { // chạm ra ngoài máy cũng cất máy
+  $(i).addEventListener('click', e => { if (e.target === $(i) && performance.now() - $(i).shown > 400) cat(); });
+  $(i).addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
+  const b = $(i).querySelector('.cat'); if (b) b.onclick = cat;
+}
+$('pause').querySelector('form').addEventListener('submit', cat);   // chơi tiếp, chơi lại hay nghỉ đều cất máy luôn
+$('apCuoc').onclick = () => { theCuoc($('cuocThe')); $('cuocY').textContent = `${save.stars.length ? score().toFixed(1) + '★' : 'Chưa có sao'}${streak > 1 ? ` · chuỗi ${streak}` : ''} · ${trips} cuốc ca này`; mo('cuoc'); snd('click'); };
+$('apVi').onclick = () => { showHistory(); snd('click'); };
+$('apTin').onclick = () => {
+  const el = (tag, cls, ...con) => { const x = document.createElement(tag); x.className = cls; x.append(...con); return x; }, TEN = { bay: 'Chú Bảy', app: 'Xế Công Nghệ' };
+  $('tinY').textContent = save.tinMoi ? `${save.tinMoi} tin chưa đọc` : 'Đọc hết rồi';
+  $('tinList').replaceChildren(...save.tin.map(t => { const m = el('i', 'ava ' + (TEN[t.g] ? t.g : 'khach')), ten = TEN[t.g] || GUEST[t.g]; if (!TEN[t.g]) m.style.backgroundPosition = `0 ${t.g / (GUEST.length - 1) * 100}%`;
+    return el('li', t.moi ? 'moi' : '', m, el('div', '', el('p', '', el('b', '', ten[0].toUpperCase() + ten.slice(1)), el('time', '', t.gio)), t.sao ? el('span', 'stars', '★'.repeat(t.sao) + '☆'.repeat(5 - t.sao)) : '', el('div', '', t.loi))); }));
+  if (!save.tin.length) $('tinList').append(el('li', '', 'Chưa ai nhắn gì. Chạy một cuốc đi!'));
+  save.tinMoi = 0; for (const t of save.tin) t.moi = false; keep(); $('soTin').textContent = ''; mo('tin'); $('tinList').scrollTop = 0; snd('click');
+};
+$('apBay').onclick = () => {
+  const h = doXe(me.k).hao, n = giaHong(), hong = h >= HONG, b = $('dtSua');
+  $('bayLoi').textContent = h < .05 ? 'Xe con ngon lành, sửa gì mà sửa! Chạy đi, chú còn nhậu.' : h > .5 ? BAY[h > REU ? 2 : 1].replace('{x}', RIDES[me.k]) : 'Xe còn chạy tốt đó con. Muốn chú tới coi luôn thì ới một tiếng.';
+  $('bayMon').textContent = Math.round(h * 100) + '%'; gauge('bayVach', '--dat', h); $('bayGia').textContent = `Tới tận nơi ${vnd(n)}. Đợi tan ca ra tiệm chỉ ${vnd(giaBao(me.k))}.`; $('bayGia').hidden = h < .05;
+  b.textContent = h < .05 ? 'Xe còn tốt' : `Gọi chú tới: ${vnd(n)}` + (save.wallet >= n ? '' : hong ? ', ghi nợ' : ', thiếu tiền'); b.disabled = h < .05 || save.wallet < n && !hong; mo('bay'); snd('click');
+};
+$('apNgu').onclick = () => {
+  const b = $('dtNgu'); $('nguMet').textContent = Math.round(save.met * 100) + '%'; gauge('nguVach', '--dat', save.met);
+  $('nguY').textContent = order.on ? 'Đang có khách mà ngủ gì! Giao xong rồi tính.' : gross >= save.moc ? 'Đủ mốc rồi, về ngủ thôi!' : `Mới được ${gross}k/${save.moc}k. Tắt app bây giờ thì không có thưởng mốc.`; b.textContent = order.on ? 'Giao xong đã' : 'Tan ca, về ngủ'; b.disabled = order.on; mo('veNgu'); snd('click');
+};
+$('apCai').onclick = () => { mo('pause'); snd('click'); };
+$('dtNgu').onclick = () => { cat(); endShift(true); };
+$('dtSua').onclick = () => { suaXe('Chú Bảy sửa'); cat(); say('Chú Bảy sửa xong, chạy êm ru!'); };
 addEventListener('pointerdown', () => { const d = $('review'); if (d.open && performance.now() - d.shown > 400) d.close(); }, true);
 addEventListener('keydown', e => { const d = $('review'); if (d.open && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') && performance.now() - d.shown > 400) d.close(); });
 $('fine').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); if (playing) grumble('phạt'); }); $('nga').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); }); $('news').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); });
@@ -1840,7 +1906,7 @@ const flat = matchMedia('(orientation:landscape) and (max-height:520px)'), uprig
 };
 $('doc').addEventListener('cancel', e => e.preventDefault()); $('doc').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); }); flat.addEventListener('change', upright); upright();
 $('stop').onclick = () => { paused = true; release(); keys.clear(); $('stop').blur(); mo('pause'); };
-const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { const [name, need] = TASKS[i], li = Object.assign(document.createElement('li'), { textContent: `${n >= need ? '✔' : '○'} ${name} ${Math.min(n, need)}/${need}` }); li.classList.toggle('xong', n >= need); return li; })) || (n => { show('nvSum', n + '/3'); $('nv').classList.toggle('xong', n === 3); $('nv').ariaLabel = `Điện thoại, nhiệm vụ ${n}/3`; })(daily().filter(([i, n]) => n >= TASKS[i][1]).length);
+const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { const [name, need] = TASKS[i], li = Object.assign(document.createElement('li'), { textContent: `${n >= need ? '✔' : '○'} ${name} ${Math.min(n, need)}/${need}` }); li.classList.toggle('xong', n >= need); return li; })) || (n => { $('nvViec').textContent = n + '/3'; $('nvViec').classList.toggle('xong', n === 3); $('nv').ariaLabel = `Điện thoại, nhiệm vụ ${n}/3`; })(daily().filter(([i, n]) => n >= TASKS[i][1]).length);
 $('mix').onclick = () => mo('mixer');
 $('pause').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); $('wipe').className = ''; $('wipe').textContent = 'Xoá dữ liệu'; });  // cả ba nút và phím Esc đều đóng hộp thoại
 $('ca').addEventListener('close', () => { if ($('ca').returnValue !== 'ok') $('ca').showModal(); }); // Esc hay nút Quay lại không trốn được, phải chọn
@@ -1876,7 +1942,7 @@ $('go').onclick = () => {
   reset(); playing = true; $('menu').hidden = true; $('hud').hidden = $('order').hidden = false; $('go').blur(); snd('start'); if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Tiền cuốc +30%' : ['Theo mũi tên nhé!', 'Trời mưa, đường trơn! Tiền cuốc +20%', 'Giờ cao điểm, đông xe! Tiền cuốc +20%'][shift]); };
 
 meet(who);
-Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798123165'))).then(r => {
+Promise.all(['xe', 'nha', 'nga', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'nga_2', 'bien_ban', 'khach', 'thung', 'emoji', 'o_to', 'hang', 'thu_cung', 'xe_quay', 'nha_den', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798125734'))).then(r => {
   [bikes, props, falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco] = r;
   load('khach_mat.webp').then(i => faces = i); load('tranh_nga.webp').then(i => wrecks = i, () => {});                  // chỉ hộp đánh giá cần: tải sau, không bắt chờ lúc mở game
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), spins: dye(spins, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: dye(falls, CELL, a => DYE.xe[a], CELL), falls2: dye(falls2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]) };
