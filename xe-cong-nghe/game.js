@@ -33,7 +33,7 @@ const TAIL = [,
 const FACE = [...'😍😤😡😱👍__😨']; // chân dung khach_mat.webp: cột 0 vui, 1 bực, 2 giận, 3 sợ (vị trí trong chuỗi chia 4)
 const EMO = [...'🙋📦😤👋😋👍🤗😊😵😡😱😨⏰🥱😆🎵📱😎🤬😠😐😍']; // thứ tự hình trong emoji.webp, mỗi ô 64
 const FACES = ['🎵', '😊', '📱', '😎'];
-const FX = 128, HELMET = 0, SANDAL = 5, BURST = 6, DUST = 7, PARCEL = 8, DOWN = 2; // DOWN: số giây nằm đường khi ngã
+const FX = 128, HELMET = 0, SANDAL = 5, BURST = 6, DUST = 7, PARCEL = 8, SMOKE = 9, DOWN = 2; // DOWN: số giây nằm đường khi ngã
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const CELL = 192, FEET = 28;                    // ô trong xe.webp; tâm chạm đất cách đáy ô FEET px
 // nha.webp, 6 hình một hàng: 0-17 nhà ống nền 3x2 ô (góc trước dưới ở điểm neo), rồi cây, xe bánh mì, bàn ghế, xe cà phê, xe hủ tiếu; vẽ thu nhỏ một nửa
@@ -972,6 +972,12 @@ function trail(b, dt) {
   toss(DUST, b.x + dx, b.y + dy, b.h + Math.PI + (Math.random() - .5), .5, 0, .65, (b === me ? 20 + b.v * 1.6 : 20) * (dirt ? 1.5 : 1));
   const p = bits[bits.length - 1]; p.z = 4; p.fade = dirt ? .9 : b === me ? .55 : .35;
 }
+// Xe rệu rã nhả khói đều, vừa giật thì đậm hơn; khói bốc lên, nở to rồi tan
+function smoke(dt) {
+  me.khoi = Math.max(0, (me.khoi || 0) - dt); me.khoiT = (me.khoiT || 0) - dt; if (doXe(me.k).hao <= REU || me.down || me.khoiT > 0) return;
+  const dam = me.khoi > 0, [dx, dy] = step(me.h, -.7), q = Math.sin((me.khoiN = (me.khoiN || 0) + 1) * 2.4), [vx, vy] = step(me.h + Math.PI + q * .7, .35); me.khoiT = dam ? .13 : .32;
+  bits.push({ k: SMOKE, x: me.x + dx, y: me.y + dy, vx, vy, z: 14, vz: 46 + q * 10, a: 0, spin: 0, life: dam ? 1.7 : 1.3, t: 0, size: dam ? 84 : 52, fade: dam ? .75 : .5 });
+}
 // Người bị đâm cũng ngã: b.fall đếm lùi, (b.fx, b.fy) là chỗ người đó văng tới; hết giờ thì đứng dậy đi tiếp
 function knock(b) {
   b.fall = DOWN + .6; b.v = 0; b.near = false; b.fh = Math.atan2((b.x + b.y) - (me.x + me.y), (b.x - b.y) - (me.x - me.y)); b.fx = b.x; b.fy = b.y;
@@ -1083,10 +1089,11 @@ function crash(c) {
   if (me.v < 2 && !hit) { me.hurt = 1; me.v = 0; return; }      // chạm nhẹ thì không ngã
   foe = c; if (!c.pet) snd('brake');                                                 // tiếng phanh gấp chỉ kêu cùng tai nạn
   if (!order.on && !hit) streak = 0;                                    // ngã lúc chạy không cũng mất chuỗi; đang chở thì đơn đó tự mất 5 sao
-  const [pay, whom] = c.pet ? [0, c.k < 2 ? 'con chó' : 'con mèo'] : !c.L ? [20, 'người đi bộ'] : !c.auto ? [15, c.cop ? 'xe CSGT' : 'xe máy'] : c.auto === BAGAC ? [15, 'xe ba gác'] : [30, 'ô tô'], duoc = !c.L ? 5 : c.auto && c.auto !== BAGAC ? 15 : 10; // tiền đền và tiền được đền (nghìn)
+  const [pay, whom] = c.pet ? [0, c.k < 2 ? 'con chó' : 'con mèo'] : !c.L ? [20, 'người đi bộ'] : !c.auto ? [15, c.cop ? 'xe CSGT' : 'xe máy'] : c.auto === BAGAC ? [15, 'xe ba gác'] : [30, 'ô tô']; // tiền đền (nghìn)
   if (!hit) { order.va = true; if (order.on && !order.ride) order.con = 0; }
   me.va = c.pet ? .02 : !c.L ? .03 : !c.auto ? .05 : c.auto === BAGAC ? .06 : .08; // độ mòn cộng thêm khi đứng dậy
-  if (hit) { earn(duoc); note(duoc, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(duoc)}`); c.v = 0; c.wait = 0; }
+  // NPC có lỗi: đền bằng mức mình phải đền cho họ, cộng tiền sửa chỗ hư theo giá xe. Mỗi đơn đền đủ một lần, sau đó chỉ đền tiền sửa, để không ai đứng giữa đường ăn vạ
+  if (hit) { const duoc = (order.boi ? 0 : pay) + tienSua(me.k, me.va); order.boi = true; earn(duoc); note(duoc, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(duoc)}`); c.v = 0; c.wait = 0; }
   else { if (pay) { earn(-pay); note(-pay, 'Đền tiền: đâm ' + whom); } // chó mèo thì không phải đền
   const hang = order.on && !order.ride && !order.vo ? nhom(order)[1] : 0; if (hang) { order.vo = true; earn(-hang); note(-hang, 'Đền hàng hỏng: ' + order.item); } // mỗi đơn đền hàng một lần
   const i = near(0, me.x), j = near(1, me.y), pic = picOf(c);
@@ -1168,6 +1175,7 @@ function update(dt) {
   clock += dt;
   for (const b of bits) {
     b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.k === SMOKE) b.z += b.vz * dt;
     if (!b.spin) continue;
     b.z += b.vz * dt; b.vz -= 620 * dt; b.a += b.spin * dt;
     if (b.z <= 0) { b.z = 0; b.vz = b.vz < -90 ? -b.vz * .45 : 0; b.vx *= .55; b.vy *= .55; b.spin *= b.vz ? .6 : 0; if (!b.vz) { b.vx = b.vy = 0; b.spin = 0; } }
@@ -1204,7 +1212,7 @@ function update(dt) {
     if (pave !== !!me.pave && !me.down && me.v > 1) { xoc(); me.v *= pave ? .6 : .85; buzz(45); } // leo lên, tụt xuống lề: giật một cái, mất đà
     me.pave = pave; me.hop = Math.max(0, (me.hop || 0) - dt);
     if (doXe(me.k).hao > REU && me.v > 2 && !me.down && (me.giat = (me.giat ?? 1.5) - dt) <= 0) { // xe rệu rã: cứ 2,5 tới 5,5 giây giật nảy một cái, hụt ga, phụt khói
-      const [bx, by] = step(me.h, -.5); me.giat = 2.5 + Math.random() * 3; xoc(); me.v *= .5; buzz(45); toss(DUST, me.x + bx, me.y + by, me.h + Math.PI, 1, 60, .9, 60);
+      me.giat = 2.5 + Math.random() * 3; xoc(); me.v *= .5; buzz(45); me.khoi = 1.2; me.khoiT = 0;
     }
     { const k = inRoad(0, me.x) ? 0 : 1, c = cell(k, k ? me.y : me.x), [mx, my] = step(me.h, 1), m = k ? mx : my; // k=0: đường dọc theo y, đi theo y
       const wrong = !pave && !hem && !inBox(me.x, me.y) && me.v > 2 && Math.abs(m) > .7 && (c.a < c.w / 2) === (k ? m > 0 : m < 0); // đi nửa đường bên trái theo hướng chạy
@@ -1250,7 +1258,7 @@ function update(dt) {
 
     if (!caught) updateOrder(dt);
     if ((doT -= dt) <= 0) ghiCa();
-    trail(me, dt);
+    trail(me, dt); smoke(dt);
   }
   if (guard && !(caught && caught.cop === guard)) { const [x, y] = chot(guard.i, guard.j); if (gone(guard) || goTo(guard, x, y, .1, 2.2, dt)) guard = null; } // phạt xong đi bộ về chốt
   for (const p of peds) if (!lying(p, dt) && !stays(p)) { walk(p, dt); if (!p.pet) grudge(p, 1.3, dt); }
@@ -1486,9 +1494,10 @@ function bubble(x, y, e) {
   g.drawImage(emoji, EMO.indexOf(e) * 64, 0, 64, 64, x - 20, y - 58, 40, 40);
 }
 function drawBit(b) {
-  const [x, y] = proj(b.x, b.y), q = b.t / b.life, puff = b.k === BURST || b.k === DUST, s = b.size * (puff ? .6 + q * .7 : 1);
+  const [x, y] = proj(b.x, b.y), q = b.t / b.life;
+  const khoi = b.k === SMOKE, puff = khoi || b.k === BURST || b.k === DUST, s = b.size * (khoi ? .35 + q : puff ? .6 + q * .7 : 1);
   if (!puff) { g.fillStyle = 'rgba(25,20,35,.35)'; g.beginPath(); g.ellipse(x, y, s * .4, s * .18, 0, 0, 7); g.fill(); }
-  g.save(); g.globalAlpha = Math.min(1, (1 - q) * (puff ? 2 : 6)) * (b.fade || 1); g.translate(x, y - b.z - s * .3); g.rotate(b.a);
+  g.save(); g.globalAlpha = Math.min(1, (1 - q) * (khoi ? 1.2 : puff ? 2 : 6)) * (b.fade || 1); g.translate(x, y - b.z - s * .3); g.rotate(b.a);
   if (b.item >= 0) g.drawImage(goods, b.item * 256, 256, 256, 256, -s / 2, -s / 2, s, s);
   else if (b.k === PARCEL) g.drawImage(parcel, 5 * FX, (b.row ?? 2) * FX, FX, FX, -s / 2, -s / 2, s, s);
   else if (b.k === HELMET && hat) g.drawImage(hats, 5 * FX, (hat - 1) * FX, FX, FX, -s / 2, -s / 2, s, s);
@@ -2065,6 +2074,7 @@ function shop() {
 }
 $('tiemMo').onclick = $('caTiem').onclick = shop;
 // Xe hỏng giữa ca: thợ tới tận nơi nên đắt gấp rưỡi, chỉ có một nút là sửa
+const tienSua = (k, hao) => Math.ceil(hao * (60 + .05 * SPEC[k][0]) * 1.5 / 5) * 5; // tiền sửa phần vừa hư, theo giá chú Bảy sửa tận nơi
 const giaHong = () => Math.ceil(giaBao(me.k) * 1.5 / 5) * 5, suaXe = what => { const n = giaHong(); save.wallet -= n; doXe(me.k).hao = 0; note(-n, `${what} ${RIDES[me.k]}`); snd('good'); };
 function hong() {
   paused = true; release(); keys.clear(); const n = giaHong();
