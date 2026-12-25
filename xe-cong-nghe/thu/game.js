@@ -1876,7 +1876,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     g.fillStyle = qua ? '#fff' : '#1d1a26'; g.font = '700 17px So0, Handjet, ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.round(me.v / CHAM * 30), x, Y + 1);
   }
   if ($('msg').caoBao !== caoBao) { $('msg').caoBao = caoBao; $('msg').style.top = caoBao && 'auto'; $('msg').style.bottom = caoBao; }
-  for (const b of [...cars, ...peds]) if (b.mad > 0 && !b.say) { const [x, y] = proj(b.x, b.y); if (vis(x, y, 60, 170)) bubble(x, y - (b.L ? 100 : 76), b.curse); }
+  for (const b of [...cars, ...peds]) if (b.mad > 0 && !b.say) { const [x, y] = proj(b.x, b.y); if (vis(x, y, 60, 170)) bubble(x, y - (b.L ? 100 : 76 * NGUOI), b.curse); }
   if (playing && order.face) { const [x, y] = me.down ? proj(me.px, me.py) : proj(me.x, me.y); bubble(x, y - (me.down ? 88 : 104), order.face.e); }
   g.restore();
   if (!playing) return;
@@ -1906,7 +1906,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.strokeText(km, tx, ty); g.fillText(km, tx, ty);
   }
   daNoi.length = 0; const dinh = talk ? speech(W / 2, offY - 104 * Z, order.talk.s) : H, day = $('mid').offsetTop + $('mid').offsetHeight;
-  for (const b of [...cars, ...peds]) if (b.mad > 0 && b.say) { const [x, y] = proj(b.x, b.y); speech(offX + (x - cx) * Z, offY + (y - (b.L ? 100 : 76) - cy) * Z, b.say, day); }
+  for (const b of [...cars, ...peds]) if (b.mad > 0 && b.say) { const [x, y] = proj(b.x, b.y); speech(offX + (x - cx) * Z, offY + (y - (b.L ? 100 : 76 * NGUOI) - cy) * Z, b.say, day); }
   $('sao').classList.toggle('noi', dinh - 4 < day); // màn thấp: hàng sao nhường chỗ cho lời khách
   // joystick: hiện mờ ở góc trái, chạm chỗ nào thì nhảy tới chỗ đó
   const touch = matchMedia('(pointer:coarse)').matches;
@@ -2310,7 +2310,7 @@ meet(who);
 // Đợt 1 đủ để vào chơi, tải xong là bấm Chạy được; đợt 2 tải tiếp trong lúc chơi. Chưa có hình thì: ô tô chưa ra đường, xe rẽ dùng hình thẳng, nhà đợt 2 mượn tạm hình nhà đợt 1
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798212328'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798213192'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
@@ -2318,7 +2318,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798212328'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798213192'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong };
   ground = [0, 1].map(a => [0, 1].map(b => makeGround(ROAD + a * EXTRA, ROAD + b * EXTRA))); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }

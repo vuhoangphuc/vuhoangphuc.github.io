@@ -1876,7 +1876,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     g.fillStyle = qua ? '#fff' : '#1d1a26'; g.font = '700 17px So0, Handjet, ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.round(me.v / CHAM * 30), x, Y + 1);
   }
   if ($('msg').caoBao !== caoBao) { $('msg').caoBao = caoBao; $('msg').style.top = caoBao && 'auto'; $('msg').style.bottom = caoBao; }
-  for (const b of [...cars, ...peds]) if (b.mad > 0 && !b.say) { const [x, y] = proj(b.x, b.y); if (vis(x, y, 60, 170)) bubble(x, y - (b.L ? 100 : 76), b.curse); }
+  for (const b of [...cars, ...peds]) if (b.mad > 0 && !b.say) { const [x, y] = proj(b.x, b.y); if (vis(x, y, 60, 170)) bubble(x, y - (b.L ? 100 : 76 * NGUOI), b.curse); }
   if (playing && order.face) { const [x, y] = me.down ? proj(me.px, me.py) : proj(me.x, me.y); bubble(x, y - (me.down ? 88 : 104), order.face.e); }
   g.restore();
   if (!playing) return;
@@ -1906,7 +1906,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.strokeText(km, tx, ty); g.fillText(km, tx, ty);
   }
   daNoi.length = 0; const dinh = talk ? speech(W / 2, offY - 104 * Z, order.talk.s) : H, day = $('mid').offsetTop + $('mid').offsetHeight;
-  for (const b of [...cars, ...peds]) if (b.mad > 0 && b.say) { const [x, y] = proj(b.x, b.y); speech(offX + (x - cx) * Z, offY + (y - (b.L ? 100 : 76) - cy) * Z, b.say, day); }
+  for (const b of [...cars, ...peds]) if (b.mad > 0 && b.say) { const [x, y] = proj(b.x, b.y); speech(offX + (x - cx) * Z, offY + (y - (b.L ? 100 : 76 * NGUOI) - cy) * Z, b.say, day); }
   $('sao').classList.toggle('noi', dinh - 4 < day); // màn thấp: hàng sao nhường chỗ cho lời khách
   // joystick: hiện mờ ở góc trái, chạm chỗ nào thì nhảy tới chỗ đó
   const touch = matchMedia('(pointer:coarse)').matches;
