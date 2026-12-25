@@ -82,6 +82,7 @@
       ['Đánh giá 5 sao, có tip', sao(5, false), () => mo('review') && $('review').parentNode === $('order')],
       ['Đánh giá thấp', sao(2, true), () => mo('review') && $('review').matches('.bad')],
       ['Nhãn: mưa, hoả tốc, khách quen, chuỗi', () => { don(true, { rush: true, quen: true }); T.shift = 1; T.streak = 4; }, () => document.querySelectorAll('#tags b').length >= 4],
+      ['Phở sánh mất 1 sao', () => { don(false, { on: true, item: 'phở', con: 100 }); G.diem(); G.matHang(48); }, () => !!document.querySelector('#tags .con') && T.order.stars === 4],
       ['Nhãn: cao điểm', () => { don(false); T.shift = 2; }, () => !!document.querySelector('#tags .cao')],
       ['Đêm, đèn đường', () => { don(false); troi(22); }, () => T.dark > .5 && !!document.querySelector('#tags .dem')],
       ['Buồn ngủ', () => { don(false, { wait: 9 }); T.save.met = .7; }, () => $('met').matches('.ngu')],
@@ -90,7 +91,7 @@
       ['Xui 10%', () => { don(false, { wait: 9 }); G.luck = .1; }, () => T.luck === .1 && hien('luck')],
       ['Xe hao mòn', xe1(.6), () => $('xeHao').matches('.mon')], ['Xe rệu rã', xe1(.85), () => $('xeHao').matches('.reu')],
       ['Bảng chú thích', () => { don(true, { rush: true }); T.shift = 1; setTimeout(G.chu, 150); }, () => mo('chu') && $('chuList').children.length > 1],
-      ['Điện thoại: màn chính', app(), () => mo('dt')], ['App Cuốc', app('apCuoc'), () => mo('cuoc')], ['App Ví', app('apVi'), () => mo('history')], ['App Tin nhắn', app('apTin'), () => mo('tin')],
+      ['Điện thoại: màn chính', app(), () => mo('dt')], ['App Cuốc', app('apCuoc'), () => mo('cuoc')], ['Thành tích, Ca hôm nay', () => { app('apCuoc')(); bam('ttMo'); }, () => mo('thanhTich') && $('ttList').children.length > 10], ['App Ví', app('apVi'), () => mo('history')], ['App Tin nhắn', app('apTin'), () => mo('tin')],
       ['App Chú Bảy', () => { xe().hao = .6; app('apBay')(); }, () => mo('bay')], ['App Về ngủ', app('apNgu'), () => mo('veNgu')], ['App Cài đặt', app('apCai'), () => mo('pause')], ['Chỉnh âm thanh', () => { app('apCai')(); bam('mix'); }, () => mo('mixer')],
       ['Tin: lên cấp', () => G.news('Lên cấp!', 'Bạn đã thành Xế cứng. Mỗi đơn được thưởng thêm 10%.', 'chạy tiếp', 'good'), () => mo('news') && $('news').matches('.tot')],
       ['Tin: app cảnh cáo', () => G.news('App cảnh cáo', 'Điểm của bạn chỉ còn 3.1★. Xuống dưới 2.5★ là bị khoá tài khoản.', 'hứa chạy cẩn thận', 'bad'), () => mo('news')],
@@ -99,6 +100,7 @@
       ...['Leo vỉa hè', 'Chạy ngược chiều', 'Vượt đèn đỏ'].map(w => ['Phạt: ' + w.toLowerCase(), () => { G.luck = 0; G.phat(w); }, () => mo('fine') && !$('fine').matches('.tha')]),
       ['CSGT nhắc nhở, không phạt', () => { G.luck = 1; may0(() => G.phat('Vượt đèn đỏ')); }, () => mo('fine') && $('fine').matches('.tha')],
       ['Tai nạn: đền và phạt', () => { G.luck = 0; G.phat('Gây tai nạn', [0, 15, 'xe máy', 15]); }, () => mo('fine') && $('fine').matches('.gop')],
+      ['Phạm luật gây tai nạn', () => { G.luck = 1; G.phat('Phạm luật gây tai nạn', [0, 15, 'xe máy', 0]); }, () => mo('fine') && !$('fine').matches('.tha')],
       ['Tai nạn: thương lượng, tha phạt', () => { G.luck = 1; may0(() => G.phat('Gây tai nạn', [0, 15, 'xe máy', 0])); }, () => mo('fine') && $('fine').matches('.gop.tha')],
       ['Xe hỏng giữa ca', () => { xe().hao = .95; G.hong(); }, () => mo('hong')],
       ['Tan ca, đạt mốc', () => { T.save.moc = 300; G.tien = 420; G.tanCa(); }, () => mo('ca') && hien('caGo')],
@@ -107,10 +109,12 @@
       ['Cảnh ngủ', () => G.dream(), () => mo('canh') && !$('canh').matches('.sang')],
       ...[['bình minh', 5.5, 'som'], ['buổi sáng', 9, 'sang2'], ['trưa', 12.5, 'trua'], ['chiều', 16, 'chieu'], ['tối', 20, 'toi'], ['khuya', 23, 'khuya']].map(([t, h, c]) => ['Ngủ dậy: ' + t, day(h), () => mo('canh') && $('canh').matches('.sang.' + c)]),
       ['Nhắc xoay dọc máy', () => $('doc').showModal(), () => mo('doc')],
+      ['Ca hôm nay: chạy tính điểm', () => { G.over(); G.vaoThi(); }, () => !!G.thi && T.playing && /điểm/.test($('score').textContent)],
       ['Màn chọn xe', () => G.over(), () => hien('menu')],
     ];
     // về lại đường phố bình thường trước mỗi cảnh
     const sach = () => {
+      if (G.thi) G.over();
       for (const d of [...document.querySelectorAll('dialog[open]')].reverse()) { d.returnValue = 'ok'; d.id === 'ca' || d.id === 'canh' ? d.id === 'canh' ? d.close('ok') : bam('caGo') : d.close('ok'); }
       Object.assign(T.save, { met: .1, hoc: 1 }); xe().hao = .1; T.shift = 0; T.streak = 0; G.luck = .5; troi(8); if (!T.playing) bam('go'); G.say('');
     };
