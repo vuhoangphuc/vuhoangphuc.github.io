@@ -2145,7 +2145,7 @@ meet(who);
 // Đợt 1 đủ để vào chơi, tải xong là bấm Chạy được; đợt 2 tải tiếp trong lúc chơi. Chưa có hình thì: ô tô chưa ra đường, xe rẽ dùng hình thẳng, nhà đợt 2 mượn tạm hình nhà đợt 1
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798180128'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798180501'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]); falls2 = ng2;
@@ -2153,7 +2153,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798180128'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798180501'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong };
   ground = [0, 1].map(a => [0, 1].map(b => makeGround(ROAD + a * EXTRA, ROAD + b * EXTRA))); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
