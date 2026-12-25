@@ -89,7 +89,7 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
 #canh{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#14152e;color:#fff;overflow:hidden;cursor:pointer;text-align:center}
 #canhChu{position:absolute;left:0;right:0;top:14%;margin:0;padding:0 16px;font:700 34px/1.2 So0,Handjet,ui-monospace,monospace;white-space:pre-line;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}#canhMeo{position:absolute;left:0;right:0;bottom:calc(52px + env(safe-area-inset-bottom));margin:0 auto;max-width:340px;padding:0 16px;font-size:20px;line-height:1.2;color:#ffe169;text-wrap:balance;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
 #hongY::after{content:attr(data-meo);display:block;margin-top:8px;font-weight:700;text-wrap:balance}
-#info::after{content:attr(data-meo);display:block;color:#ffe169;text-wrap:balance}
+#info::after{content:attr(data-meo);display:block;text-wrap:balance}
 #canh small{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));font-size:16px;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
 #canhNgu{position:absolute;left:50%;top:50%;width:min(100vw,75dvh);aspect-ratio:3/2;transform:translate(-50%,-50%);overflow:hidden;border-block:4px solid var(--ink)}#canhNgu s{position:absolute;inset:0;background:url(ngu.webp) var(--x) var(--y)/200% 200%;animation:tho 2.2s ease-in-out infinite alternate;transform-origin:50% 100%}
 #canhNgu span{position:absolute;left:46%;top:42%;font:700 30px/1 So0,Handjet,ui-monospace,monospace;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;opacity:0;animation:zz 2.4s linear infinite}#canhNgu span:nth-child(3){animation-delay:.8s}#canhNgu span:nth-child(4){animation-delay:1.6s}
@@ -281,8 +281,8 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
   <p id="fineLeft"></p>
   <p class="tap" id="fineTap"></p>
 </dialog>
-<script src="am_thanh.js?v=1798189015"></script>
-<script src="dau.js?v=1798189015"></script><script src="thu/game.js?v=1798189015"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
+<script src="am_thanh.js?v=1798189522"></script>
+<script src="dau.js?v=1798189522"></script><script src="thu/game.js?v=1798189522"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
 if (!location.search.includes('tay')) { const t = setInterval(() => { const go = document.getElementById('go'); if (!window.T || !T.me || go.disabled) return; clearInterval(t); go.click(); const j = document.createElement('script'); j.src = 'thu/lai.js?' + Date.now(); document.body.append(j); }, 300); }
 </script>
 </body>
