@@ -1862,13 +1862,17 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   lit2.length = 0;
   // bong bóng vẽ sau cùng để không bị nhà hay xe che
   for (const o of list) if (o.e) bubble(o.x, o.y - 84 + Math.sin(now / 250) * 2, o.e);
-  if (playing && me.khu && !me.down && !caught) {                   // vạch tốc độ đi theo xế trong khu trường học: đầy là chạm mức 30, quá thì đỏ và chớp. Không ghi số km/h vì mét trên thẻ dùng thước khác
-    const [x, y] = proj(me.x, me.y), qua = me.v > CHAM + .4, r = 15 + (qua && !calm ? Math.sin(clock * 14) * 2 : 0), Y = y - 118, day = Math.min(1, me.v / CHAM);
-    g.strokeStyle = '#1d1a26'; g.fillStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.roundRect(x - 22, Y - 7, 62, 14, 5); g.stroke(); g.fill();
-    g.fillStyle = qua ? '#d8232a' : day > .8 ? '#f29a1f' : '#2f9e57'; g.fillRect(x - 6, Y - 4, 43 * day, 8);
-    g.fillStyle = qua ? '#d8232a' : '#fff'; g.beginPath(); g.arc(x - 24, Y, r + 2, 0, 7); g.stroke(); g.fill(); g.strokeStyle = '#d8232a'; g.beginPath(); g.arc(x - 24, Y, r - 1, 0, 7); g.stroke();
-    g.fillStyle = qua ? '#fff' : '#1d1a26'; g.font = `700 ${r * 1.25 | 0}px So0, Handjet, ui-monospace, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('30', x - 24, Y + 1);
+  let caoBao = ''; // dòng báo nằm trên đồng hồ tốc độ, khỏi đè lên nhau
+  if (playing && me.khu && !me.down && !caught) {                   // đồng hồ tốc độ hình vành khăn đi theo xế trong khu trường học: nửa trái là dưới 30, vạch trên đỉnh là mức 30, qua đó thì đỏ và chớp. Số ở giữa là tốc độ đang chạy, theo thước CHAM = 30, khác thước mét trên thẻ
+    const [x, y] = proj(me.x, me.y), qua = me.v > CHAM + .4, r = 24 + (qua && !calm ? Math.sin(clock * 14) * 2 : 0), Y = y - 124, A = Math.PI * .75, f = Math.min(1, me.v / CHAM / 2);
+    caoBao = `${Math.round(H - offY - (y - 156 - cy) * Z)}px`;
+    const tron = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, Y, r, 0, 7); g.fill(); }, vanh = (a, b, c) => { g.strokeStyle = c; g.beginPath(); g.arc(x, Y, r - 8, a, b); g.stroke(); };
+    tron(r, '#1d1a26'); tron(r - 2.5, '#fff'); g.lineWidth = 7; vanh(A, A * 2, '#d9d5cc'); vanh(A * 2, A * 3, '#f3bdb8');
+    if (f > 0) vanh(A, A + A * 2 * f, qua ? '#d8232a' : f > .4 ? '#f29a1f' : '#2f9e57');
+    g.fillStyle = '#1d1a26'; g.fillRect(x - 1.25, Y - r + 2, 2.5, 11); if (qua) tron(r - 12.5, '#d8232a');
+    g.fillStyle = qua ? '#fff' : '#1d1a26'; g.font = '700 17px So0, Handjet, ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.round(me.v / CHAM * 30), x, Y + 1);
   }
+  if ($('msg').caoBao !== caoBao) { $('msg').caoBao = caoBao; $('msg').style.top = caoBao && 'auto'; $('msg').style.bottom = caoBao; }
   for (const b of [...cars, ...peds]) if (b.mad > 0 && !b.say) { const [x, y] = proj(b.x, b.y); if (vis(x, y, 60, 170)) bubble(x, y - (b.L ? 100 : 76), b.curse); }
   if (playing && order.face) { const [x, y] = me.down ? proj(me.px, me.py) : proj(me.x, me.y); bubble(x, y - (me.down ? 88 : 104), order.face.e); }
   g.restore();
