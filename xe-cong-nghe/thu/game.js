@@ -220,14 +220,14 @@ function makeGround(wx, wy) {
   return c;
 }
 
-// ---- Ngày đêm: save.sky là giây trong chu kỳ, lưu lại nên đêm ngày nối tiếp qua các ca; ngủ thì chạy tới giờ dậy. 120 giây ngày, 45 giây tối dần, 120 giây đêm, 45 giây sáng dần: ngày và đêm dài bằng nhau
-const DAY = 120, DUSK = 45, CYCLE = 2 * (DAY + DUSK), NGON = 1.25; // NGON: mưa, cao điểm hay đêm đều là giờ ngon, chỉ nhân một lần
+// ---- Ngày đêm: save.sky là giây trong chu kỳ, lưu lại nên đêm ngày nối tiếp qua các ca; ngủ thì chạy tới giờ dậy. 175 giây ngày, 65 giây tối dần, 175 giây đêm, 65 giây sáng dần, trọn ngày 8 phút: ngày và đêm dài bằng nhau
+const DAY = 175, DUSK = 65, CYCLE = 2 * (DAY + DUSK), NGON = 1.25; // NGON: mưa, cao điểm hay đêm đều là giờ ngon, chỉ nhân một lần
 const darkAt = t => { const v = Math.max(0, Math.min(1, (t - DAY) / DUSK, (CYCLE - t) / DUSK)); return v * v * (3 - 2 * v); }; // vào ra êm, không gắt
 console.assert(!darkAt(0) && !darkAt(DAY) && darkAt(DAY + DUSK) === 1 && darkAt(CYCLE - DUSK) === 1 && darkAt(CYCLE) === 0, 'ngày đêm');
 { let n = 0; for (let t = .5; t < CYCLE; t++) n += darkAt(t) > .5; console.assert(Math.abs(n - CYCLE / 2) <= 1, 'ngày và đêm phải dài bằng nhau', n); }
-// Giờ trong game: một chu kỳ là 24 giờ, tối hẳn một nửa đúng 18:00, sáng một nửa đúng 6:00; nhảy từng 10 phút
-const hourAt = t => { const m = Math.floor(mod(18 + (t - DAY - DUSK / 2) / CYCLE * 24, 24) * 6 + 1e-6) * 10; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-const DAWN = CYCLE - DUSK / 2 - CYCLE / 24;                                // 05:00, mốc tính giờ: trời còn tối, 14 giây sau thì sáng
+// Giờ trong game: một chu kỳ là 24 giờ, tối hẳn một nửa đúng 18:00, sáng một nửa đúng 6:00; nhảy từng 30 phút
+const hourAt = t => { const m = Math.floor(mod(18 + (t - DAY - DUSK / 2) / CYCLE * 24, 24) * 2 + 1e-6) * 30; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const DAWN = CYCLE - DUSK / 2 - CYCLE / 24;                                // 05:00, mốc tính giờ: trời còn tối, 20 giây sau thì sáng
 console.assert(hourAt(DAY + DUSK / 2) === '18:00' && hourAt(DAWN) === '05:00', 'giờ trong game');
 const dark = () => darkAt(save.sky), night = () => dark() > .5;
 // Thứ trong tuần: save.thu 0 là thứ hai, sang ngày lúc nửa đêm. Cuối tuần tính từ chiều thứ sáu. buoi: 0 sáng, 1 trưa, 2 chiều tối, 3 tối, 4 khuya
@@ -382,11 +382,14 @@ function dusk(cx, cy, offX, offY) {
 let luck = .5, luckT = 4, me, cars, peds, caught = null, guard = null, paused = false, goal, order, npcs = [], money = 0, trips = 0, rated = 0, playing = false, who = 0, pick = 0, hat = 0, best = 0, msgT = 0, bits = [], shift = 0, rainT = 0, wet = 0;
 try { best = +localStorage.getItem('vongpho-tien') || 0; { const v = localStorage.getItem('vongpho-nguoi'); who = Math.max(0, WHO.findIndex(w => w.lai === (['boypho', 'shipper', 'vanphong', '', 'ninja'][v] || v))); } /* bản cũ lưu số thứ tự */ pick = mod(+localStorage.getItem('vongpho-xe') || 0, RIDES.length); hat = mod(+localStorage.getItem('vongpho-mu') || 0, HATS.length); } catch {}
 // Ca chạy: trọn một ngày đêm, hết giờ thì tự tan ca; đang chở dở được chạy nốt thêm OVER giây. Đạt mốc tiền thì thưởng và mốc ca sau tăng, trượt thì hạ
-const MOC = [300, 180, 1200], OVER = 60, BONUS = .1, nextMoc = (m, ok) => Math.min(MOC[2], Math.max(MOC[1], Math.round(m * (ok ? 1.15 : .85) / 10) * 10)); // mốc đầu, sàn, trần
+const MOC = [440, 260, 1750], OVER = 60, BONUS = .1, nextMoc = (m, ok) => Math.min(MOC[2], Math.max(MOC[1], Math.round(m * (ok ? 1.15 : .85) / 10) * 10)); // mốc đầu, sàn, trần
 let ca = 0, gross = 0, loiCa = 0;                                                       // giây còn lại của ca, âm là đang chạy nốt
 // ví, xe đã mua, điểm và số chuyến: giữ lại qua các ca. Người chơi cũ được tính sẵn tiền bằng kỷ lục
-let save = { wallet: Math.max(0, best), stars: [], trips: 0, owned: [START], warned: false, log: [], day: {}, sky: 0, thu: 0, met: 0, moc: MOC[0], hoc: 0, xe: {}, tin: [], tinMoi: 0, dang: {}, ch: {}, dem: {}, tt: [], thi: {} };
-try { const o = JSON.parse(localStorage.getItem('sippo') || '{}'); for (const k in save) if (typeof o[k] === typeof save[k] && Array.isArray(o[k]) === Array.isArray(save[k])) save[k] = o[k]; } catch {}
+let save = { wallet: Math.max(0, best), stars: [], trips: 0, owned: [START], warned: false, log: [], day: {}, sky: 0, thu: 0, met: 0, moc: MOC[0], hoc: 0, xe: {}, tin: [], tinMoi: 0, dang: {}, ch: {}, dem: {}, tt: [], thi: {}, ck: CYCLE };
+try { const o = JSON.parse(localStorage.getItem('sippo') || '{}'); for (const k in save) if (typeof o[k] === typeof save[k] && Array.isArray(o[k]) === Array.isArray(save[k])) save[k] = o[k];
+  const ti = CYCLE / (o.ck || 330); // hồ sơ cũ: ngày dài 330 giây, giãn theo cho giờ trong ngày và mốc tiền không lệch
+  if ('sky' in o && ti !== 1) { save.sky *= ti; save.ck = CYCLE; save.moc = Math.round(save.moc * ti / 10) * 10; if (save.dang.ca > 0) save.dang.ca *= ti; }
+} catch {}
 if (!save.owned.includes(START)) save.owned.push(START);
 if (save.trips) save.hoc = 1;                                    // người chơi cũ biết chơi rồi, khỏi hướng dẫn
 // Đặt lại tiền, kỷ lục, sao và chuyến về 0 đúng một lần cho mỗi máy, giữ xe đã mua; bản cũ cất ở sippo-cu
@@ -678,7 +681,7 @@ function newStop() {
   if (o.on && o.tra && (thi || !shut(o.tra.k))) { s = o.tra; d = Math.abs(s.x - me.x) + Math.abs(s.y - me.y); } else [s, d] = timDiem(o.on, me);
   if (o.on) { o.lay = goal?.place; o.tra = null; } else { [o.tra, o.traXa] = timDiem(true, s); }
   const t = o.on ? s : o.tra; if (!o.ride && LIVES[t.k] !== undefined && LIVES[t.k] !== o.g) o.to = LIVES[t.k];
-  if (!o.on) o.xaLay = d; goal = s; o.seen.push(...parts(s), ...(o.ride ? [o.g] : [o.item, o.on ? o.to : sender()])); o.dist = d; o.t = 0; o.par = d / 3 + (o.rush ? 12 : 20);    // par: quá số giây này là trễ
+  if (!o.on) o.xaLay = d; goal = s; o.seen.push(...parts(s), ...(o.ride ? [o.g] : [o.item, o.on ? o.to : sender()])); o.dist = d; o.t = 0; o.par = d / 3 + (o.rush ? 18 : 20);    // par: quá số giây này là trễ
 }
 const WAIT_MAX = 20;
 const WAIT = [3, 32];                                             // giây chờ cuốc mới: hên nhất 3, xui nhất (vận may 20%) khoảng 23, rồi nhân theo cấp, ban đêm lâu thêm 40%, lệch ngẫu nhiên 20%
@@ -801,6 +804,7 @@ const pham = why => { loiCa++; const mat = !chuaNhan() && !order.loi; if (mat) o
 // CSGT phạt: cố ý không có trần và không giảm cho người mới, vi phạm lần nào phạt lần đó
 const PHAT = { 'Leo vỉa hè': 150, 'Chạy ngược chiều': 200, 'Vượt đèn đỏ': 300, 'Không nhường người đi bộ': 100, 'Chạy nhanh trước trường': 100, 'Gây tai nạn': 50, 'Phạm luật gây tai nạn': 300 }; // lỗi cố ý phạt nặng để nhắc luật; tai nạn do phạm luật luôn bị lập biên bản và không được tha; tai nạn do xui thì nhẹ, càng may càng dễ được tha; may trên 90% thì lỗi nào cũng có nửa cơ hội chỉ bị nhắc nhở
 const uoc = o => 'khoảng ' + vnd(Math.max(5, Math.round(gia(o, o.on ? o.dist : o.traXa) * (o.on ? o.stars / 5 : 1) / 5) * 5));
+const xaPho = p => Math.abs(p.x - me.x) + Math.abs(p.y - me.y); // theo phố, cùng cách tính với thẻ mời cuốc
 const quang = xa => { const m = Math.max(10, Math.round(xa * .5) * 10); return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + 'km' : m + 'm'; }; // 1 ô ≈ 5 m, làm tròn chục mét
 function arrive() {
   const s = goal, o = order;
@@ -1858,10 +1862,12 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   lit2.length = 0;
   // bong bóng vẽ sau cùng để không bị nhà hay xe che
   for (const o of list) if (o.e) bubble(o.x, o.y - 84 + Math.sin(now / 250) * 2, o.e);
-  if (playing && me.khu && !me.down && !caught) {                   // đồng hồ tốc độ đi theo xế trong khu trường học, chạy quá 30 thì đỏ và chớp
-    const [x, y] = proj(me.x, me.y), qua = me.v > CHAM + .4, r = 15 + (qua && !calm ? Math.sin(clock * 14) * 2 : 0), Y = y - 118;
-    g.strokeStyle = '#1d1a26'; g.fillStyle = qua ? '#d8232a' : '#fff'; g.lineWidth = 5; g.beginPath(); g.roundRect(x - r * 2.5, Y - r, r * 5, r * 2, 9); g.stroke(); g.fill();
-    g.fillStyle = qua ? '#fff' : '#1d1a26'; g.font = `700 ${r * 1.35 | 0}px So0, Handjet, ui-monospace, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.round(me.v / CHAM * 30) + ' km/h', x, Y + 1);
+  if (playing && me.khu && !me.down && !caught) {                   // vạch tốc độ đi theo xế trong khu trường học: đầy là chạm mức 30, quá thì đỏ và chớp. Không ghi số km/h vì mét trên thẻ dùng thước khác
+    const [x, y] = proj(me.x, me.y), qua = me.v > CHAM + .4, r = 15 + (qua && !calm ? Math.sin(clock * 14) * 2 : 0), Y = y - 118, day = Math.min(1, me.v / CHAM);
+    g.strokeStyle = '#1d1a26'; g.fillStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.roundRect(x - 22, Y - 7, 62, 14, 5); g.stroke(); g.fill();
+    g.fillStyle = qua ? '#d8232a' : day > .8 ? '#f29a1f' : '#2f9e57'; g.fillRect(x - 6, Y - 4, 43 * day, 8);
+    g.fillStyle = qua ? '#d8232a' : '#fff'; g.beginPath(); g.arc(x - 24, Y, r + 2, 0, 7); g.stroke(); g.fill(); g.strokeStyle = '#d8232a'; g.beginPath(); g.arc(x - 24, Y, r - 1, 0, 7); g.stroke();
+    g.fillStyle = qua ? '#fff' : '#1d1a26'; g.font = `700 ${r * 1.25 | 0}px So0, Handjet, ui-monospace, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('30', x - 24, Y + 1);
   }
   for (const b of [...cars, ...peds]) if (b.mad > 0 && !b.say) { const [x, y] = proj(b.x, b.y); if (vis(x, y, 60, 170)) bubble(x, y - (b.L ? 100 : 76), b.curse); }
   if (playing && order.face) { const [x, y] = me.down ? proj(me.px, me.py) : proj(me.x, me.y); bubble(x, y - (me.down ? 88 : 104), order.face.e); }
@@ -1886,10 +1892,10 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     g.save(); g.translate(px, up ? low : py); g.rotate(a);
     g.fillStyle = order.on ? '#3ddc68' : '#ffc83d'; g.strokeStyle = '#1d1a26'; g.lineWidth = 5; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(24, 0); g.lineTo(-14, -18); g.lineTo(-6, 0); g.lineTo(-14, 18); g.closePath(); g.stroke(); g.fill(); g.restore();
-    // khoảng cách đường chim bay tới điểm đến, 1 ô ≈ 5 m, làm tròn chục mét
+    // khoảng cách theo phố tới điểm đến, 1 ô ≈ 5 m, làm tròn chục mét
     g.font = '700 18px So0, Handjet, ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4;
     const tx = up || che ? Math.min(W - 26, Math.max(26, px + (px < W / 2 ? -50 : 50))) : W / 2 + Math.cos(a) * (r - 40), ty = up ? low : che ? py : offY - 30 * Z + Math.sin(a) * (r - 40);
-    const km = quang(Math.hypot(goal.x - me.x, goal.y - me.y));
+    const km = quang(xaPho(goal));
     g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.strokeText(km, tx, ty); g.fillText(km, tx, ty);
   }
   daNoi.length = 0; const dinh = talk ? speech(W / 2, offY - 104 * Z, order.talk.s) : H, day = $('mid').offsetTop + $('mid').offsetHeight;
@@ -1960,7 +1966,7 @@ function mayNho() {
   if (nhac && $('nv').dataset.so !== '!') reoToi = performance.now() + 1050;
   const lop = [k, (moiDon() || performance.now() < reoToi) && 'reng', (nhac || save.tinMoi) && 'nhac'].filter(Boolean).join(' ');
   if ($('nv').className !== lop) $('nv').className = lop;
-  show('nvSum', cho ? 'Chờ' : moiDon() ? 'Mới!' : !o.on ? quang(Math.hypot(goal.x - me.x, goal.y - me.y)) : con > 0 ? `${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'Trễ!');
+  show('nvSum', cho ? 'Chờ' : moiDon() ? 'Mới!' : !o.on ? quang(xaPho(goal)) : con > 0 ? `${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'Trễ!');
   const so = nhac ? '!' : '' + save.tinMoi; if ($('nv').dataset.so !== so) $('nv').dataset.so = so;
 }
 function frame(now) {
@@ -2124,7 +2130,7 @@ function theCuoc(e) {
   const v = el('i', 'vach'); v.style.setProperty('--dat', o.on ? Math.max(0, 1 - o.t / o.par).toFixed(2) : 1);
   e.replaceChildren(el('p', '', el('b', '', moiDon() ? tenDon() : o.ride ? (o.on ? 'Đang chở ' : 'Đón ') + GUEST[o.g] : (o.on ? 'Đang giao ' : 'Lấy ') + o.item), el('b', 'tien', uoc(o))),
     el('div', 'tuyen' + (o.on ? ' on' : ''), el('i', ''), dong(o.on ? o.lay || 'Đã lấy' : goal.place), el('i', 'd'), dong(o.on ? goal.place : o.tra.place)),
-    el('p', '', el('span', 'stars', '★'.repeat(o.stars) + '☆'.repeat(5 - o.stars)), el('span', '', (o.on ? con > 0 ? `còn ${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'trễ rồi!' : 'tới lấy') + ' · ' + quang(Math.hypot(goal.x - me.x, goal.y - me.y)))), v);
+    el('p', '', el('span', 'stars', '★'.repeat(o.stars) + '☆'.repeat(5 - o.stars)), el('span', '', (o.on ? con > 0 ? `còn ${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'trễ rồi!' : 'tới lấy') + ' · ' + quang(xaPho(goal)))), v);
 }
 function phone() {
   if (!playing || me.down || caught || ngaT > 0) return;
@@ -2297,7 +2303,7 @@ meet(who);
 // Đợt 1 đủ để vào chơi, tải xong là bấm Chạy được; đợt 2 tải tiếp trong lúc chơi. Chưa có hình thì: ô tô chưa ra đường, xe rẽ dùng hình thẳng, nhà đợt 2 mượn tạm hình nhà đợt 1
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798196436'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798201405'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
@@ -2305,7 +2311,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798196436'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798201405'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong };
   ground = [0, 1].map(a => [0, 1].map(b => makeGround(ROAD + a * EXTRA, ROAD + b * EXTRA))); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
