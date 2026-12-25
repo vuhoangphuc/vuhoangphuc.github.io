@@ -412,7 +412,8 @@ const hinh = (n, e = document.createElement('i')) => { e.className = 'hinh'; e.s
 const monHinh = () => { const e = document.createElement('i'); e.className = 'hinh mon'; e.style.backgroundPositionX = GOODS.indexOf(order.item) / (GOODS.length - 1) * 100 + '%'; return e; };
 const tranh = k => k === 'con' ? monHinh() : hinh(5 + Object.keys(NHAN).indexOf(k));
 // Hộp thư trong điện thoại. g: số khách (lấy chân dung), 'bay' hoặc 'app'; moi: tin chưa hiện ở đâu khác thì báo đỏ
-const nhanTin = (g, loi, { sao = 0, moi = false } = {}) => { save.tin = [{ g, loi, sao, moi, gio: hourAt(save.sky) }, ...save.tin].slice(0, 20); if (moi) { save.tinMoi++; snd('click'); } keep(); };
+let reoToi = 0;                                                       // máy nhỏ ở góc lắc tới lúc này: có tin mới, có cảnh báo
+const nhanTin = (g, loi, { sao = 0, moi = false } = {}) => { save.tin = [{ g, loi, sao, moi, gio: hourAt(save.sky) }, ...save.tin].slice(0, 20); if (moi) { save.tinMoi++; snd('click'); buzz([30, 70, 30]); reoToi = performance.now() + 1050; } keep(); };
 const note = (n, what, more) => { save.log = [{ n, what, at: Date.now(), ...more }, ...save.log].slice(0, 60); keep(); };
 const earn = n => { money += n; if (n > 0) gross += n;            // gross: tiền kiếm trong ca, chưa trừ phạt và đền; money: còn lại sau phạt, mốc ca tính theo số này nên phạm luật là khó đạt mốc
   save.wallet += n; keep(); };
@@ -1809,7 +1810,8 @@ function mayNho() {
   if (!playing) return;
   const o = order, cho = o.wait > 0, x = doXe(me.k), muc = x.hao > REU ? 2 : x.hao > .5 ? 1 : 0, k = cho ? 'cho' : (o.on ? 'cho2' : 'lay') + (o.ride ? ' khach' : ''), con = Math.ceil(o.par - o.t), nhac = tired() > 0 || muc > 0;
   if (muc > (x.nhac || 0)) nhanTin('bay', BAY[muc].replace('{x}', RIDES[me.k]), { moi: true }); x.nhac = muc;
-  const lop = [k, moiDon() && 'reng', (nhac || save.tinMoi) && 'nhac'].filter(Boolean).join(' ');
+  if (nhac && $('nv').dataset.so !== '!') reoToi = performance.now() + 1050;
+  const lop = [k, (moiDon() || performance.now() < reoToi) && 'reng', (nhac || save.tinMoi) && 'nhac'].filter(Boolean).join(' ');
   if ($('nv').className !== lop) $('nv').className = lop;
   show('nvSum', cho ? 'Chờ' : moiDon() ? 'Mới!' : !o.on ? quang(Math.hypot(goal.x - me.x, goal.y - me.y)) : con > 0 ? `${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'Trễ!');
   const so = nhac ? '!' : '' + save.tinMoi; if ($('nv').dataset.so !== so) $('nv').dataset.so = so;
@@ -2143,7 +2145,7 @@ meet(who);
 // Đợt 1 đủ để vào chơi, tải xong là bấm Chạy được; đợt 2 tải tiếp trong lúc chơi. Chưa có hình thì: ô tô chưa ra đường, xe rẽ dùng hình thẳng, nhà đợt 2 mượn tạm hình nhà đợt 1
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798177675'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798180128'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]); falls2 = ng2;
@@ -2151,7 +2153,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798177675'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798180128'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong };
   ground = [0, 1].map(a => [0, 1].map(b => makeGround(ROAD + a * EXTRA, ROAD + b * EXTRA))); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
