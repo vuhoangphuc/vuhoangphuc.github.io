@@ -189,7 +189,7 @@
     if (esc > 0) { esc -= .05; h = escH; m = .35; info = 'gỡ kẹt'; }
     else if (idle > 9) { esc = 1.2; escH = T.me.h + (Math.random() < .5 ? -2.2 : 2.2); idle = 4; }
     else if (idle > 4 && !redAhead && m < .3) { m = .3; info = 'nhích tới'; }
-    T.stick.on = m > 0; T.stick.x = 92; T.stick.y = innerHeight - 110; T.stick.dx = Math.cos(h) * m; T.stick.dy = Math.sin(h) * m; };
+    T.stick.on = m > 0; T.stick.x = 92; T.stick.y = innerHeight - 110; { const q = m / Math.hypot(Math.cos(h), Math.sin(h) / 2); T.stick.dx = Math.cos(h) * q; T.stick.dy = Math.sin(h) / 2 * q; } };
   window.__lai = setInterval(() => {
     const dlg = document.querySelector('dialog#review[open], dialog#fine[open], dialog#nga[open], dialog#news[open], dialog#ca[open], dialog#hong[open]');   // chạy liên tục: tự chạm đóng hộp đánh giá/phạt
     if (dlg && !dlg.__seen) { dlg.__seen = 1; if (dlg.id === 'review') { S.trips++; S.sao = (S.sao || 0) + (document.getElementById('reviewStars').textContent.match(/★/g) || []).length; } if (dlg.id === 'fine') { S.fines++; if (dlg.classList.contains('gop')) S.crash++; } if (dlg.id === 'nga') { if (/^Bị /.test(document.getElementById('ngaWhat').textContent)) S.bidam = (S.bidam || 0) + 1; else S.crash++; } }
