@@ -341,7 +341,7 @@ function drawSignal(b, x, y) {
 const GAP = 12, NOSE = [[0, 7], [26, 14], [45, 3], [-35, -12], [0, -58]]; // bánh trước chạm đất so với tâm xe, theo hàng của dirOf; nhìn từ sau thì bị người che nên đẩy lên
 // Đèn xe ban đêm: chấm sáng vẽ ngay sau thân xe để nhà che được, còn quầng sáng và vệt trên đường gom vào bản đồ sáng. dim: xe đang bị nhà che
 function drawLights(b, x, y, dim) {
-  const d = dark(); if (!d) return;
+  const d = dark(); if (!d || xeDap(b)) return;
   const h = b.auto ? b.L.h : Math.round(b.h / (Math.PI / 4)) * Math.PI / 4; // hình xe chỉ có vài hướng: đèn đi theo hướng của hình, không theo góc lái, kẻo lệch khỏi mũi xe
   const dx = Math.cos(h), dy = Math.sin(h) * .5, L = b.auto ? 1.3 * long(b) : 1, k = dim ? .3 : 1;
   g.save(); g.globalCompositeOperation = 'lighter';
