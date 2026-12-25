@@ -16,13 +16,13 @@ const FIT = [[[0, -.06, 1.36], [.05, -.03, 1.29], [.07, -.03, 1.29], [-.06, -.03
 const HEAD = [32, 40, 40, 40, 33];                               // bề rộng đầu chuẩn theo hướng: số đo từng hình có khi dính cả vành mũ, tóc
 // khách: hàng trong khach.webp (cột 0-4 ngồi sau xe theo hướng, 5 văng, 6 choáng, 7 đứng, 8 ôm hàng); đồ chở hàng: thung.webp (0-4 theo hướng, 5 đổ)
 // 4 khách đầu gửi và nhận hàng được; từ REGULAR trở đi là khách khó đoán, chỉ đi xe, đôi khi chấm sao thấp dù chạy tốt
-const REGULAR = 4, UNLUCKY = .15, GUEST = ['cô văn phòng', 'bà cụ', 'cậu sinh viên', 'anh Tây', 'em KTV', 'bợm nhậu', 'thầy bói', 'anh đa cấp', 'idol mạng', 'cô y tá', 'anh DJ', 'chú bảo vệ'], GOODS = ['phở', 'trà sữa', 'bánh kem', 'quần áo', 'sách', 'matcha', 'bánh mì', 'kem trộn', 'cơm tấm', 'ốc xào', 'cháo vịt', 'hoa hồng'];
+const REGULAR = 4, UNLUCKY = .15, GUEST = ['cô văn phòng', 'bà cụ', 'cậu sinh viên', 'anh Tây', 'em KTV', 'bợm nhậu', 'thầy bói', 'anh đa cấp', 'idol mạng', 'cô y tá', 'anh DJ', 'chú bảo vệ', 'cô giáo', 'chú thợ hồ'], GOODS = ['phở', 'trà sữa', 'bánh kem', 'quần áo', 'sách', 'matcha', 'bánh mì', 'kem trộn', 'cơm tấm', 'ốc xào', 'cháo vịt', 'hoa hồng'];
 // thung.webp: hàng 0 thùng giữ nhiệt (đồ ăn uống, bánh kem), 1 rổ nhựa (hàng khác, thấy món hàng nhô lên), 2 thùng carton của xe khác
 const inBasket = item => /quần áo|sách|kem trộn|hoa hồng/.test(item), isDrink = item => /trà sữa|matcha/.test(item);
 // Người đứng cầm món gì: [tấm hình, cột, hàng]. tui.webp: hàng 0 khách xách túi đồ ăn, 1 túi ly, 2 chủ quán đưa đồ gói sẵn
-const holding = (g, item) => { const k = [12, 13, 14, 17].indexOf(g); return k >= 0 ? [bags, k, 2] : g < 4 && !inBasket(item) && item !== 'bánh kem' ? [bags, g, isDrink(item) ? 1 : 0] : [guests, 8, g]; };
+const holding = (g, item) => { const k = [14, 15, 16, 19].indexOf(g); return k >= 0 ? [bags, k, 2] : g < 4 && !inBasket(item) && item !== 'bánh kem' ? [bags, g, isDrink(item) ? 1 : 0] : [guests, 8, g]; };
 // chủ quán đứng giao hàng: hàng trong khach.webp theo thứ tự GOODS (12 bà phở, 13 chị pha chế, 14 chú bánh mì, 15 cô shop, 16 bác hiệu sách, 17 cô cơm tấm)
-const KEEPER = [12, 13, 15, 15, 16, 13, 14, 15, 17, 12, 12, 15];
+const KEEPER = [14, 15, 17, 17, 18, 15, 16, 17, 19, 14, 14, 17];
 // chỗ ngồi sau và chỗ buộc hàng, tính từ đỉnh đầu người lái, theo hướng
 const SEAT = [[0, -6], [-20, -8], [-35, 2], [24, 12], [0, 10]], RACK = [[0, 44], , , , [0, 58]], BOX = 46, RIM = 29; // RIM: thành rổ phía trước cao bao nhiêu
 // Chỗ đặt thùng trên yên hoặc giá sau, đo theo từng xe trong ô hình: [giữa thùng, đáy thùng, mép lưng người lái (từ đó người che thùng)]; nhìn chéo sau thì thùng ở trước người
@@ -39,7 +39,7 @@ const CELL = 192, FEET = 28;                    // ô trong xe.webp; tâm chạm
 // nha.webp, 6 hình một hàng: 0-17 nhà ống nền 3x2 ô (góc trước dưới ở điểm neo), rồi cây, xe bánh mì, bàn ghế, xe cà phê, xe hủ tiếu; vẽ thu nhỏ một nửa
 const PCELL = { w: 470, h: 780, ax: 280, ay: 770 }, HOUSES = 18, TEA = 10, TABLE = HOUSES + 2, NOODLE = HOUSES + 4;
 // nha_2.webp: nhà mới 24-35, ô 31 là số 37; 44-46 văn phòng; nha_lon.webp: 31 chung cư, 36 đại học, 47 công ty, công trình lớn rộng hai ô nhà
-const BIG = { 31: 0, 36: 1, 47: 2 }, LCELL = { w: 760, h: 1160, ax: 500, ay: 1145 }, PCELL2 = { ...PCELL, h: 800 }, isHouse = k => k < HOUSES || k > 23; // nha_2 cao hơn 20 điểm vì có bàn ghế bày trước hiên
+const BIG = { 31: 0, 36: 1, 47: 2, 48: 3 }, LCELL = { w: 760, h: 1160, ax: 500, ay: 1145 }, PCELL2 = { ...PCELL, h: 800 }, isHouse = k => k < HOUSES || k > 23; // nha_2 cao hơn 20 điểm vì có bàn ghế bày trước hiên
 //               // o_to.webp: 6 mẫu ô tô, xe ba gác, rồi sedan thể thao cánh gió trắng và đen, vẽ thu nhỏ một nửa
 const AUTOS = 9, BAGAC = 7, ACELL = 400, long = c => c.auto === BAGAC ? .65 : 1; // long: cỡ xe so với ô tô
 
@@ -139,7 +139,7 @@ const load = (src, left = 3) => new Promise((ok, no) => {          // mạng ch�
   const i = new Image(), cho = setTimeout(() => { i.onload = null; i.onerror(); }, 60000); i.onload = () => clearTimeout(cho) || window.createImageBitmap ? createImageBitmap(i).then(ok, () => ok(i)) : ok(i); i.src = src; // giải nén sẵn một lần: để nguyên thẻ ảnh thì trình duyệt hết bộ đệm, giải nén lại liên tục và giật
   i.onerror = () => { clearTimeout(cho); i.onerror = null; left ? setTimeout(() => load(src, left - 1).then(ok, no), 600) : no(new Error(src)); };
 });
-let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, faces, props, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco, wrecks, ground;
+let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, faces, props, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco, wrecks, roads, ground;
 
 let sharp = Math.min(devicePixelRatio || 1, 2);                   // độ nét: số điểm ảnh thật cho mỗi điểm trên màn hình
 // Chữ trên biển nằm nghiêng: để trình duyệt tự viết thì nhích camera là dựng lại từng con chữ, gây khựng. Viết mỗi dòng một lần ra canvas rồi dán lại
@@ -163,11 +163,13 @@ function resize() {
 // Vẽ sẵn một khu nhà + vạch đường, mỗi khung hình chỉ việc dán lại
 // Bộ màu thứ hai cho NPC, nhuộm một lần lúc mở game. Mỗi mẫu: [sắc từ, đến, độ đậm tối thiểu, độ sáng tối đa, sắc mới]
 // Mức hay gặp [ngày, đêm] của từng mẫu NPC xe máy (8 bác xe ôm, 9 cô bán hoa, 10 anh giao đồ ăn, 11 mẹ chở con) và người đi bộ (4 chú thể dục, 5 cô lao công, 6 thanh niên, 7 chú vé số)
-const OFTEN = { xe: [...Array(8).fill([1, 1]), [1, 1], [1, .3], [.6, 1], [1, .15]], nguoi: [[1, .4], [1, .6], [1, .15], [1, .3], [1, .1], [.4, 1], [.6, 1], [1, .6]] };
+const OFTEN = { xe: [...Array(8).fill([1, 1]), [1, 1], [1, .3], [.6, 1], [1, .15], [1, 1], [.8, .8], [.9, .9], [.8, .8]], nguoi: [[1, .4], [1, .6], [1, .15], [1, .3], [1, .1], [.4, 1], [.6, 1], [1, .6], [1, 1], [.8, .1]] };
 const BIKES = OFTEN.xe.length, WALKERS = OFTEN.nguoi.length, often = ([a, b]) => Math.random() < a + (b - a) * dark();
+// Học sinh: mẫu xe từ HS trở đi (12, 13 xe đạp; 14, 15 xe đạp điện), bé tiểu học đi bộ là BE. Chỉ ra đường ngày thường, sáng tới trường, chiều về nhà
+const HS = 12, BE = 8, gioHoc = () => { const h = gio(); return save.thu > 4 ? 0 : h >= 6 && h < 9 ? 1 : h >= 16 && h < 18.5 ? 2 : 0; }, laHS = c => !!c.L && !c.auto && !c.cop && c.k >= HS, xeDap = c => laHS(c) && c.k < HS + 2;
 const DYE = { xe: [[8, 40, .72, 1, 205], [48, 130, .2, 1, 215], [130, 185, .15, 1, 340], [22, 46, .25, 1, 350], [178, 222, .4, 1, 2], [255, 312, .3, 1, 150], [60, 95, .5, 1, 18], [340, 372, .55, 1, 215],
-    [205, 250, 0.35, 0.75, 130], [42, 64, 0.55, 1, 322], [165, 195, 0.4, 1, 205], [340, 372, 0.62, 1, 320]],
-  nguoi: [[8, 25, .55, .88, 215], [48, 125, .3, 1, 215], [225, 275, .25, 1, 345], [255, 335, .2, 1, 175], [200, 240, 0.45, 1, 150], [10, 33, 0.72, 1, 190], [70, 140, 0.25, 1, 260], [36, 56, 0.3, 1, 165]] };
+    [205, 250, 0.35, 0.75, 130], [42, 64, 0.55, 1, 322], [165, 195, 0.4, 1, 205], [340, 372, 0.62, 1, 320], [75, 130, .3, 1, 25], [130, 175, .15, 1, 335], [200, 230, .4, 1, 350], [178, 200, .4, 1, 335]],
+  nguoi: [[8, 25, .55, .88, 215], [48, 125, .3, 1, 215], [225, 275, .25, 1, 345], [255, 335, .2, 1, 175], [200, 240, 0.45, 1, 150], [10, 33, 0.72, 1, 190], [70, 140, 0.25, 1, 260], [36, 56, 0.3, 1, 165], [36, 56, .5, 1, 205], [60, 110, .2, 1, 205]] };
 let dyed;
 function dye(img, size, rule, h = img.height) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = img.width; c.height = h; x.drawImage(img, 0, 0);
@@ -231,14 +233,14 @@ const SANG = () => mod(DAWN - save.sky, CYCLE) / CYCLE * 24;       // số tiế
 const wake = h => { const t = save.sky + h * CYCLE / 24, dem = x => Math.floor((x - MIDNIGHT) / CYCLE); return { sky: t % CYCLE, thu: (save.thu + dem(t) - dem(save.sky)) % 7, met: Math.min(save.met, .55 * Math.max(0, 1 - h / 8)) }; };
 function sleep(h) { Object.assign(save, wake(h)); keep(); }
 // Độ hay gặp. Khách theo thứ tự GUEST: [sáng, trưa, chiều tối, tối, khuya, cuối tuần nhân thêm]: sáng đông văn phòng, sinh viên, bà cụ; tối đông KTV, bợm nhậu; cuối tuần nhậu và chơi nhiều, ít đi học đi làm. Hàng theo GOODS: [ngày, đêm]
-const GUEST_ODDS = [[5, 2, 4, 1, .3, .35], [4, 2.5, 1.5, .3, .1, 1], [4.5, 3, 3, 1, .2, .2], [1, 2.5, 2, 2.5, 1.5, 1.5], [.2, .6, 3, 4, 4, 1.6], [.1, .8, 3.5, 5, 3, 2.2], [2, 2.5, 1.5, .4, .2, 1.2], [1.5, 2.5, 2, 1.2, .3, 1.2], [.6, 2.5, 3, 3, 1.5, 1.7], [3, 1.5, 2, 2, 2.5, 1], [.1, .4, 1, 3.5, 3.5, 1.8], [2.5, .8, 2.5, 1.5, 2.5, .8]], GOODS_ODDS = [[2, 5], [2, 4], [1.5, 1.5], [2, .4], [2, .2], [2, 1], [2, 5], [1.5, .6], [1, 5], [.4, 4], [.6, 4], [.6, 2]];
+const GUEST_ODDS = [[5, 2, 4, 1, .3, .35], [4, 2.5, 1.5, .3, .1, 1], [4.5, 3, 3, 1, .2, .2], [1, 2.5, 2, 2.5, 1.5, 1.5], [.2, .6, 3, 4, 4, 1.6], [.1, .8, 3.5, 5, 3, 2.2], [2, 2.5, 1.5, .4, .2, 1.2], [1.5, 2.5, 2, 1.2, .3, 1.2], [.6, 2.5, 3, 3, 1.5, 1.7], [3, 1.5, 2, 2, 2.5, 1], [.1, .4, 1, 3.5, 3.5, 1.8], [2.5, .8, 2.5, 1.5, 2.5, .8], [5, 1.5, 4.5, .6, .05, .1], [3.5, 2, 3.5, 1, .2, .6]], GOODS_ODDS = [[2, 5], [2, 4], [1.5, 1.5], [2, .4], [2, .2], [2, 1], [2, 5], [1.5, .6], [1, 5], [.4, 4], [.6, 4], [.6, 2]];
 const lot = (odds, n = odds.length, skip = []) => { const w = odds.slice(0, n).map((o, i) => skip.includes(i) ? 0 : o.length > 2 ? o[buoi()] * (weekend() ? o[5] : 1) : o[+night()]); let r = Math.random() * w.reduce((a, b) => a + b); return w.findIndex(v => (r -= v) < 0); };
 console.assert(GUEST_ODDS.length === GUEST.length && GOODS_ODDS.length === GOODS.length && KEEPER.length === GOODS.length, 'độ hay gặp phải đủ khách và hàng');
 // Ánh đèn: cả cảnh được nhân với bản đồ sáng vẽ ở 1/4 độ nét, chỗ có đèn thì sáng lại. Nhờ vậy hình ban ngày dùng luôn cho ban đêm
 // WIN: tâm các cửa sổ sáng của từng nhà so với điểm neo, khớp nha_den.webp. SHOP: màu đèn của quán mở đêm; không có tên là đêm đóng cửa
-const WIN = [[[-89,-203],[-35,-173],[42,-162],[41,-76]],[[-86,-282],[42,-239],[42,-154],[42,-75]],[[-35,-173],[41,-161]],[[-85,-276],[41,-243],[-35,-177],[40,-157],[40,-72]],[[42,-82]],[[-85,-198],[42,-77]],[[-36,-174],[41,-161],[41,-75]],[[54,-247],[-42,-171]],[[-86,-201],[-35,-173]],[[-83,-274],[-40,-251],[42,-236],[43,-153],[41,-67]],[[43,-82]],[[-34,-176],[42,-162],[42,-75]],[[-87,-202],[-33,-176]],[[-84,-279],[-33,-251],[41,-239],[-34,-170],[41,-72]],[[-86,-203],[-32,-170],[41,-161],[44,-73]],[[-84,-279],[42,-244],[-84,-198],[-35,-177],[41,-155]],[[43,-80]],[[-32,-174],[44,-162],[44,-75]]].concat(Array(6).fill([]), [[],[[43,-110]],[[-83,-253],[42,-216],[-36,-226],[44,-109]],[[42,-170],[42,-79]],[[-84,-294],[-34,-265],[-35,-182],[42,-78]],[[-88,-218],[40,-169],[42,-76]],[[44,-232],[-58,-228],[44,-152],[-59,-164],[42,-74]],[[-220,-391],[35,-358],[-28,-355],[-226,-332],[88,-320],[-146,-294],[-222,-268],[88,-259],[-224,-208],[36,-169],[-16,-166],[-220,-142],[88,-127],[36,-104],[86,-70],[-18,-42]],[[-77,-208],[-34,-188],[44,-172],[44,-79]],[[43,-244],[-32,-176],[43,-158],[44,-76]],[[49,-88],[-78,-112],[-14,-85]],[[40,-90]],[],[[-82,-248],[-38,-230],[42,-110]],[[52,-172],[-70,-213]],[[-65,-248],[-65,-174],[-76,-96],[52,-146],[-51,-104]],[[57,-89],[-85,-129]],[[-43,-196],[-45,-77],[47,-181]],[[-55,-264],[-55,-176],[49,-161],[-103,-128],[2,-77]],[[-69,-197],[-13,-173],[50,-159],[-50,-196]],[[-75,-260],[-25,-235],[-75,-193],[-25,-168],[-52,-75],[-91,-100],[-10,-59],[51,-240],[54,-163],[51,-80]],[[-80,-219],[-35,-197],[-52,-77],[-96,-106],[-7,-60],[52,-215],[52,-91]],[],[[-202,-370],[-147,-343],[-92,-315],[-37,-288],[-202,-314],[-147,-286],[-92,-259],[-37,-231],[-202,-259],[-146,-231],[-91,-204],[-36,-176],[-202,-202],[-146,-175],[-90,-147],[-35,-119],[-216,-157],[-26,-57],[-126,-99],[37,-285],[86,-307],[37,-164],[86,-185],[37,-101],[86,-121]]]);
+const WIN = [[[-89,-203],[-35,-173],[42,-162],[41,-76]],[[-86,-282],[42,-239],[42,-154],[42,-75]],[[-35,-173],[41,-161]],[[-85,-276],[41,-243],[-35,-177],[40,-157],[40,-72]],[[42,-82]],[[-85,-198],[42,-77]],[[-36,-174],[41,-161],[41,-75]],[[54,-247],[-42,-171]],[[-86,-201],[-35,-173]],[[-83,-274],[-40,-251],[42,-236],[43,-153],[41,-67]],[[43,-82]],[[-34,-176],[42,-162],[42,-75]],[[-87,-202],[-33,-176]],[[-84,-279],[-33,-251],[41,-239],[-34,-170],[41,-72]],[[-86,-203],[-32,-170],[41,-161],[44,-73]],[[-84,-279],[42,-244],[-84,-198],[-35,-177],[41,-155]],[[43,-80]],[[-32,-174],[44,-162],[44,-75]]].concat(Array(6).fill([]), [[],[[43,-110]],[[-83,-253],[42,-216],[-36,-226],[44,-109]],[[42,-170],[42,-79]],[[-84,-294],[-34,-265],[-35,-182],[42,-78]],[[-88,-218],[40,-169],[42,-76]],[[44,-232],[-58,-228],[44,-152],[-59,-164],[42,-74]],[[-220,-391],[35,-358],[-28,-355],[-226,-332],[88,-320],[-146,-294],[-222,-268],[88,-259],[-224,-208],[36,-169],[-16,-166],[-220,-142],[88,-127],[36,-104],[86,-70],[-18,-42]],[[-77,-208],[-34,-188],[44,-172],[44,-79]],[[43,-244],[-32,-176],[43,-158],[44,-76]],[[49,-88],[-78,-112],[-14,-85]],[[40,-90]],[],[[-82,-248],[-38,-230],[42,-110]],[[52,-172],[-70,-213]],[[-65,-248],[-65,-174],[-76,-96],[52,-146],[-51,-104]],[[57,-89],[-85,-129]],[[-43,-196],[-45,-77],[47,-181]],[[-55,-264],[-55,-176],[49,-161],[-103,-128],[2,-77]],[[-69,-197],[-13,-173],[50,-159],[-50,-196]],[[-75,-260],[-25,-235],[-75,-193],[-25,-168],[-52,-75],[-91,-100],[-10,-59],[51,-240],[54,-163],[51,-80]],[[-80,-219],[-35,-197],[-52,-77],[-96,-106],[-7,-60],[52,-215],[52,-91]],[],[[-202,-370],[-147,-343],[-92,-315],[-37,-288],[-202,-314],[-147,-286],[-92,-259],[-37,-231],[-202,-259],[-146,-231],[-91,-204],[-36,-176],[-202,-202],[-146,-175],[-90,-147],[-35,-119],[-216,-157],[-26,-57],[-126,-99],[37,-285],[86,-307],[37,-164],[86,-185],[37,-101],[86,-121]],[]]);
 const SHOP = { 0: 'am', 1: 'xanh', 4: 'am', 5: 'am', 6: 'am', 7: 'hong', 8: 'hong', 9: 'do', 10: 'la', 15: 'xanh', 16: 'la', 24: 'am', 25: 'vang', 26: 'hong', 27: 'hong', 28: 'xanh', 29: 'hong', 30: 'am', 31: 'am', 35: 'do', 37: 'xanh', 44: 'xanh', 45: 'am', 47: 'xanh' };
-const shut = k => night() && (k < HOUSES || k === 36 || k === 46) && !SHOP[k]; // đêm: quán không có đèn, trường đại học và ngân hàng đóng cửa; văn phòng vẫn sáng vì tăng ca
+const shut = k => night() && (k < HOUSES || k === 36 || k === 46 || k === TRUONG) && !SHOP[k]; // đêm: quán không có đèn, trường đại học và ngân hàng đóng cửa; văn phòng vẫn sáng vì tăng ca
 const GLOW = Object.fromEntries(Object.entries({ am: '255,196,110', trang: '235,240,255', hong: '255,90,200', xanh: '90,170,255', do: '255,60,50', vang: '255,200,60', cam: '255,140,20', la: '70,255,130' }).map(([k, c]) => {
   const a = document.createElement('canvas'), x = a.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32); a.width = a.height = 64;
   r.addColorStop(0, `rgba(${c},1)`); r.addColorStop(.45, `rgba(${c},.5)`); r.addColorStop(1, `rgba(${c},0)`); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return [k, a];
@@ -264,6 +266,10 @@ const BULBS = [
   [96, 94, 119, 95, 128, 92, 118, 96, 130, 85, 24, 119, 135, 124, 97, 134],
   [96, 115, 133, 119, 132, 119, 116, 123, 141, 108, 35, 102, 134, 112, 95, 107],
   [97, 115, 133, 121, 132, 122, 127, 120, 140, 109, 35, 108, 143, 121, 96, 126],
+  [96, 100, 128, 100, 130, 100, 116, 100, 130, 90, 35, 125, 134, 130, 96, 130], // 12, 13 là xe đạp, không có đèn; hàng này giữ chỗ
+  [96, 100, 128, 100, 130, 100, 116, 100, 130, 90, 35, 125, 134, 130, 96, 130],
+  [99, 99, 128, 103, 131, 103, 116, 108, 127, 85, 35, 125, 132, 139, 96, 135],
+  [99, 104, 132, 111, 145, 115, 126, 111, 127, 94, 35, 137, 140, 157, 96, 136],
   [95, 117, 149, 110, 159, 109, 130, 109, 162, 96, 14, 101, 136, 106, 95, 115]];
 // Chỗ hình từng nhân vật (thứ tự WHO) xê dịch so với BULBS: { xe * 8 + góc: [x, y] }
 const BULB_MOVE = [
@@ -275,7 +281,7 @@ const BULB_MOVE = [
 const BULBS_AUTO = [[[267, 250, 351, 229], [49, 222, 138, 250]], [[240, 232, 320, 205], [80, 190, 164, 224]], [[270, 248, 361, 220], [48, 208, 135, 238]], [[280, 243, 366, 215], [29, 217, 132, 260]], [[272, 245, 363, 215], [38, 195, 138, 235]], [[280, 267, 357, 236], [50, 260, 135, 295]], [[317, 207], [53, 257, 118, 287]], [[254, 256, 344, 243], [56, 222, 152, 242]]];
 BULBS_AUTO.push(BULBS_AUTO[7]);                                  // sedan đen là sedan trắng đổi màu
 function lampsOf(b) {                                             // [lệch x, lệch y so với tâm xe, có phải đèn hậu]
-  const out = [];
+  const out = []; if (xeDap(b)) return out;
   if (b.auto) { const back = +(b.L.s < 0), f = (b.L.ax ? b.L.s > 0 : b.L.s < 0) ? -1 : 1, l = b.auto === BAGAC && !back && (b.steer || 0) * f > .15 ? [286, 212] : BULBS_AUTO[b.auto - 1][back], z = long(b); // ba gác bẻ lái thì đèn xoay theo ghi đông
     for (let i = 0; i < l.length; i += 2) out.push([(l[i] / 2 - ACELL / 4) * f * z, (3 - ACELL * .31 + l[i + 1] / 2) * z, back]); return out; }
   const [row, flip] = dirOf(b.h), k = b.cop ? BIKES : b.k, s = 108 / CELL, c = row === 1 ? wheelCol(b, row, flip) : 0;
@@ -298,6 +304,10 @@ const BLINK = [
   [82, 121, 111, 121, 115, 125, 137, 124, 122, 119, 140, 116, 111, 119, 132, 119, 129, 114, 24, 119, 122, 129, 146, 128, 80, 142, 113, 142],
   [80, 131, 112, 131, 122, 121, 143, 121, 124, 115, 150, 118, 106, 125, 126, 124, 141, 109, 35, 102, 124, 129, 151, 123, 78, 119, 112, 119],
   [86, 112, 110, 112, 123, 116, 145, 124, 125, 118, 142, 125, 120, 118, 134, 118, 138, 107, 35, 108, 133, 121, 149, 120, 79, 137, 112, 137],
+  [88, 104, 106, 104, 118, 104, 134, 108, 122, 104, 137, 107, 107, 108, 124, 108, 127, 90, 34, 128, 126, 138, 138, 142, 86, 137, 106, 137],
+  [88, 104, 106, 104, 118, 104, 134, 108, 122, 104, 137, 107, 107, 108, 124, 108, 127, 90, 34, 128, 126, 138, 138, 142, 86, 137, 106, 137],
+  [88, 104, 106, 104, 118, 104, 134, 108, 122, 104, 137, 107, 107, 108, 124, 108, 127, 90, 34, 128, 126, 138, 138, 142, 86, 137, 106, 137],
+  [88, 108, 108, 108, 122, 112, 138, 116, 134, 114, 150, 118, 117, 112, 134, 113, 128, 98, 36, 139, 134, 155, 145, 160, 86, 139, 106, 139],
   [74, 109, 118, 109, 125, 102, 167, 106, 140, 104, 175, 107, 106, 102, 149, 102, 157, 91, 14, 94, 123, 127, 157, 121, 75, 130, 118, 130]];
 console.assert(BULBS_AUTO.length === AUTOS && BULBS.every(l => l.length === 16) && BULBS.length === BIKES + 1 && BLINK.length === BIKES + 1 && BLINK.every(l => l.length === 28) && DYE.xe.length === BIKES && DYE.nguoi.length === WALKERS && BULB_MOVE.length === WHO.length, 'xe nào cũng phải có đèn');
 // Chỗ từng bộ hình vẽ xê dịch so với BLINK (thứ tự WHO, cuối là NPC liền khối xe_quay/xe): { xe * 28 + cột: toạ độ }
@@ -307,6 +317,7 @@ const BLINK_MOVE = [{},
   {0:87,1:97,2:106,3:97,4:113,5:102,6:135,7:101,8:111,9:102,10:137,11:102,12:109,13:106,14:134,15:104,18:33,19:103,28:82,29:99,30:113,31:100,38:138,39:97,42:137,43:98,44:126,45:87,46:23,47:114,64:116,65:132,66:141,67:129,68:113,69:130,70:136,71:127,84:78,85:116,86:114,87:116,92:116,93:115,94:155,95:128,98:146,99:123,112:87,113:99,114:105,115:99,122:139,123:98,124:107,125:100,126:130,127:99,128:132,129:92,140:87,141:99,142:105,143:99,150:138,151:99,152:105,153:99,154:127,155:97,168:82,169:112,170:112,171:112,176:118,177:116,178:145,179:114,180:102,181:113,182:132,183:113,200:105,201:98,202:139,203:93,204:119,205:99,206:145,207:93,208:98,209:99,210:130,211:98},
   {0:87,1:98,2:106,3:98,8:128,9:96,10:144,11:97,12:109,13:105,14:135,15:102,28:83,29:100,30:115,31:100,32:113,33:108,34:142,35:101,36:118,37:107,38:147,39:96,40:111,41:110,42:143,43:98,44:135,45:89,46:19,47:115,58:111,59:124,66:142,67:130,70:135,71:130,84:78,85:116,86:115,87:116,94:158,95:130,96:108,97:121,98:146,99:122,112:88,113:99,114:106,115:99,116:116,117:97,118:139,119:97,120:138,121:100,122:151,123:100,124:107,125:104,126:132,127:102,128:138,129:90,130:23,131:113,140:87,141:99,142:106,143:99,148:124,149:98,150:144,151:97,152:104,153:101,154:129,155:98,164:84,165:115,166:106,167:115,168:82,169:112,170:112,171:112,176:126,177:117,178:148,179:113,180:106,181:114,182:135,183:113,192:85,193:114,194:107,195:114,196:83,197:101,198:110,199:100,200:121,201:107,202:147,203:100,204:116,205:105,206:146,207:103,208:112,209:112,210:137,211:104,212:141,213:89,216:123,217:143,218:150,219:135,220:80,221:145,222:112,223:145}];
 function blinkers(b, m) {                                         // m: 1 phải, -1 trái. Bóng ở phía bị thân xe che thì không có
+  if (xeDap(b)) return [];
   if (b.auto) {
     const back = b.L.s < 0, f = (b.L.ax ? b.L.s > 0 : b.L.s < 0) ? -1 : 1, z = long(b), d = (b.steer || 0) * f;
     const l = b.auto === BAGAC && !back ? d < -.15 ? [292, 214, 328, 196] : d > .15 ? [261, 217, 311, 205] : [292, 216, 336, 202] : BULBS_AUTO[b.auto - 1][+back], i = back === (m * f > 0) ? 2 : 0;
@@ -432,7 +443,7 @@ const LANES = [{ h: Math.PI / 4, ax: 0, s: 1, lane: 3.75 }, { h: -3 * Math.PI / 
 const laneAt = (L, w, auto) => L.lane > 2.5 ? (auto ? w / 2 + 1.25 : w - 1.25) : auto ? w / 2 - 1.25 : 1.25;
 const across = c => {
   const k = c.L.ax ? 0 : 1, i = near(k, c.L.ax ? c.x : c.y), w = wide(k, i), v = c.L.ax ? c.y : c.x, j = near(1 - k, v);
-  return start(k, i) + laneAt(c.L, w, c.auto);
+  return start(k, i) + laneAt(c.L, w, c.auto) + ((c.trong || 0) + (c.lang > clock ? Math.sin(clock * 3) * .35 : 0)) * (c.L.lane > 2.5 ? -1 : 1); // trong: lệch vào phía tim đường khi đi hàng đôi; lang: đang lạng qua lạng lại
 };
 // Chọn mẫu (0 đến n-1) đang vắng nhất quanh (x, y), để ít khi có hai NPC giống hệt nhau trong một khung hình
 function fresh(n, x, y, group, look, ok = () => true) {
@@ -442,7 +453,7 @@ function fresh(n, x, y, group, look, ok = () => true) {
 }
 // Dáng NPC xe máy: 12 mẫu x 2 màu vẽ sẵn, không trùng mẫu xe người chơi
 function dress(car, x = car.x, y = car.y) {
-  const q = fresh(BIKES * 2, x, y, cars.filter(o => o !== car && !o.auto && !o.cop), o => o.k + BIKES * o.dye, q => q % BIKES !== me.k && often(OFTEN.xe[q % BIKES]));
+  const q = fresh(BIKES * 2, x, y, cars.filter(o => o !== car && !o.auto && !o.cop), o => o.k + BIKES * o.dye, q => q % BIKES !== me.k && (q % BIKES < HS ? often(OFTEN.xe[q % BIKES]) : gioHoc()));
   return Object.assign(car, { k: q % BIKES, dye: q / BIKES | 0 });
 }
 // Khung nhìn: không thứ gì được tự hiện ra hay tự biến mất khi còn trong khung (chừa thêm cỡ hình ở bốn mép)
@@ -451,9 +462,16 @@ const inView = (x, y) => { const [px, py] = proj(x - me.x, y - me.y), [ox, oy] =
 const reach = () => Math.max(27, Math.min(W / 2 / HX, H / 2 / HY) / Z + 9); // bán kính giữ xe và người quanh mình, màn hình lớn thì rộng ra
 const gone = o => Math.hypot(o.x - me.x, o.y - me.y) > reach() && !inView(o.x, o.y);
 function spawn(car, first) {
-  const away = { auto: 0, turn: null, dodge: null, bend: 0, x: me.x + 999, y: me.y, h: 0, L: LANES[0], v: 0, top: 0, k: 0, dye: 0, wait: 0 }; // cất xe đi, khung sau thử lại
+  const away = { auto: 0, turn: null, dodge: null, bend: 0, x: me.x + 999, y: me.y, h: 0, L: LANES[0], v: 0, top: 0, k: 0, dye: 0, wait: 0, ban: null, phu: false, hang: false, ru: false, trong: 0, lang: 0, vuot: false }; // cất xe đi, khung sau thử lại
   if (car.id && cars.filter(o => o !== car && Math.hypot(o.x - me.x, o.y - me.y) < 40).length >= Math.round(cars.length * (1 - .45 * dark()))) return Object.assign(car, away); // đêm khuya đường vắng gần một nửa
   car.cop = !car.id && Math.random() < .15 + .3 * (1 - luck);                        // chỉ xe số 0, và thỉnh thoảng mới là CSGT tuần tra
+  // học sinh rủ bạn: xe mới vào chạy sóng đôi với bạn đang đi một mình ngoài khung hình
+  const moi = !car.cop && gioHoc() && cars.find(o => { if (o === car || !laHS(o) || !o.ru || o.ban || o.fall > 0 || o.turn || o.bend) return false; const x = o.x + (o.L.ax ? .8 : 0), y = o.y + (o.L.ax ? 0 : .8); return (first || !inView(x, y)) && !gone(o) && !cars.some(r => r !== o && r !== car && Math.hypot(r.x - x, r.y - y) < 2.2); });
+  if (moi) {
+    const d = .8 * (moi.L.lane > 2.5 ? -1 : 1), k = HS + (moi.k - HS & 2) + Math.random() * 2 | 0;
+    Object.assign(moi, { ban: car, phu: false, hang: false, trong: -.3 });
+    return Object.assign(car, away, { x: moi.x + (moi.L.ax ? d : 0), y: moi.y + (moi.L.ax ? 0 : d), L: moi.L, h: moi.h, v: moi.v, top: moi.top, k, dye: k === moi.k ? 1 - moi.dye : moi.dye, at: moi.at, ban: moi, phu: true, trong: .5 });
+  }
   for (let n = 0; n < 40; n++) {
     const L = LANES[Math.random() * 4 | 0], k = L.ax ? 0 : 1, road = cell(k, L.ax ? me.x : me.y).i + (Math.random() * 3 | 0) - 1;
     const auto = autos && !car.cop && big(k, road) && Math.random() < .4 ? 1 + Math.random() * AUTOS | 0 : 0; // 0 là xe máy
@@ -465,7 +483,8 @@ function spawn(car, first) {
     if (dist < 5 || dist > reach() - 1 || !first && inView(x, y) || cars.some(o => o !== car && Math.hypot(o.x - x, o.y - y) < (auto || o.auto ? 4.6 : 2.2))) continue;
     const rest = cars.filter(o => o !== car);
     const kind = auto && 1 + fresh(AUTOS, x, y, rest, o => o.auto - 1);
-    return Object.assign(dress(car, x, y), { auto: kind, x, y, h: L.h, L, v: 0, top: kind === BAGAC ? 2.1 : 2.6 + Math.random() * 1.6, wait: 0, turn: null, dodge: null, bend: 0, at: '' });
+    Object.assign(dress(car, x, y), away, { k: car.k, dye: car.dye, auto: kind, x, y, h: L.h, L, at: '' }); const hs = laHS(car);
+    return Object.assign(car, { ru: hs && Math.random() < .6, top: kind === BAGAC ? 2.1 : hs ? car.k < HS + 2 ? 1.7 + Math.random() * .4 : 2.3 + Math.random() * .5 : 2.6 + Math.random() * 1.6 });
   }
   return Object.assign(car, away);                             // hết chỗ
 }
@@ -475,7 +494,7 @@ function spawnPed(p, first, tries = 40) {
   const line = start(k, i) + (Math.random() < .5 ? -.45 : wide(k, i) + .45);
   const along = (ax ? me.y : me.x) + (first ? 3 + Math.random() * 16 : 8 + Math.random() * (reach() - 9)) * (Math.random() < .5 ? -1 : 1);
   const x = ax ? line : along, y = ax ? along : line; if (!first && (inView(x, y) || Math.hypot(x - me.x, y - me.y) > reach())) return tries ? spawnPed(p, first, tries - 1) : p; // hết lượt thì khung sau thử lại
-  const n = p.pet ? 4 : WALKERS, q = fresh(p.pet ? 4 : n * 2, x, y, peds.filter(o => o !== p && o.pet === p.pet), o => o.k + n * o.dye, q => p.pet || often(OFTEN.nguoi[q % n]) && !(q % n === 2 && weekend() && Math.random() < .8));
+  const n = p.pet ? 4 : WALKERS, q = fresh(p.pet ? 4 : n * 2, x, y, peds.filter(o => o !== p && o.pet === p.pet), o => o.k + n * o.dye, q => p.pet || (q % n === BE ? gioHoc() : often(OFTEN.nguoi[q % n])) && !(q % n === 2 && weekend() && Math.random() < .8));
   if (p.pet) { p.road = i; p.dart = null; p.fall = 0; }
   return Object.assign(p, { ax, s, x, y, v: 0, k: q % n, dye: q / n | 0 });
 }
@@ -506,11 +525,66 @@ function walk(p, dt) {
   p.v = crossing ? (road.w > ROAD ? 2.6 : 1.9) : p.rest || n.gap < .35 && (lit(n.i, n.j) ? phase(p.ax, n.i, n.j) > 2.2 : [...cars, me].some(o => o.v > .5 && (o === me ? playing : o.L.ax !== p.ax) && Math.hypot(o.x - p.x, o.y - p.y) < 3.2)) ? 0 : 1.1;
   p[p.ax ? 'y' : 'x'] += p.s * p.v * dt; hitPed(p);
 }
+// Khu trường học trên đường ngang jr, đoạn thuộc khu phố i: [x đầu, x cuối] có biển báo hai đầu; không có trường thì null
+function khuTruong(i, jr) {
+  for (let q = 0; q < 8; q++) if (lotAt(i, jr - 1, q) === TRUONG) { const a = start(0, i) + wide(0, i), c = a + 4 + q * 3; return [Math.max(a + 1.5, c - 9), Math.min(start(0, i + 1) - 1.5, c + 9)]; }
+  return null;
+}
+// Ổ gà: k = 0 trên đường ngang, 1 trên đường dọc; mỗi đoạn nhiều nhất một ổ, nằm giữa làn, xa ngã tư, không có trong khu trường học
+function oGa(k, i, j) {
+  const h = hash(i * 2 + k, j, 62); if (h % (k ? 12 : 4) || !k && khuTruong(i, j)) return null;
+  const w = wide(1 - k, k ? i : j), lat = (h >>> 12 & 1 ? 1.25 : w - 1.25) + ((h >>> 14) % 5 - 2) * .1;
+  return k ? [start(0, i) + lat, start(1, j) + wide(1, j) + 3.5 + (h >>> 4) % 10 / 10] : [start(0, i) + wide(0, i) + 6 + (h >>> 4) % 140 / 10, start(1, j) + lat];
+}
+// Biển báo của ô (i, j), trả [x, y, số hình trong duong.webp], luôn đứng bên phải chiều chạy: 0 trường học, 1 người đi bộ, 2 đèn phía trước, 3 ổ gà, 4 tối đa 30, 5 hết 30
+function bienBao(i, j) {
+  const ra = [], X = start(0, i), Y = start(1, j), le = (k, s) => k ? s > 0 ? X - .35 : X + wide(0, i) + .35 : s > 0 ? Y + wide(1, j) + .35 : Y - .35;
+  const cam = (k, s, t, so) => ra.push(k ? [le(k, s), t, so] : [t, le(k, s), so]), z = khuTruong(i, j);
+  if (z) for (const s of [1, -1]) { const vao = z[+(s < 0)], ra_ = z[+(s > 0)]; cam(0, s, vao, 0); cam(0, s, vao + s * 1.3, 4); cam(0, s, ra_, 5); }
+  for (const k of [0, 1]) {
+    if (!k && z) continue;
+    const a = k ? Y + wide(1, j) : X + wide(0, i), b = k ? start(1, j + 1) : start(0, i + 1), o = oGa(k, i, j), so = o && (o[k ? 0 : 1] - (k ? X : Y) < wide(1 - k, k ? i : j) / 2 === !!k ? 1 : -1);
+    for (const s of [1, -1]) {
+      const h = hash(i * 4 + k * 2 + (s > 0), j, 71) % 14, ni = i + (!k && s > 0), nj = j + (k && s > 0), t = d => s > 0 ? b - d : a + d;
+      if (o && s === so) { const p = o[k] - s * 4; if (p > a + .6 && p < b - .6) cam(k, s, p, 3); }
+      else if (!h && lit(ni, nj)) cam(k, s, t(k ? 5 : 7), 2); else if (h === 1) cam(k, s, t(2.2), 1);
+    }
+  }
+  return ra;
+}
+const CHAM = 4.5, DI_BO = 3.5;                                      // CHAM: tốc độ tối đa trước trường, hiện là "30"; DI_BO: chậm hơn mức này coi như có nhường người đi bộ
+// Phạm một lỗi mới: có CSGT thấy thì lập biên bản, không thì khách sợ hoặc bị nhắc
+function viPham(why) {
+  const nhac = pham(why), i = near(0, me.x), j = near(1, me.y);
+  if (copSees(i, j)) { bust(i, j, why); react('😱', 2); }
+  else if (order.on && order.ride && Math.random() < .5) { say('Khách sợ! −1 sao'); snd('gasp'); lose(1, why); react('😨'); }
+  else say(nhac);
+}
+function duongXa(dt) {                                             // ổ gà và khu trường học, xét mỗi khung hình
+  const i = cell(0, me.x).i, j = cell(1, me.y).i;
+  for (const k of [0, 1]) { const o = oGa(k, i, j); if (!o) continue;
+    const d = Math.hypot(me.x - o[0], me.y - o[1]), id = k + ',' + i + ',' + j;
+    if (d < .6 && me.v > 2 && me.oga !== id && !me.down) { me.oga = id; xocNhe(); } else if (d > 2 && me.oga === id) me.oga = ''; }
+  const z = gioHoc() && inRoad(1, me.y) && !inRoad(0, me.x) && khuTruong(i, j), trong = z && me.x > z[0] && me.x < z[1];
+  if (z && !me.khu) say('Trường học, chạy dưới 30!');
+  me.khu = z ? trong ? 2 : 1 : 0; me.nhanhT = trong && me.v > CHAM + .4 && !me.down && !caught ? (me.nhanhT || 0) + dt : 0;
+  if (!trong) me.nhanh = false; else if (me.nhanhT > 1 && !me.nhanh) { me.nhanh = true; viPham('Chạy nhanh trước trường'); }
+}
+// Lướt ngang trước mũi hoặc sát sau lưng người đang băng qua đường mà không giảm tốc
+function catMat(p) {
+  const m = p.ax ? 'x' : 'y', n = p.ax ? 'y' : 'x', r = me[m] - p[m], was = p.rel; p.rel = r;
+  if (!onRoad(p.x, p.y)) { p.cat = false; return; }
+  const lat = (me[n] - p[n]) * p.s, [sx, sy] = step(me.h, 1);
+  if (p.cat || was == null || was * r > 0 || Math.abs(r - was) > 2 || me.v < DI_BO || me.down || me.hurt || caught || p.fall > 0 || Math.abs(p.ax ? sx : sy) < .7 || lat < -.9 || lat > 2) return;
+  p.cat = true; viPham('Không nhường người đi bộ');
+}
 function hitPed(p) {
   if (playing && !caught && !me.hurt && me.v > 2 && Math.hypot(p.x - me.x, p.y - me.y) < .7) { p.rest = 0; crash(p); }
+  if (playing && !p.pet) catMat(p);                               // xét sau cú tông: đã tính tai nạn thì không bắt thêm lỗi không nhường
 }
 // Ô nhà mặt trước của mỗi khu: 8 ô (q), mỗi ô một kiến trúc bốc theo hash. Tên dùng trong đơn; không có tên là nhà dân hay cây
 const LOTS = [...Array(HOUSES).keys(), HOUSES, HOUSES, HOUSES + 1, HOUSES + 2, HOUSES + 3, HOUSES + 4, ...Array(24).keys()].map((k, n) => n > 23 ? k + 24 : k);
+const TRUONG = 48;                                               // trường tiểu học
 const blocks = new Map();                                         // dãy nhà của từng ô phố, trong một dãy không kiến trúc nào lặp lại, trừ cây
 function lotAt(i, j, q) {
   const id = i + ',' + j; let l = blocks.get(id);
@@ -519,13 +593,13 @@ function lotAt(i, j, q) {
     for (let n = 0; n < 12; n++) { 
       let h = hash(i, j, n + 3) % LOTS.length; const A = alley(i, j), no = k => k !== HOUSES && l.includes(k) || k in BIG && (n > 6 || n === A || n + 1 === A);
       while (no(LOTS[h])) h = (h + 7) % LOTS.length;
-      l.push(LOTS[h]); if (LOTS[h] in BIG) { l.push(-1); n++; }     // -1: ô này nằm trong công trình lớn bên cạnh
+      l.push(LOTS[h] in BIG && !l.includes(TRUONG) && hash(i, j, n + 63) % 3 === 0 ? TRUONG : LOTS[h]); if (LOTS[h] in BIG) { l.push(-1); n++; }     // -1: ô này nằm trong công trình lớn bên cạnh
     }
     for (let n = 0; n < 12; n++) { const z = hash(i, j, n + 40) % 6, k = z > 1 ? z === 2 ? HOUSES : -1 : HOUSES + hash(i, j, n + 80) % 5; l.push(k > HOUSES && l.includes(k) ? HOUSES : k); } // 12-23: đồ đặt ở sân sau, trùng thì thay bằng cây
   }
   return l[q];
 }
-const PLACE = { 0: 'Tạp Hoá', 1: 'Cơm Bình Dân', 2: 'Hiệu Sách', 3: 'Đồ Gia Dụng', 4: 'Phở Gia Đình', 5: 'Cà Phê', 6: 'Phở 3 Tô', 7: 'Nhà Nghỉ Tuỳ Anh', 8: 'KTV Lành Mạnh', 9: 'Nhà Hàng Vài Ký', 10: 'Trà Đá 5K', 11: 'Cắt Tóc Đẹp Trai', 12: 'Âm Phủ Đường', 13: 'Cầm Đồ Uy Tín', 14: 'Trại Hòm Trường Thọ', 15: 'Net Cỏ 24H', 16: 'Bún Đậu Mắm Tôm', 17: 'Vé Số Hên Xui', 19: 'Xe bánh mì', 21: 'Xe cà phê', 22: 'Xe hủ tiếu', 24: 'Cơm Tấm Đêm', 25: 'Bia Hơi', 26: 'Trà Sữa', 27: 'Bánh Kem', 28: 'Shop Quần Áo', 29: 'Mỹ Phẩm', 30: 'Nhà Trọ Bình Dân', 31: 'Chung Cư', 32: 'Nhà dân', 33: 'Nhà dân', 34: 'Nhà dân', 35: 'Ốc Đêm', 36: 'Đại Học Bôn Ba', 37: 'Tiện Lợi 24H', 38: 'Nhà dân', 39: 'Nhà dân', 40: 'Nhà dân', 41: 'Nhà dân', 42: 'Nhà dân', 43: 'Nhà dân', 44: 'Văn Phòng Tăng Ca', 45: 'Startup Sắp Giàu', 46: 'Ngân Hàng Niềm Tin', 47: 'Công Ty Trách Nhiệm Hết Hạn' };
+const PLACE = { 0: 'Tạp Hoá', 1: 'Cơm Bình Dân', 2: 'Hiệu Sách', 3: 'Đồ Gia Dụng', 4: 'Phở Gia Đình', 5: 'Cà Phê', 6: 'Phở 3 Tô', 7: 'Nhà Nghỉ Tuỳ Anh', 8: 'KTV Lành Mạnh', 9: 'Nhà Hàng Vài Ký', 10: 'Trà Đá 5K', 11: 'Cắt Tóc Đẹp Trai', 12: 'Âm Phủ Đường', 13: 'Cầm Đồ Uy Tín', 14: 'Trại Hòm Trường Thọ', 15: 'Net Cỏ 24H', 16: 'Bún Đậu Mắm Tôm', 17: 'Vé Số Hên Xui', 19: 'Xe bánh mì', 21: 'Xe cà phê', 22: 'Xe hủ tiếu', 24: 'Cơm Tấm Đêm', 25: 'Bia Hơi', 26: 'Trà Sữa', 27: 'Bánh Kem', 28: 'Shop Quần Áo', 29: 'Mỹ Phẩm', 30: 'Nhà Trọ Bình Dân', 31: 'Chung Cư', 32: 'Nhà dân', 33: 'Nhà dân', 34: 'Nhà dân', 35: 'Ốc Đêm', 36: 'Đại Học Bôn Ba', 37: 'Tiện Lợi 24H', 38: 'Nhà dân', 39: 'Nhà dân', 40: 'Nhà dân', 41: 'Nhà dân', 42: 'Nhà dân', 43: 'Nhà dân', 44: 'Văn Phòng Tăng Ca', 45: 'Startup Sắp Giàu', 46: 'Ngân Hàng Niềm Tin', 47: 'Công Ty Trách Nhiệm Hết Hạn', 48: 'Trường Tiểu Học Học Mà Chơi' };
 console.assert(LOTS.every(k => (PLACE[k] || k < 24) && Array.isArray(WIN[k]) && WIN[k].every(w => w.length === 2 && w[0].toFixed)), 'kiến trúc nào cũng phải có tên và danh sách cửa sổ');
 // Món nào [lấy ở quán nào, giao tới đâu]. HOME: nhà trọ, chung cư, nhà dân. Không có chỗ hợp ở gần thì lấy chỗ bất kỳ
 const HOME = [30, 31, 32, 33, 34, 38, 39, 40, 41, 42, 43];
@@ -533,7 +607,7 @@ const SOLD = {
   'phở': [[4, 6], [...HOME, 7, 15, 13, 44]], 'trà sữa': [[5, 21, 26], [...HOME, 2, 11, 15, 8, 44, 45, 47]], 'bánh kem': [[5, 27], [...HOME, 9, 8, 5]], 'quần áo': [[28], [...HOME, 8, 11]],
   'sách': [[2], [...HOME, 36, 36, 5, 15]], 'matcha': [[5, 21, 26], [...HOME, 36, 11, 2, 28, 45, 47]], 'bánh mì': [[19, 37], [...HOME, 36, 36, 15, 2, 13, 47, 46]], 'kem trộn': [[0, 29], [...HOME, 8, 11]],
   'cơm tấm': [[24, 24, 1], [...HOME, 15, 7, 8, 37, 44, 47]], 'ốc xào': [[35], [...HOME, 25, 8, 7]], 'cháo vịt': [[25, 9], [...HOME, 8, 7, 15]], 'hoa hồng': [[37, 29], [...HOME, 8, 9]] };
-const LIVES = { 2: 2, 15: 2, 30: 2, 36: 2, 7: 3, 9: 3, 13: 0, 5: 0, 44: 0, 45: 2, 47: 0 };    // người nhận hợp với nơi giao: tiệm nét là sinh viên, nhà nghỉ là anh Tây...
+const LIVES = { 2: 2, 15: 2, 30: 2, 36: 2, 7: 3, 9: 3, 13: 0, 5: 0, 44: 0, 45: 2, 47: 0, 48: 12 };    // người nhận hợp với nơi giao: tiệm nét là sinh viên, nhà nghỉ là anh Tây...
 // Chuyến của từng khách theo thứ tự GUEST: [đón ở, trả ở, lúc nào (0 cả ngày, 1 ngày, 2 đêm), câu nói khi lên xe, { b: chỉ các buổi này, c: true chỉ cuối tuần, false chỉ ngày thường }]
 const TRIPS = [
   [[HOME, [5, 1], 1, 'Ăn sáng lẹ rồi còn chấm công!', { b: [0], c: false }], [[5], [13], 1, 'Cuối tháng rồi, {t} đi... thăm cái xe!'], [[5, 1], HOME, 0, 'Tan làm rồi, về nhà thôi {x}!', { b: [2, 3], c: false }], [[1, 24], HOME, 2, 'Tăng ca xong ăn vội hộp cơm, về ngủ!'], [HOME, [47, 44], 1, 'Trễ một phút trừ năm chục, lẹ {x} ơi!', { b: [0], c: false }], [[47], HOME, 0, 'Công ty hết hạn trách nhiệm rồi, về thôi!', { b: [2, 3], c: false }], [[47, 44], [5, 26, 1], 1, 'Trốn sếp ra ngoài chút xíu nha {x}!', { b: [1], c: false }], [[44], HOME, 2, 'Tăng ca tự nguyện… bị ép tự nguyện!'], [[47], [45], 1, 'Em nhảy việc, đừng nói ai nha {x}!', { c: false }], [HOME, [28, 26], 1, 'Cuối tuần, đi xả stress bằng ví!', { c: true }], [HOME, [47], 1, 'Cuối tuần mà sếp vẫn gọi, khổ ghê!', { c: true }], [HOME, [25, 9, 8], 2, 'Cuối tuần, tối nay quẩy tới bến!', { c: true }]],
@@ -548,6 +622,8 @@ const TRIPS = [
   [[HOME, [12], 1, 'Em vô ca trực nhà thuốc nha {x}!'], [[12], HOME, 1, 'Trực xong rồi, chân em hết là của em!'], [HOME, HOME, 2, 'Em đi chích thuốc tại nhà cho bệnh nhân!'], [[24, 4, 6], HOME, 2, 'Ăn khuya xong rồi, về ngủ bù thôi!'], [HOME, [37], 2, 'Ghé mua ly cà phê, đêm nay em trực!']],
   [[HOME, [8, 9], 2, 'Đêm nay anh lên nhạc, chạy lẹ nha!'], [[8, 9], HOME, 2, 'Xả nhạc xong, tai anh còn ù!'], [[8], [24, 35], 2, 'Hết ca rồi, đi ăn khuya!'], [[30, 31], [5], 1, 'Ngủ tới trưa, giờ kiếm ly cà phê!'], [HOME, [3], 1, 'Anh đi mua dây loa!'], [HOME, [8, 9], 2, 'Cuối tuần cháy vé, chạy lẹ nha!', { c: true }]],
   [[HOME, [31, 37], 2, 'Chú vô ca đêm, trễ là bị trừ lương!'], [[31, 37], HOME, 1, 'Gác xong đêm rồi, về ngủ ngày!'], [HOME, [47, 46], 2, 'Chú gác công ty, đêm nào cũng có người ở lại!'], [HOME, [36], 1, 'Chú gác cổng trường Bôn Ba!'], [[31], [10, 24], 2, 'Đổi ca rồi, đi uống trà đá!']],
+  [[HOME, [48], 1, 'Tới trường lẹ mà êm nha {x}, sắp trống vô lớp!', { b: [0], c: false }], [[48], HOME, 1, 'Tan trường rồi, chở cô về nha {x}!', { b: [1, 2], c: false }], [HOME, [2], 1, 'Cô đi mua phấn với tập cho tụi nhỏ!'], [[2, 5], HOME, 0, 'Chấm bài cả buổi rồi, về thôi {x}!'], [HOME, [5, 4], 2, 'Cô đi họp lớp cũ, hai mươi năm rồi đó!']],
+  [[HOME, [45, 44, 46], 1, 'Chở chú ra công trình, coi chừng cái bay!', { b: [0, 1] }], [[45, 44, 46], HOME, 0, 'Tô xong bức tường, tay còn dính hồ nè!'], [HOME, [3], 1, 'Chú đi mua cái thước thợ hồ!'], [HOME, [4, 24], 0, 'Đi ăn dĩa cơm cho chắc bụng cái đã!'], [HOME, [48], 1, 'Trường kêu chú qua trét lại bức tường!', { b: [0, 1], c: false }]],
 ];
 // Hai cuốc liền nhau tránh trùng khách, món, loại nơi và tên đường: order.seen ghi những gì cuốc này đã dùng, order.old là của cuốc trước
 const differ = (list, ok) => { const f = list.filter(ok); return f.length ? f : list; };  // hết lựa chọn khác thì đành trùng
@@ -664,6 +740,7 @@ function matHang(n) {
   if (qua(80)) say(nuoc ? 'Thắng êm thôi, sánh rồi!' : 'Né xóc, móp hộp bây giờ!');
   for (const m of [55, 20]) if (qua(m)) { lose(1, nuoc ? 'Đổ nước' : 'Móp hàng'); say(`${nuoc ? 'Đổ nước' : 'Móp'} ${o.item}! −1 sao`); snd('bad'); }
 }
+const xocNhe = () => { me.hop = .2; me.v *= .85; buzz(45); if (monMong(order) || monNuoc(order)) matHang(9); say(order.on && order.ride ? 'Ổ gà! Khách hết hồn' : 'Ổ gà!'); }; // cán ổ gà
 const xoc = () => { me.hop = .2; matHang(monMong(order) ? 18 : 6); };
 // Tính khách: bà cụ sợ chạy nhanh lâu, bợm nhậu hay đổi ý giữa đường
 function tinhKhach(dt) {
@@ -713,7 +790,7 @@ const gia = (o, xa, cap = rank()) => (10 + xa * .65 + (o.xaLay || 0) * .25) * (o
 const DUNG = .25, SACH = 50;
 const pham = why => { loiCa++; const mat = !chuaNhan() && !order.loi; if (mat) order.loi = why; return `${why}! ` + (mat ? 'Mất thưởng đúng luật' : 'Nguy hiểm lắm'); };
 // CSGT phạt: cố ý không có trần và không giảm cho người mới, vi phạm lần nào phạt lần đó
-const PHAT = { 'Leo vỉa hè': 150, 'Chạy ngược chiều': 200, 'Vượt đèn đỏ': 300, 'Gây tai nạn': 50, 'Phạm luật gây tai nạn': 300 }; // lỗi cố ý phạt nặng để nhắc luật; tai nạn do phạm luật luôn bị lập biên bản và không được tha; tai nạn do xui thì nhẹ, càng may càng dễ được tha; may trên 90% thì lỗi nào cũng có nửa cơ hội chỉ bị nhắc nhở
+const PHAT = { 'Leo vỉa hè': 150, 'Chạy ngược chiều': 200, 'Vượt đèn đỏ': 300, 'Không nhường người đi bộ': 100, 'Chạy nhanh trước trường': 100, 'Gây tai nạn': 50, 'Phạm luật gây tai nạn': 300 }; // lỗi cố ý phạt nặng để nhắc luật; tai nạn do phạm luật luôn bị lập biên bản và không được tha; tai nạn do xui thì nhẹ, càng may càng dễ được tha; may trên 90% thì lỗi nào cũng có nửa cơ hội chỉ bị nhắc nhở
 const uoc = o => 'khoảng ' + vnd(Math.max(5, Math.round(gia(o, o.on ? o.dist : o.traXa) * (o.on ? o.stars / 5 : 1) / 5) * 5));
 const quang = xa => { const m = Math.max(10, Math.round(xa * .5) * 10); return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + 'km' : m + 'm'; }; // 1 ô ≈ 5 m, làm tròn chục mét
 function arrive() {
@@ -764,7 +841,7 @@ function news(title, text, button, sound) {                            // thông
 }
 // Hộp đánh giá sau mỗi đơn: tự tắt sau 4 giây hoặc khi chạm vào, không dừng game
 // Xưng hô theo thứ tự GUEST: khách tự xưng {t}, khách gọi tài xế {x}, tài xế tự xưng {d}, tài xế gọi khách {k}
-const WORDS = [['chị', 'em', 'em', 'chị'], ['ngoại', 'con', 'con', 'ngoại'], ['em', 'anh', 'anh', 'chú'], ['tôi', 'bạn', 'em', 'anh'], ['em', 'anh', 'em', 'chị'], ['anh', 'chú', 'em', 'anh'], ['thầy', 'con', 'con', 'thầy'], ['anh', 'em', 'em', 'anh'], ['em', 'anh', 'em', 'chị'], ['em', 'anh', 'em', 'chị'], ['anh', 'em', 'em', 'anh'], ['chú', 'con', 'con', 'chú']];
+const WORDS = [['chị', 'em', 'em', 'chị'], ['ngoại', 'con', 'con', 'ngoại'], ['em', 'anh', 'anh', 'chú'], ['tôi', 'bạn', 'em', 'anh'], ['em', 'anh', 'em', 'chị'], ['anh', 'chú', 'em', 'anh'], ['thầy', 'con', 'con', 'thầy'], ['anh', 'em', 'em', 'anh'], ['em', 'anh', 'em', 'chị'], ['em', 'anh', 'em', 'chị'], ['anh', 'em', 'em', 'anh'], ['chú', 'con', 'con', 'chú'], ['cô', 'em', 'em', 'cô'], ['chú', 'con', 'con', 'chú']];
 // Xế nữ: chỉ những khách gọi hoặc nghe xưng theo nam mới cần dòng riêng
 const WORDS_NU = { 2: ['em', 'chị', 'chị', 'chú'], 4: ['em', 'chị', 'chị', 'em'], 5: ['anh', 'em', 'em', 'anh'], 8: ['em', 'chị', 'chị', 'em'], 9: ['em', 'chị', 'chị', 'em'] };
 const words = g => WHO[who].nu && WORDS_NU[g] || WORDS[g];
@@ -791,6 +868,8 @@ const SAID = {
   'Hỏng hàng': ['Hàng móp hết rồi!', 'Hộp bẹp dí thế này!', 'Giao hàng hay đá bóng vậy?'],
   'Leo vỉa hè': ['Chạy xe hay chạy bộ trên vỉa hè vậy?', 'Xóc muốn rớt tim!', 'Suýt tông bà bán xôi!', 'Vỉa hè là của người đi bộ mà!'],
   'Chạy ngược chiều': ['Chạy ngược chiều, hết hồn!', 'Xe tải lao tới, {t} tưởng xong rồi!', 'Đường một chiều mà chạy hai chiều!', 'Chạy kiểu cá hồi bơi ngược dòng!'],
+  'Không nhường người đi bộ': ['Người ta đang qua đường mà {x}!', 'Suýt quẹt người đi bộ, hết hồn!', 'Vạch trắng là để nhường đó {x}!'],
+  'Chạy nhanh trước trường': ['Trường học mà chạy như đua!', 'Có con nít qua đường đó {x}!', 'Chậm thôi {x}, giờ tan trường mà!'],
   'Vượt đèn đỏ': ['Chạy như ăn cướp!', 'Vượt đèn đỏ, sợ quá!', 'Tim {t} rớt ngoài ngã tư rồi!', 'Đèn đỏ mà tưởng đèn xanh hả?'],
   'Đổ nước': ['Nước đổ hết phân nửa rồi!', 'Thắng gì mà gấp dữ {x}!', 'Túi ướt nhẹp hết trơn!'],
   'Móp hàng': ['Móp một góc rồi nè!', 'Đường xóc hay {x} chạy xóc vậy?', 'Méo xẹo hết trơn rồi!'],
@@ -814,6 +893,8 @@ const PRAISE = [
   ['Chạy êm vầy khỏi cần em băng bó!', 'Huyết áp em ổn định suốt đường!', 'Em kê toa cho {x}: 5 sao, ngày ba lần!'],
   ['Chạy đúng beat luôn em ơi!', 'Vô ga mượt như chuyển bài!', 'Cho em một tràng pháo tay nào!'],
   ['Chạy đàng hoàng, chú mở cổng cho con hoài!', 'Đúng giờ, chú khỏi bị trừ lương!', 'Xe con chú giữ, khỏi lấy vé!'],
+  ['Chạy đúng luật, cô cho mười điểm!', 'Biết nhường đường, hạnh kiểm tốt!', 'Cô sẽ kể về {x} trong giờ chào cờ!'],
+  ['Chạy phẳng như tường chú tô!', 'Đồ nghề còn nguyên, giỏi!', 'Chắc tay như xây móng vậy đó!'],
 ];
 // Lời khách khó đoán chê vô cớ, theo thứ tự GUEST từ REGULAR
 const UNFAIR = [
@@ -825,6 +906,8 @@ const UNFAIR = [
   ['Mạch tài xế đập nhanh, em không yên tâm!', 'Rủ đi chích ngừa mà tài xế bỏ chạy!', 'Tay lái chưa sát khuẩn!'],
   ['Kèn xe lệch tông, nghe khó chịu!', 'Xế không chịu quẩy theo nhạc!', 'Tiếng pô không có bass!'],
   ['Không xuất trình giấy tờ cho chú coi!', 'Tài xế đậu xe sai vạch!', 'Mũ này không đúng nội quy toà nhà!'],
+  ['Cô hỏi bài mà tài xế không thuộc!', 'Chữ trên áo viết hoa sai chính tả!', 'Không giơ tay phát biểu mà nói hoài!'],
+  ['Yên xe nghiêng hai li, chú đo rồi!', 'Xe rung, hồ chưa kịp khô!', 'Rủ phụ hồ mà tài xế không chịu!'],
 ];
 // Thoại lúc ngồi xe: câu chung và câu riêng từng khách
 const CHAT = ['Hôm nay trời đẹp thế nhờ!', 'Cũng vì miếng cơm manh áo thôi!', 'Đường này hôm qua còn đẹp mà!', 'Xăng lại lên giá rồi đấy!', 'Chạy xe lâu chưa {x}?', 'Trời này mà có ly trà đá...', '{x} có người yêu chưa đấy?', 'Hồi xưa chỗ này toàn ruộng!'];
@@ -841,6 +924,8 @@ const TALK = [
   ['Hôm nay em chích ba chục mũi!', '{x} nhớ uống đủ nước nha!', 'Nhìn {x} là biết thiếu ngủ rồi!'],
   ['Tai anh còn ù từ tối qua!', 'Drop nè, bám chắc nha em!', 'Đời là một bản remix em ơi!'],
   ['Chú gác cổng ba chục năm rồi đó!', 'Xe con có gửi vé chưa?', 'Chú nhớ mặt hết mọi người à nha!'],
+  ['Qua cổng trường nhớ chạy chậm nha {x}!', 'Lớp cô có bốn chục đứa, bốn chục cái miệng!', 'Hồi nhỏ {x} có thuộc bảng cửu chương không?', 'Đi hàng đôi trên đường là cô nhắc liền đó!'],
+  ['Nhà này chú xây nè, thấy đẹp không?', 'Nắng vầy hồ mau khô lắm con!', 'Xây tường phải thẳng, chạy xe cũng vậy!'],
 ];
 // Thoại sau khi ngã hoặc nộp phạt: tài xế tự than; đang chở khách thì có lúc khách nói (câu sau cùng một nhóm)
 const OUCH = {
@@ -866,6 +951,8 @@ const TALK_DEM = [
   ['Trực đêm mà ai cũng hỏi sao em còn thức!', 'Đêm nay em trực, đừng ai té xe nha!', 'Cà phê là thuốc của em đó!'],
   ['Đêm mới là ban ngày của anh!', 'Tối nay sàn cháy luôn em ơi!', 'Tới khúc này phải nhỏ nhạc, dân ngủ!'],
   ['Ca đêm có chú với con mèo thôi!', 'Hai giờ sáng nghe tiếng dép, sợ lắm con!', 'Chú không ngủ gật đâu, chú nhắm mắt suy nghĩ!'],
+  ['Khuya rồi mà cô còn ba chục bài chấm!', 'Mai cô có tiết đầu, chạy êm nha {x}!', 'Giờ này tụi nhỏ ngủ hết rồi!'],
+  ['Đổ bê tông tới giờ này mới xong!', 'Lưng chú kêu răng rắc rồi con!', 'Về làm tô mì rồi ngủ thôi!'],
 ];
 const DRIVER_DEM = ['Đêm hôm {k} đi đâu đó?', '{d} chạy ca đêm, tỉnh như sáo!', 'Đường vắng, {d} chạy vẫn từ từ nha!', 'Xong cuốc này {d} làm dĩa cơm tấm!'];
 // Tài xế bắt chuyện với khách
@@ -985,6 +1072,7 @@ function knock(b) {
   if (b.L) { const [x, y] = step(b.fh, .7); if (!blocked(b.x + x, b.y + y)) { b.x += x; b.y += y; } b.fh = me.h + (Math.sin(b.fh - me.h) < 0 ? -1.7 : 1.7); } // xe bị hất ra, người văng sang bên
   else if (b.L && b.k === 7 && !b.cop) for (let i = 0; i < 2; i++) toss(PARCEL, b.x, b.y, b.fh + i * 2 - 1, 2.2, 210, DOWN, 40); // xe chở hàng thì rơi hàng
 }
+const onCross = c => { const i = near(0, c.x), j = near(1, c.y); return Math.abs(c.x - mid(0, i)) < wide(0, i) / 2 && Math.abs(c.y - mid(1, j)) < wide(1, j) / 2; };
 function lying(b, dt) {
   if (!(b.fall > 0)) return false;
   if (DOWN + .6 - b.fall < .5 && b.L) { const [x, y] = step(b.fh, 4 * dt); if (!blocked(b.fx + x, b.fy + y)) { b.fx += x; b.fy += y; } }
@@ -1054,15 +1142,21 @@ const NW = 420, NH = 350, NGA = [
   ['Đen mà cũng thấy xước!', 'Độ hết mấy chục triệu đó!', 'Lau hoài không hết…'],
   ['Đau thì có, tiền cũng có!', 'Đứng yên mà cũng có thu nhập.', 'Nằm im, để đếm tiền đã.'],
   ['Em xin lỗi, em đạp nhầm ga!', 'Đi siêu thị khỏi cần xe đẩy.', 'Có tiền là hết đau liền.'],
-  ['Đang rep tin nhắn, thông cảm!', 'Tin nhắn quan trọng hơn mạng xế.', 'Nhìn đường giùm cái!']];
-const BIBI = 34, COPPED = 24, nga = k => [k % PANES % 6 * NW, (k % PANES / 6 | 0) * NH, NW, NH];
+  ['Đang rep tin nhắn, thông cảm!', 'Tin nhắn quan trọng hơn mạng xế.', 'Nhìn đường giùm cái!'], , , , , , // 37-41 là chỗ hình CSGT trong tấm tranh
+  ['Con méc cô giáo đó!', 'Rớt mất ba viên kẹo rồi!', 'Chim tha kẹo của con kìa!'],
+  ['Cà rem lạnh, xế nóng.', 'Đền tui hai chục cây!', 'Nón này giờ vị dâu.'],
+  ['Chú ơi, trường con chạy ba chục thôi!', 'Con nhường rồi mà chú…', 'Bài kiểm tra con bay mất rồi!'],
+  ['Rớt hết hoa của em rồi!', 'Anh ơi, học trò còn biết nhường đường.', 'Áo dài còn trắng tinh, hên ghê!'],
+  ['Khoan, để em tháo tai nghe.', 'Xe điện êm quá, anh không nghe hả?', 'Đội mũ là còn giỡn được đó anh!'],
+  ['Mới uống có một hớp à!', 'Nón đội đủ hai đứa nha chú!', 'Còn mỗi cái ống hút nè chú!']];
+const BIBI = 34, COPPED = 24, TRE = 42, nga = k => [k % PANES % 6 * NW, (k % PANES / 6 | 0) * NH, NW, NH];
 // Đâm phải c thì xem tranh nào
-const PANES = BIBI + 3, picOf = c => c.pet ? c.k : c.cop ? COPPED : c.auto ? COPPED + c.auto : (c.L ? 12 : 4) + c.k + (c.dye ? PANES : 0); // cộng PANES: cùng tranh, nhuộm đúng màu xe hay áo ngoài đường
+const PANES = TRE + 6, picOf = c => c.pet ? c.k : c.cop ? COPPED : c.auto ? COPPED + c.auto : (c.L ? c.k < HS ? 12 : TRE + 2 - HS : c.k < BE ? 4 : TRE - BE) + c.k + (c.dye ? PANES : 0); // cộng PANES: cùng tranh, nhuộm đúng màu xe hay áo ngoài đường
 function tint(c, k) {
   if (k < PANES) return;
-  k -= PANES; const rule = k === 9 ? [10, 28, .86, 1, 190] : k < 12 ? DYE.nguoi[k - 4] : DYE.xe[k === BIBI + 2 ? 6 : k - 12]; c.drawImage(dye(c.canvas, 1e4, () => rule), 0, 0);
+  k -= PANES; const rule = k === 9 ? [10, 28, .86, 1, 190] : k < 12 ? DYE.nguoi[k - 4] : k >= TRE + 2 ? DYE.xe[k - TRE - 2 + HS] : k >= TRE ? DYE.nguoi[k - TRE + BE] : DYE.xe[k === BIBI + 2 ? 6 : k - 12]; c.drawImage(dye(c.canvas, 1e4, () => rule), 0, 0);
 }
-console.assert(NGA.length === BIBI + 3 && 12 + BIKES === COPPED && 4 + WALKERS === 12 && COPPED + AUTOS + 1 === BIBI, 'đối tượng nào cũng phải có tranh ngã');
+console.assert(NGA.length === PANES && 12 + HS === COPPED && 4 + BE === 12 && TRE + WALKERS - BE + BIKES - HS === PANES && COPPED + AUTOS + 1 === BIBI, 'đối tượng nào cũng phải có tranh ngã');
 let ngaT = 0;
 function crashCard(k, text) {
   if (!wrecks) return say(text);                                  // tranh chưa tải xong thì hiện chữ như cũ
@@ -1119,12 +1213,13 @@ const CURSE = {
   'ô tô': ['Trầy sơn xe tôi rồi!', 'Xe này vay ngân hàng đó!', 'Móp cửa rồi, đền đi!', 'Chạy vậy mà cũng chạy!'],
   'ba gác': ['Đổ hết hàng của tôi rồi!', 'Xe chở nệm mà còn đâm vào!', 'Chở nặng muốn chết còn bị đụng!', 'Bể đồ khách, ai đền đây?'],
   pha: ['Cụp cái pha xuống!', 'Pha gì mà như đèn sân khấu!', 'Chói mắt quá {n}!', 'Cốt đi, đừng pha nữa!', 'Đèn hay mặt trời vậy trời?', 'Pha vô mặt người ta hoài!'],
+  'học sinh': ['Chú ơi, coi chừng!', 'Hú hồn, rớt cái cặp!', 'Trễ học con rồi chú ơi!', 'Con méc cô giáo đó!', 'Từ từ thôi chú ơi!'],
   'ngã bộ': ['Đi bộ mà cũng không yên!', 'Trời ơi, cái lưng tôi!', 'Tôi đang đi bộ mà!', 'Đâm người ta rồi đứng nhìn à?', 'Rớt mất chiếc dép rồi!'],
 };
 const swear = (b, why) => {
   if (b.mad > -4 || !playing) return; b.mad = 2; b.say = '';
   // mỗi lúc chỉ một người nói thành lời, còn lại hiện emoji, để kẹt xe đông không bị chữ đè chữ
-  if (Math.random() < .7 && Math.hypot(b.x - me.x, b.y - me.y) < 10 && ![...cars, ...peds].some(o => o.mad > 0 && o.say)) { b.say = yell(why); b.mad = 3; }
+  if (Math.random() < .7 && Math.hypot(b.x - me.x, b.y - me.y) < 10 && ![...cars, ...peds].some(o => o.mad > 0 && o.say)) { b.say = yell(laHS(b) || b.k === BE && !b.L && !b.pet ? 'học sinh' : why); b.mad = 3; }
   b.curse = any(['🤬', '😡', '😠', '😤']);
 };
 let glareAt = 0;                                                  // ban đêm, xe ngược chiều đi tới trước mặt thỉnh thoảng nhắc hạ đèn pha: cả phố cách nhau 40-80 giây mới có một câu
@@ -1170,6 +1265,32 @@ function gapPast(c) {
   return [me[m] - room, me[m] + room].sort((a, b) => Math.abs(a - c[m]) - Math.abs(b - c[m])).find(t => t > base + edge && t < base + w - edge
     && !(me.down && Math.abs((ax ? me.rx : me.ry) - t) < .9)
     && !cars.some(o => { const d = (o[k] - c[k]) * c.L.s; return o !== c && Math.abs(o[m] - t) < (c.auto || o.auto ? 1.5 : .9) && d > -1.5 && d < (o.L === c.L ? 4 : 9); })) ?? null;
+}
+// Người lớn nhắc học sinh đi ẩu; được nhắc thì hay nghe lời, tách ra hàng một
+const NHAC = {
+  doi: ['Đi hàng một nha mấy đứa!', 'Mấy con ơi, đừng dàn hàng!', 'Hàng một đi con, xe phía sau kìa!', 'Vô trường rồi hãy tám nha!', 'Đi song song vầy nguy hiểm lắm con!'],
+  den: ['Đèn đỏ kìa con!', 'Trễ học còn hơn trễ đời nha con!', 'Đứng lại con ơi, đèn đỏ mà!'],
+  lang: ['Chạy thẳng thôi con!', 'Đừng lạng nữa con ơi!', 'Cầm lái cho chắc nha con!'],
+}, DA = ['Dạ!', 'Dạ, con biết rồi!', 'Dạ, tụi con xin lỗi!'], NHAC_CACH = 14;
+let nhacAt = 0;
+const lon = o => !o.pet && !(o.fall > 0) && !laHS(o) && (o.L || o.k !== 2 && o.k !== BE) && !((o.mad ?? -4) > 0);
+// Mỗi khung hình: giữ cặp đi đôi, lạng, nghe nhắc. Trả về tốc độ muốn chạy
+function hocSinh(c, dt) {
+  if (!laHS(c)) return c.top;
+  const b = c.ban, m = c.L.ax ? 'y' : 'x';
+  if (b && (b.ban !== c || b.L !== c.L || b.fall > 0 || !laHS(b) || Math.hypot(b.x - c.x, b.y - c.y) > 7)) { c.ban = null; c.phu = c.hang = false; c.trong = 0; return c.top; }
+  if (!b && c.v > 1 && Math.random() < dt / 12) c.lang = clock + 2.5;
+  if (c.dap && clock > c.dap) { c.dap = 0; c.mad = 2; c.say = any(DA); if (b) b.hang = c.hang = true; }
+  const loi = b && !c.phu && !c.hang ? 'doi' : c.vuot && onCross(c) && sig(c.L.ax, near(0, c.x), near(1, c.y)) < 2 ? 'den' : c.lang > clock ? 'lang' : '';
+  if (loi && playing && clock > nhacAt && !c.dap && Math.hypot(c.x - me.x, c.y - me.y) < 9) {
+    const o = [...cars, ...peds].filter(o => lon(o) && Math.hypot(o.x - c.x, o.y - c.y) < 5)[0];
+    if (o) { o.mad = 3; o.say = quip(NHAC[loi]); nhacAt = clock + NHAC_CACH; c.dap = clock + 2.6; if (loi === 'lang') c.lang = 0; }
+  }
+  if (!b) return c.top;
+  const lag = (b[m] - c[m]) * c.L.s;                              // bạn đang ở trước mình bao xa
+  if (c.hang) c.trong = c.phu && lag < 1.6 ? .5 : 0;              // tách hàng một: lùi ra sau rồi mới vô làn
+  if (!c.phu) return lag < -(c.hang ? 4.5 : 1.2) ? c.top * .5 : c.top; // bạn bị rớt lại thì chờ
+  return Math.max(0, Math.min(3.4, b.v + (lag - (c.hang ? 2.6 : 0)) * 1.5));
 }
 function update(dt) {
   if (paused) return;
@@ -1258,6 +1379,7 @@ function update(dt) {
     }
 
     if (!caught) updateOrder(dt);
+    duongXa(dt);
     if ((doT -= dt) <= 0) ghiCa();
     trail(me, dt); smoke(dt);
   }
@@ -1272,14 +1394,14 @@ function update(dt) {
     if (lying(c, dt)) continue;
     if (caught && caught.cop === c) { trail(c, dt); continue; }    // đang tới lập biên bản, bỏ qua làn đường
     if (stays(c)) { c.v = c.wait = c.held = 0; continue; }
-    const f = c.L.s, ahead = o => front(c, o);
+    const f = c.L.s, ahead = o => o !== c.ban && front(c, o), top = hocSinh(c, dt);
     const n = next(c.x, c.y, c.L.ax, f), line = c.auto ? 3.3 : 2.1, stop = n.gap > line && n.gap < line + .9;
     if (stop && c.at !== n.i + ',' + n.j) {                       // tới mỗi ngã tư quyết định một lần: khoảng 1/3 xe rẽ phải
       const R = LANES[RIGHT[LANES.indexOf(c.L)]]; c.at = n.i + ',' + n.j;
       const k = c.L.ax ? 1 : 0, road = c.L.ax ? n.j : n.i;
-      c.turn = !c.auto && Math.random() < .35 ? { R, to: start(k, road) + laneAt(R, wide(k, road)) } : null; // ô tô ở làn trong nên chỉ đi thẳng
+      c.vuot = laHS(c) && !c.phu && Math.random() < .15; c.turn = !c.auto && !c.ban && Math.random() < .35 ? { R, to: start(k, road) + laneAt(R, wide(k, road)) } : null; // ô tô ở làn trong nên chỉ đi thẳng
     }
-    const red = stop && (c.turn ? !clear(c) : lit(n.i, n.j) ? sig(c.L.ax, n.i, n.j) < 2 : busy(c, n)); // xe máy rẽ phải thì không cần chờ đèn, chỉ nhường đường
+    const red = stop && (c.turn ? !clear(c) : lit(n.i, n.j) ? sig(c.L.ax, n.i, n.j) < 2 && !((c.phu ? c.ban.vuot : c.vuot) && !busy(c, n)) : busy(c, n)); // xe máy rẽ phải thì không cần chờ đèn, chỉ nhường đường
     if (c.turn && !stop && (c.turn.to - (c.L.ax ? c.y : c.x)) * f < .9) { c.L = c.turn.R; c.turn = null; c.dodge = null; c.bend = 6; c.side = 1; }
     const k = c.L.ax ? 'x' : 'y', m = next(me.x, me.y, c.L.ax, f), excused = m.gap < 4 && sig(c.L.ax, m.i, m.j) < 2; // mình đang chờ đèn đỏ thì không ai trách
     if (c.dodge != null && (!playing || me.v > 3 || (c.L.ax ? me.y - c.y : me.x - c.x) * f < (c.auto ? -2.6 : -1.5))) c.dodge = null; // đã vượt qua, hoặc mình đã đi
@@ -1301,7 +1423,7 @@ function update(dt) {
     if (c.slip != null && (c.slipT -= dt) <= 0) c.slip = null;
     c.held = mine && !queue && !excused ? (c.held || 0) + dt : 0;   // bị mình chắn: chửi xong thì lách qua
     if (c.held > 2.4 && (!c.auto || c.auto === BAGAC)) c.dodge = gapPast(c); // ô tô to không lách được: đứng chờ, bóp còi tới khi mình đi
-    c.v += Math.max(-12 * dt, Math.min(4 * dt, (queue || cross || mine || thu ? 0 : c.dodge != null || c.slip != null ? Math.min(c.top, 2.2) : c.bend ? Math.min(c.top, 2.6) : c.turn ? Math.min(c.top, 3) : c.top) - c.v));
+    c.v += Math.max(-12 * dt, Math.min(4 * dt, (queue || cross || mine || thu ? 0 : c.dodge != null || c.slip != null ? Math.min(top, 2.2) : c.bend ? Math.min(top, 2.6) : c.turn ? Math.min(top, 3) : top) - c.v));
     if (c.bend) {                                                 // đang ôm cua: bẻ lái dần rồi chạy theo mũi xe vào làn mới, không trượt ngang; bend: số giây tối đa
       const e = across(c) - c[k], to = c.L.h + Math.sign(e) * Math.min(1.2, Math.abs(e)) * (c.L.ax ? -f : f);
       c.h = turn(c.h, to, 3.2 * Math.min(1, c.v / 2) * dt); c.bend = Math.max(0, c.bend - dt);
@@ -1315,7 +1437,7 @@ function update(dt) {
     if (playing && !caught && !me.hurt && distTo(c) < (c.auto ? .6 : .85)) crash(c);
     grudge(c, c.auto ? 1.2 : 1.6, dt);
     c.jam = playing && !me.down && !caught && me.v < 1 && !red && !excused && c.dodge == null && ahead(me) ? (c.jam || 0) + dt : 0;
-    if (c.jam > .8 && (c.honk = (c.honk || 0) - dt) <= 0) { snd('horn', c.auto ? -1 - c.id : c.id); c.honk = 1.4 + Math.random() * 1.8; } // chắn đường thì bấm còi liên hồi
+    if (!(laHS(c) && c.k < HS + 2) && c.jam > .8 && (c.honk = (c.honk || 0) - dt) <= 0) { snd('horn', c.auto ? -1 - c.id : c.id); c.honk = 1.4 + Math.random() * 1.8; } // chắn đường thì bấm còi liên hồi
     if (c.jam > 1.8) swear(c, 'kẹt');
   }
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on');
@@ -1566,7 +1688,7 @@ function drawProp(p) {
 }
 const veil = p => playing && [[me.x, me.y], [goal.cx, goal.cy]].some(([x, y]) => x + y < p.d && behind(p, ...proj(x, y))) ? .35 : 1; // nhà che xe hoặc che điểm đón trả thì mờ đi, kéo theo cờ treo trên nhà
 // Chiều cao thật của từng hình nhà tính từ điểm neo, theo k; thay ảnh nhà thì đo lại
-const TALL = [299, 374, 306, 381, 218, 299, 299, 374, 306, 385, 219, 300, 299, 374, 308, 381, 219, 300, 174, 126, 55, 134, 130, 0, 270, 270, 344, 302, 380, 322, 363, 566, 303, 372, 232, 246, 434, 355, 308, 358, 214, 319, 361, 313, 360, 348, 316, 486];
+const TALL = [299, 374, 306, 381, 218, 299, 299, 374, 306, 385, 219, 300, 299, 374, 308, 381, 219, 300, 174, 126, 55, 134, 130, 0, 270, 270, 344, 302, 380, 322, 363, 566, 303, 372, 232, 246, 434, 355, 308, 358, 214, 319, 361, 313, 360, 348, 316, 486, 290];
 const behind = (p, x, y) => { const b = p.k in BIG; return Math.abs(x - p.sx + (b ? 60 : 20)) < (b ? 185 : 120) && y < p.sy && y > p.sy - TALL[p.k]; }; // điểm (x, y) trên màn hình có nằm sau hình nhà không
 function draw(now) {
   const [cx, cy] = proj(me.x, me.y), [offX, offY] = camera();
@@ -1582,6 +1704,13 @@ function draw(now) {
     const [mx, my] = proj(X0 + qx / 2, Y0 + qy / 2), hw = (qx + qy) * HX / 2, hh = (qx + qy) * HY / 2, [gx, gy] = proj(X0, Y0);
     if (!vis(mx, my, hw, hh + 600)) continue;
     g.drawImage(ground[+big(0, i)][+big(1, j)], Math.round(gx - qy * HX), Math.round(gy));
+    if (roads) {                                                    // duong.webp: biển báo hàng đầu, ổ gà khô, ổ gà nước, chữ sơn mặt đường
+      for (const k of [0, 1]) { const o = oGa(k, i, j); if (o) { const [x, y] = proj(...o); g.drawImage(roads, 150, wet > .3 ? 130 : 0, 200, 120, x - 46, y - 28, 92, 55); } }
+      const z = khuTruong(i, j); if (z) {
+        const [x, y] = proj((z[0] + z[1]) / 2, Y0 + wy / 2); g.drawImage(roads, 0, 330, 720, 400, x - 180, y - 100, 360, 200);
+      }
+      for (const [x, y, so] of bienBao(i, j)) { const [sx, sy] = proj(x, y); if (vis(sx, sy, 60, 160)) list.push({ d: x + y, sx, sy, bien: so + 1 }); }
+    }
     const A = alley(i, j), AX = X0 + wx + 1 + A * 3;               // hẻm: nền xi măng có rãnh hai bên, biển số hẻm ở đầu
     if (A >= 0) {
       const slab = (x0, y0, x1, y1, col) => { g.fillStyle = col; g.beginPath(); for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) g.lineTo(...proj(x, y)); g.fill(); };
@@ -1612,7 +1741,7 @@ function draw(now) {
     for (let X = wx + 4, q = 0; X <= qx - 1; X += 3, q++) {
       if (q === A) continue;
       const k = lotAt(i, j, q), back = lotAt(i, j, q + 12);
-      if (k >= 0 && isHouse(k)) put(X0 + X + (k in BIG ? 3 : 0), Y0 + qy - 1, k, SHOP[k] || k !== 36 && k !== 46 && hash(i * 8 + q, j, 90) % 5 < 3); else if (k >= 0) put(X0 + X - 1.2, Y0 + qy - 1.3, k);
+      if (k >= 0 && isHouse(k)) put(X0 + X + (k in BIG ? 3 : 0), Y0 + qy - 1, k, SHOP[k] || k !== 36 && k !== 46 && k !== TRUONG && hash(i * 8 + q, j, 90) % 5 < 3); else if (k >= 0) put(X0 + X - 1.2, Y0 + qy - 1.3, k);
       if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const hx = X + (k in BIG ? 3 : 0), [nx, ny] = proj(X0 + hx, Y0 + qy - 1), [sx, sy] = proj(X0 + X - 2.93, Y0 + qy - .95); if (vis(sx, sy, 90, 260)) list.push({ d: X0 + X + Y0 + qy - 3.45, sx, sy: sy - (HOOK[k] || 155), flag: 1 + hash(i * 8 + q, j, 96) % 1000, nha: { k, d: X0 + hx + Y0 + qy - 3.5, sx: nx, sy: ny } }); }
 const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
       if (m && !(m < 0 && q && potAt(i, j, q - 1, A) > 0)) { const [sx, sy] = proj(X0 + X - (m < 0 ? 2.75 : .25), Y0 + qy - .62); if (vis(sx, sy, 50, 90)) list.push({ d: X0 + X + Y0 + qy + Math.max(m < 0 ? -3.37 : -.87, k in BIG ? -.48 : -3.44), sx, sy, pot: Math.abs(m) - 1, dip: deco && hash(i * 8 + q, j, 88) % 5 < 4 ? 1 + (q + hash(i, j, 91)) % 4 : 0 }); }
@@ -1655,8 +1784,8 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   }
   for (const c of cars) {
     list.push({ d: c.x + c.y, c }); if (!(c.fall > 0)) continue;
-    const flip = Math.cos(c.fh) < 0; list.push({ d: c.fx + c.fy + .01, fell: c, pic: c.cop ? [falls2, 4, 1] : [c.dye ? dyed.falls2 : falls2, c.k, 0], flip });
-    if (!c.cop && (c.k === 1 || c.k === 4 || c.k === 11)) list.push({ d: c.x + c.y + .8, fell: { fx: c.x + .9, fy: c.y - .1, fall: c.fall }, pic: c.k === 11 ? [falls2, 12, 0] : [falls2, c.k === 1 ? 6 : 7, 1], flip: !flip }); // cô ngồi sau của xe xanh lá và xanh dương
+    const flip = Math.cos(c.fh) < 0; list.push({ d: c.fx + c.fy + .01, fell: c, pic: c.cop ? [falls2, 4, 1] : [c.dye ? dyed.falls2 : falls2, c.k < 12 ? c.k : c.k + 1, 0], flip });
+    if (!c.cop && (c.k === 1 || c.k === 4 || c.k === 11 || c.k === 15)) list.push({ d: c.x + c.y + .8, fell: { fx: c.x + .9, fy: c.y - .1, fall: c.fall }, pic: c.k === 15 ? [falls2, 14, 1] : c.k === 11 ? [falls2, 12, 0] : [falls2, c.k === 1 ? 6 : 7, 1], flip: !flip }); // cô ngồi sau của xe xanh lá và xanh dương
   }
   if (me.down) list.push({ d: me.x + me.y, pose: 1 }, { d: me.rx + me.ry + .01, rider: 1 }, ...(order.on && order.ride ? [{ d: me.px + me.py + .02, guest: 1 }] : [])); else list.push({ d: me.x + me.y, c: me });
   for (const b of bits) list.push({ d: b.x + b.y + (b.k === BURST ? 3 : 0), bit: b });
@@ -1678,6 +1807,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     else if (o.post) drawPost(o);
     else if (o.pole) { g.fillStyle = '#8b8790'; g.strokeStyle = '#1d1a26'; g.lineWidth = 1; g.fillRect(o.sx - 2, o.sy - o.pole, 4, o.pole); g.strokeRect(o.sx - 2, o.sy - o.pole, 4, o.pole); }
     else if (o.text) drawBoard(o);
+    else if (o.bien) { g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(o.sx + 3, o.sy, 10, 5, 0, 0, 7); g.fill(); g.drawImage(roads, o.bien > 1 ? 80 + o.bien * 140 : 0, 0, 140, 320, o.sx - 28, o.sy - 124, 56, 128); }
     else if (o.names) drawNames(o);
     else if (o.fell) drawFaller(...proj(o.fell.fx, o.fell.fy), o.pic, o.sit || o.pic, o.flip, DOWN + .6 - o.fell.fall);
     else if (o.ped) { const [x, y] = proj(o.ped.x, o.ped.y); if (vis(x, y, 60, 90)) drawPed(o.ped, x, y); }
@@ -1707,7 +1837,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
       const c = ['do', 'vang', 'la'][o.on], back = o.k === 7, m = o.flip ? -1 : 1, x = o.sx + (back ? 15 : 5) * m, y = o.sy - [83, 67, 50][o.on];
       if (!back) { glow(x, y, 16, 'trang', 1); glow(o.sx + (o.flip ? 22 : 27), o.sy - (o.flip ? 50 : 64), 24, 'la', .6, 1, .35); }
       glow(x, y, back ? 26 : 58, c, back ? .5 : .9, 1, back ? .3 : .6); glow(o.sx + 14 * m, o.sy + (back ? -7 : 6), 90, c, back ? .25 : .5, .5, back ? .12 : .28);
-    } else if (o.names) glow(o.sx, o.sy - 70, 60, 'trang', .35); else if (o.text) glow(o.sx, o.sy - 130, 120, 'trang', .45);
+    } else if (o.bien) glow(o.sx, o.sy - 95, 50, 'trang', .6); else if (o.names) glow(o.sx, o.sy - 70, 60, 'trang', .35); else if (o.text) glow(o.sx, o.sy - 130, 120, 'trang', .45);
     for (const o of list) if (o.stand) glow(o.x, o.y - 32, 62, 'am', .7);
     if (playing && !chuaNhan()) { const [x, y] = proj(goal.x, goal.y); glow(x, y, 80, order.on ? 'la' : 'vang', .7, .55); }
     for (const [x, y] of lit2) glow(x, y, 46, 'am', .7);
@@ -1716,6 +1846,11 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   lit2.length = 0;
   // bong bóng vẽ sau cùng để không bị nhà hay xe che
   for (const o of list) if (o.e) bubble(o.x, o.y - 84 + Math.sin(now / 250) * 2, o.e);
+  if (playing && me.khu && !me.down && !caught) {                   // biển tròn 30 đi theo xế trong khu trường học, chạy quá thì to lên và chớp
+    const [x, y] = proj(me.x, me.y), qua = me.v > CHAM + .4, r = qua && !calm ? 19 + Math.sin(clock * 14) * 3 : 16, Y = y - 118;
+    g.fillStyle = '#fff'; g.strokeStyle = '#1d1a26'; g.lineWidth = 9; g.beginPath(); g.arc(x, Y, r, 0, 7); g.stroke(); g.fill(); g.strokeStyle = '#d8232a'; g.lineWidth = 5; g.stroke();
+    g.fillStyle = qua ? '#d8232a' : '#1d1a26'; g.font = `700 ${r * 1.25 | 0}px So0, Handjet, ui-monospace, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('30', x, Y + 1);
+  }
   for (const b of [...cars, ...peds]) if (b.mad > 0 && !b.say) { const [x, y] = proj(b.x, b.y); if (vis(x, y, 60, 170)) bubble(x, y - (b.L ? 100 : 76), b.curse); }
   if (playing && order.face) { const [x, y] = me.down ? proj(me.px, me.py) : proj(me.x, me.y); bubble(x, y - (me.down ? 88 : 104), order.face.e); }
   g.restore();
@@ -1889,7 +2024,7 @@ function choose(dWho, dBike, dHat) {
   try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
 // Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT đứng gần hay xa tuỳ cảnh, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
-const SIDE = 'aaba000100a0b1a1aaaa1101a11aaababbaaa'; // CSGT đứng đâu, tranh37.py tự ghi: 0 trái, 1 phải ở tiền cảnh; a trái, b phải ở hậu cảnh
+const SIDE = 'aabb00010000a1b1aaaa1101a11aaababbaaa-----00aaaa'; // CSGT đứng đâu, tranh37.py tự ghi: 0 trái, 1 phải ở tiền cảnh; a trái, b phải ở hậu cảnh
 function scene(c, k) {
   const q = k % PANES, own = q === COPPED, far = SIDE[q] > '9', right = SIDE[q] === '1' || SIDE[q] === 'b', w = own ? 500 : 444, h = w / NW * NH, X = own ? 50 : right ? 0 : 156; // cảnh có vật chạm mép trái thì CSGT đứng bên phải
   const e = 6 * NW + 3 + q * 8;                                       // dải nền sạch của tranh này, để nối nền và mặt đất ra hết khung
@@ -1917,8 +2052,9 @@ function fine() {
   $('fine').showModal(); $('fine').shown = performance.now(); snd(tha ? 'good' : 'fine'); buzz(250);
 }
 // Không có nút: chạm đâu cũng đóng, bỏ qua chạm đang dở lúc hộp vừa hiện. Bàn phím: Enter, dấu cách hoặc Esc
+let anLuc = 0; addEventListener('pointerdown', () => { anLuc = performance.now(); }, true); // lúc đặt ngón tay; đặt từ trước khi hộp mở thì nhấc lên không tính là chạm hộp
 for (const d of [$('fine'), $('nga'), $('news'), $('history'), $('chu')]) {           // hộp chỉ có một lựa chọn: chạm đâu cũng đóng
-  const ok = () => performance.now() - d.shown > 400 && d.close(); d.addEventListener('click', ok); d.addEventListener('keydown', e => (e.key === 'Enter' || e.key === ' ') && ok()); }
+  const ok = () => performance.now() - d.shown > 400 && d.close(); d.addEventListener('click', e => !(e.detail && anLuc < d.shown) && ok()); d.addEventListener('keydown', e => (e.key === 'Enter' || e.key === ' ') && ok()); }
 // Khung điện thoại dùng chung: thanh giờ, pin chép từ máy đầu tiên; mở máy nào cũng chỉnh giờ trong game
 for (const d of document.querySelectorAll('.may:not(#dt) .dau')) d.prepend(document.querySelector('.thanh').cloneNode(true));
 const mo = id => { for (const e of document.querySelectorAll('.gio')) e.textContent = hourAt(save.sky); $(id).showModal(); $(id).shown = performance.now(); };
@@ -2083,14 +2219,14 @@ const giaHong = () => Math.ceil(giaBao(me.k) * 1.5 / 5) * 5, suaXe = what => { c
 function hong() {
   paused = true; release(); keys.clear(); const n = giaHong();
   $('hongY').textContent = 'Chú Bảy tới tận nơi nên đắt hơn sửa ở tiệm.' + (save.wallet < n ? ' Thiếu tiền thì chú cho ghi nợ.' : ''); $('hongSua').textContent = `Sửa xe: ${vnd(n)}`;
-  $('hong').returnValue = ''; $('hong').showModal(); snd('late');
+  $('hongY').dataset.meo = meo(); $('hong').returnValue = ''; $('hong').showModal(); snd('late');
 }
 $('hongSua').onclick = () => { suaXe('Sửa xe hỏng'); $('hong').close('ok'); say('Xe ngon lành rồi, chạy tiếp!'); };
 $('hong').addEventListener('close', () => { if ($('hong').returnValue !== 'ok') return $('hong').showModal(); paused = !!document.querySelector('dialog[open]:not(#review)'); }); // Esc không trốn được
 function over(title) {                                                 // người chơi tự bấm nghỉ
   if (thi) return ketThi();
   ngaT = 0; if (save.dang.order) { save.dang = {}; keep(); }
-  playing = false; release(); hideReview(); $('msg').classList.remove('on'); msgT = 0;
+  playing = false; release(); hideReview(); $('msg').classList.remove('on'); msgT = 0; $('info').dataset.meo = meo();
   const record = money > best; if (record) { best = money; try { localStorage.setItem('vongpho-tien', best); } catch {} }
   $('title').textContent = typeof title === 'string' ? title : 'Tan ca!'; $('info').textContent = `Bạn kiếm được ${purse(money)} sau ${trips} chuyến${trips ? `, khách chấm ${(rated / trips).toFixed(1)}★` : ''}. ${record ? 'Kỷ lục mới!' : 'Kỷ lục: ' + purse(best) + '.'}`;
   choose(0, 0, 0); $('menu').hidden = false; $('hud').hidden = $('order').hidden = true; $('go').focus();
@@ -2107,14 +2243,18 @@ $('mix').onclick = () => mo('mixer');
 $('pause').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); $('wipe').className = ''; $('wipe').textContent = 'Xoá dữ liệu'; });  // cả ba nút và phím Esc đều đóng hộp thoại
 $('ca').addEventListener('close', () => { if ($('ca').returnValue !== 'ok') $('ca').showModal(); }); // Esc hay nút Quay lại không trốn được, phải chọn
 // Cảnh ngủ rồi trời sáng, tự chạy hết hoặc chạm để bỏ qua từng cảnh. Đã ngủ và lưu trước khi chiếu, đóng ngang cũng không mất gì
+// Câu nhắc an toàn ở màn hình mở đầu, cảnh ngủ, cảnh dậy; xáo một lượt rồi hiện lần lượt nên không lặp gần nhau
+const MEO = ['Thấy vạch trắng, bớt ga chút coi.', 'Gần trường rồi, chạy như chở tô bún đầy.', 'Đèn vàng là chậm lại, không phải rồ ga.', 'Trễ một phút, khách la. Té một cái, má la.', 'Đội mũ nhớ cài quai, gió không giữ giùm đâu.', 'Vỉa hè của người đi bộ, xe mình ở dưới này.', 'Ngược chiều gần hơn, mà gần nhà thương hơn.', 'Buồn ngủ thì ngủ, đừng ngủ trên yên xe.', 'Uống một ly thôi cũng gửi xe lại nha.', 'Tin nhắn chờ được, cái cua thì không.', 'Thấy xe đạp, chừa người ta chút đường.', 'Mưa trơn, thắng nhẹ nghen, xe chưa biết bơi.', 'Người đi bộ qua đường, mình nhường một nhịp.', 'Chậm chút cũng tới, tới nguyên vẹn mới vui.'];
+let meoAt = Math.random() * MEO.length | 0; const meo = () => MEO[(meoAt += 5) % MEO.length]; // 5 và 14 nguyên tố cùng nhau: đi hết 14 câu mới lặp
 let canhT = 0, canhAt = 0;
 function dream(sang = false) {
   const d = $('canh'); clearTimeout(canhT); canhAt = performance.now();
   if (!sang) { $('canhNgu').style.setProperty('--x', who % 2 * 100 + '%'); $('canhNgu').style.setProperty('--y', (who >> 1) * 100 + '%'); }
   const h = gio(), luc = h < 4 || h >= 22 ? 'khuya' : h < 7.5 ? 'som' : h < 11 ? 'sang2' : h < 15 ? 'trua' : h < 18 ? 'chieu' : 'toi'; // mỗi buổi một tranh
-  d.className = sang ? 'sang ' + luc : ''; $('canhChu').textContent = sang ? `${THU[save.thu]} ${hourAt(save.sky)}\n${{ som: 'Bình minh rồi, dậy thôi!', sang2: 'Nắng tới mông rồi!', trua: 'Ngủ nướng đã đời!', chieu: 'Dậy ngắm hoàng hôn!', toi: 'Phố lên đèn rồi!', khuya: 'Cả phố ngủ, mình dậy!' }[luc]}` : 'Khò… khò…';
+  d.className = sang ? 'sang ' + luc : ''; $('canhChu').textContent = sang ? `${THU[save.thu]} ${hourAt(save.sky)}\n${{ som: 'Bình minh rồi, dậy thôi!', sang2: 'Nắng tới mông rồi!', trua: 'Ngủ nướng đã đời!', chieu: 'Dậy ngắm hoàng hôn!', toi: 'Phố lên đèn rồi!', khuya: 'Cả phố ngủ, mình dậy!' }[luc]}` : 'Khò… khò…'; $('canhMeo').textContent = meo();
   if (!d.open) d.showModal(); snd(!sang ? 'snore' : luc === 'som' || luc === 'sang2' ? 'rooster' : 'alarm', WHO[who].nu); canhT = setTimeout(sang ? () => d.close() : () => dream(true), sang ? 4800 : 4400);
 }
+$('info').dataset.meo = meo();
 $('canh').onclick = () => { if (performance.now() - canhAt > 350) $('canh').classList.contains('sang') ? $('canh').close() : dream(true); };
 $('canh').addEventListener('close', () => { clearTimeout(canhT); $('caGo').click(); });
  $('caGo').onclick = () => { $('ca').close('ok'); paused = false; over(); $('go').click(); }; $('caRest').onclick = () => { $('ca').close('ok'); paused = false; over(); };
@@ -2145,15 +2285,15 @@ meet(who);
 // Đợt 1 đủ để vào chơi, tải xong là bấm Chạy được; đợt 2 tải tiếp trong lúc chơi. Chưa có hình thì: ô tô chưa ra đường, xe rẽ dùng hình thẳng, nhà đợt 2 mượn tạm hình nhà đợt 1
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798180501'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798188032'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
-  dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 ? a - 4 : -1] : DYE.xe[a]); falls2 = ng2;
-  load('khach_mat.webp').then(i => faces = i, () => {}); load('tranh_nga.webp').then(i => wrecks = i, () => {}); // chỉ hộp đánh giá, hộp ngã cần
+  dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
+  load('duong.webp').then(i => roads = i, () => {}); load('khach_mat.webp').then(i => faces = i, () => {}); load('tranh_nga.webp').then(i => wrecks = i, () => {}); // chỉ hộp đánh giá, hộp ngã cần
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798180501'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798188032'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong };
   ground = [0, 1].map(a => [0, 1].map(b => makeGround(ROAD + a * EXTRA, ROAD + b * EXTRA))); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
