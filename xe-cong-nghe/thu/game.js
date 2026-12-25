@@ -1165,14 +1165,15 @@ function crashCard(k, text) {
 }
 // Tài xế bấm điện thoại: thỉnh thoảng một xe không thấy mình ở trước mũi nên không phanh, hiện 📱 để còn kịp né. LO * (1 - luck): xác suất mỗi lần gặp, may mắn 100% là 0, 65% là 15%, 20% là 34%; LO_CACH: hai lần cách nhau ít nhất bao nhiêu giây
 let LO = .43, LO_CACH = 45;
+const NGUOC = 'Chạy ngược chiều', LACH = 2;                       // giây được ở nửa đường bên trái: lách qua làn trái rồi về sớm thì không tính ngược chiều
 let loAt = 0;
 // Vừa va chạm với ai thì người đó ở lại hiện trường tới khi mình đứng dậy; có CSGT thì tới khi đóng biên bản
 let foe = null;
 const stays = c => c === foe && !c.pet && (me.down > 0 || !!(caught && caught.acc));
-// Đang phạm lỗi gì lúc va chạm: leo lề, ngược chiều quá nửa giây, vừa vượt đèn trong 3 giây, hoặc đang đâm thẳng qua ngã tư lúc đèn đỏ
+// Đang phạm lỗi gì lúc va chạm: leo lề quá nửa giây, ngược chiều quá LACH giây, vừa vượt đèn trong 3 giây, hoặc đang đâm thẳng qua ngã tư lúc đèn đỏ
 const dangPham = () => {
   if (me.pass) return '';                                         // vừa nộp phạt xong, đang về lại làn
-  if (me.law && me.lawT > .5) return me.law;
+  if (me.law && me.lawT > (me.law === NGUOC ? LACH : .5)) return me.law;
   const { i, j, ax, s } = me.red || {}, [dx, dy] = step(me.h, 1);
   return clock - (me.vuot ?? -9) < 3 || me.red && !sig(ax, i, j) && (ax ? dy : dx) * s > .85 ? 'Vượt đèn đỏ' : '';
 };
@@ -1338,10 +1339,10 @@ function update(dt) {
     }
     { const k = inRoad(0, me.x) ? 0 : 1, c = cell(k, k ? me.y : me.x), [mx, my] = step(me.h, 1), m = k ? mx : my; // k=0: đường dọc theo y, đi theo y
       const wrong = !pave && !hem && !inBox(me.x, me.y) && me.v > 2 && Math.abs(m) > .7 && (c.a < c.w / 2) === (k ? m > 0 : m < 0); // đi nửa đường bên trái theo hướng chạy
-      const why = pave && me.v > 1 ? 'Leo vỉa hè' : wrong ? 'Chạy ngược chiều' : null;
-      const was = me.lawT || 0; me.lawT = why && why === me.law ? was + dt : 0; me.law = why; const nhac = why && was <= 1 && me.lawT > 1 && !me.down && !caught ? pham(why) : ''; me.pass = Math.max(0, (me.pass || 0) - dt);
+      const why = pave && me.v > 1 ? 'Leo vỉa hè' : wrong ? NGUOC : null, han = why === NGUOC ? LACH : 1, giu = me.law === NGUOC && !pave && inBox(me.x, me.y); // qua ngã tư thì giữ nguyên số giây, kẻo chạy ngược cả phố mà cứ hết một dãy là đếm lại
+      const was = me.lawT || 0; if (!giu) { me.lawT = why && why === me.law ? was + dt : 0; me.law = why; } const nhac = why && was <= han && me.lawT > han && !me.down && !caught ? pham(why) : ''; me.pass = Math.max(0, (me.pass || 0) - dt);
       if (nhac && order.on && order.ride && Math.random() < .5) { say('Khách sợ! −1 sao'); snd('gasp'); lose(1, why); react('😨'); } else if (nhac) say(nhac); // không phải khách nào cũng để ý
-      if (why && me.lawT > 1 && !me.pass && !me.down && !caught && playing) { const i = near(0, me.x), j = near(1, me.y); if (copSees(i, j)) { bust(i, j, why); react('😱', 2); } } }
+      if (why && me.lawT > han && !me.pass && !me.down && !caught && playing) { const i = near(0, me.x), j = near(1, me.y); if (copSees(i, j)) { bust(i, j, why); react('😱', 2); } } }
     const nhip = me.trek * 4.5 / Math.PI | 0; me.trek = pave && !me.down ? (me.trek || 0) + me.v * dt : 0; // xóc theo từng viên gạch: mỗi nhịp nảy rung một cái
     if (pave && me.v > .8 && (me.trek * 4.5 / Math.PI | 0) > nhip) buzz(18);
     me.lift = calm ? 0 : Math.sin(me.hop / .2 * Math.PI) * 8 + Math.abs(Math.sin(me.trek * 4.5)) * 4 * Math.min(1, me.v / 2);
@@ -1807,7 +1808,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     else if (o.post) drawPost(o);
     else if (o.pole) { g.fillStyle = '#8b8790'; g.strokeStyle = '#1d1a26'; g.lineWidth = 1; g.fillRect(o.sx - 2, o.sy - o.pole, 4, o.pole); g.strokeRect(o.sx - 2, o.sy - o.pole, 4, o.pole); }
     else if (o.text) drawBoard(o);
-    else if (o.bien) { g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(o.sx + 3, o.sy, 10, 5, 0, 0, 7); g.fill(); g.drawImage(roads, o.bien > 1 ? 80 + o.bien * 140 : 0, 0, 140, 320, o.sx - 28, o.sy - 124, 56, 128); }
+    else if (o.bien) { g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(o.sx + 2, o.sy, 7, 3.5, 0, 0, 7); g.fill(); g.drawImage(roads, o.bien > 1 ? 80 + o.bien * 140 : 0, 0, 140, 320, o.sx - 19, o.sy - 85, 38, 87); }
     else if (o.names) drawNames(o);
     else if (o.fell) drawFaller(...proj(o.fell.fx, o.fell.fy), o.pic, o.sit || o.pic, o.flip, DOWN + .6 - o.fell.fall);
     else if (o.ped) { const [x, y] = proj(o.ped.x, o.ped.y); if (vis(x, y, 60, 90)) drawPed(o.ped, x, y); }
@@ -1837,7 +1838,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
       const c = ['do', 'vang', 'la'][o.on], back = o.k === 7, m = o.flip ? -1 : 1, x = o.sx + (back ? 15 : 5) * m, y = o.sy - [83, 67, 50][o.on];
       if (!back) { glow(x, y, 16, 'trang', 1); glow(o.sx + (o.flip ? 22 : 27), o.sy - (o.flip ? 50 : 64), 24, 'la', .6, 1, .35); }
       glow(x, y, back ? 26 : 58, c, back ? .5 : .9, 1, back ? .3 : .6); glow(o.sx + 14 * m, o.sy + (back ? -7 : 6), 90, c, back ? .25 : .5, .5, back ? .12 : .28);
-    } else if (o.bien) glow(o.sx, o.sy - 95, 50, 'trang', .6); else if (o.names) glow(o.sx, o.sy - 70, 60, 'trang', .35); else if (o.text) glow(o.sx, o.sy - 130, 120, 'trang', .45);
+    } else if (o.bien) glow(o.sx, o.sy - 65, 34, 'trang', .6); else if (o.names) glow(o.sx, o.sy - 70, 60, 'trang', .35); else if (o.text) glow(o.sx, o.sy - 130, 120, 'trang', .45);
     for (const o of list) if (o.stand) glow(o.x, o.y - 32, 62, 'am', .7);
     if (playing && !chuaNhan()) { const [x, y] = proj(goal.x, goal.y); glow(x, y, 80, order.on ? 'la' : 'vang', .7, .55); }
     for (const [x, y] of lit2) glow(x, y, 46, 'am', .7);
@@ -2285,7 +2286,7 @@ meet(who);
 // Đợt 1 đủ để vào chơi, tải xong là bấm Chạy được; đợt 2 tải tiếp trong lúc chơi. Chưa có hình thì: ô tô chưa ra đường, xe rẽ dùng hình thẳng, nhà đợt 2 mượn tạm hình nhà đợt 1
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798189522'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798192078'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
@@ -2293,7 +2294,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798189522'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798192078'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong };
   ground = [0, 1].map(a => [0, 1].map(b => makeGround(ROAD + a * EXTRA, ROAD + b * EXTRA))); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
