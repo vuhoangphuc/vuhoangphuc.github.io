@@ -234,6 +234,10 @@
       if (onGoal) wantS = s === sg ? (dAhead > -1 ? sg : -sg) : ((uBrake ||= dAhead >= 1 - roll) ? sg : -sg);   // điểm đến bên kia đường: vừa qua mặt khách là phanh quay đầu
       else if (ax !== fa) { const dm = mid(1 - k, gi) - along; if (Math.abs(dm) > T.wide(1 - k, gi) / 2 + 1) wantS = sgn(dm); } // đã tới đường đích thì chờ rẽ, không quay đầu
     }
+    // nghe theo điện thoại: hướng chạy và ngã rẽ kế tiếp lấy từ phần dẫn đường của game
+    const chi = !wait && T.dan?.ds && T.dan.ds[0].k === k && T.dan.ds[0].lo === undefined && T.dan.ds.length > 1 ? T.dan : null;
+    if (chi) wantS = chi.quay ? -s : s;
+    if (ax && !T.onRoad(me.x, me.y) && T.nganh && T.cell(0, me.x).a < T.cell(0, me.x).w) { const c = T.cell(1, me.y); s = wantS = c.a - c.w < (c.q - c.w) / 2 ? -1 : 1; flipT = uT = .5; bad = null; } // lỡ đâm vô mép công viên thì quay ra
     if (wantS === s) uBrake = false;
     if (wantS !== s) window.__flip = (window.__flip || []).concat([[ax, s, wantS, road, gi, fa, +along.toFixed(1), +g.x.toFixed(1), +g.y.toFixed(1), +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-6);
     if (wantS !== s) { if (Math.abs(me.v) < 1 && T.cars.some(q => q.v > .4 && Math.hypot(q.x - me.x, q.y - me.y) < 5)) { drive(me.h, 0); info = 'chờ trống để quay đầu'; return; }
@@ -246,6 +250,8 @@
       if (ax === fa && road !== gi) turnTo = { s: sgn(mid(k, gi) - (ax ? me.x : me.y)) };
       else if (ax !== fa && ci === gi) turnTo = { s: sgn((ax ? g.x : g.y) - (ax ? me.x : me.y)) };
     }
+    if (chi) { const B = chi.ds[1]; turnTo = B.k !== k && B.lo === undefined && B.i === ci ? { s: chi.s[1] } : null; }
+    if (ax && !turnTo && T.nganh && !T.nganh(1, s, road, ci)) turnTo = { s: road % 2 ? 1 : -1 }; // trước mặt là công viên
     const box = ci + ':' + road + ':' + ax;
     if (turnTo && (inX || edge < 3) && done !== box) {                               // mỗi lần vào ngã tư chỉ rẽ một lần; ra khỏi ngã tư thì done xoá
       const lc = laneC(1 - ax, turnTo.s, ci);                 // làn phải của đường mới
