@@ -2004,7 +2004,7 @@ function veMui(k, hang, co, lech, u, v, O, now) {
     m.beginPath(); m.moveTo(-9, 5); m.lineTo(0, -4); m.lineTo(9, 5); m.stroke(); m.restore();
   }
   m.restore();
-  const bay = 17 + (calm ? 0 : Math.sin(now / 190) * 4), xo = 1 - (bay - 17) * .035; // lơ lửng, nhấp nhô; bóng nằm dưới đường, mũi tên lên cao thì bóng nhỏ và nhạt đi
+  const bay = 17 + (calm ? 0 : Math.sin(now / 190) * 4), xo = 1 + (bay - 17) * .035; // lơ lửng, nhấp nhô; bóng nằm dưới đường, mũi tên lên cao thì bóng loe ra và nhạt đi
   g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .24 - (bay - 17) * .025; g.transform(ax * xo, ay * xo, bx * xo, by * xo, x, y); g.drawImage(muiArt, k * N, 4 * N, N, N, -N / 2, -N / 2, N, N); g.restore(); // bóng: hàng cuối của tranh
   g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .4; g.globalCompositeOperation = 'lighter'; g.drawImage(muiVe, x - W2 / 4, y - bay - H2 / 4, W2 / 2, H2 / 2); g.restore();
   glow(x, y, 80, hang ? 'cam' : 'xanh', .9, .55, .35); glow(x, y - bay, 75, 'trang', 1, .75, 0); // đêm: tự sáng, hắt màu xuống đường
