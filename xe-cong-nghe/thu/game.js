@@ -1950,12 +1950,23 @@ function veDai(k, v, a, b, list, vis) {
   const h = hash(Math.round(a), Math.round(v), 36), N = Math.max(1, Math.round((b - a - 2) / 1.5));
   for (let n = 0; n < N; n++) { const o = a + 1 + (n + .5) * (b - a - 2) / N; them(o, n % 4 === 3 ? 5 : (h + (n >> 2)) % 3); if (n % 4 === 1) them(o + .01, 3); }
 }
+// Vừa nhận đơn, lấy hàng hay đón khách: có thêm một mũi tên nằm trên đường ngay trước xe, chỉ phía phải chạy, cùng kiểu với mũi tên ở giao lộ; chạy qua khỏi thì thôi
+let huongO = null, huong = null;                                    // huongO: điểm tới đã chỉ rồi; huong: chỗ đặt, chiều chỉ
 function muiTen(now) {
+  if (dan && huongO !== dan.toi) { huongO = dan.toi; huong = {}; }
   const c = dan?.chi, quay = c?.re === 'quay'; muiO = null; if (!quay) choU = null;
   if (!playing || !c || me.down || caught || order.tat || c.re === 'toi') return;
   const A = dan.ds[0], thang = !quay && (c.nga > 0 || c.re === 'thang'), n = thang && A.lo === undefined && next(me.x, me.y, A.k ? 0 : 1, dan.s[0]); // thang: giao lộ sắp tới cứ chạy qua
+  const truc = (L, s) => L.k ? [s, 0] : [0, s], lan = (L, s, r) => L.lo !== undefined ? L.v : L.v + (L.k ? 1 : -1) * s * r;
+  if (huong) {
+    const s = c.cho === undefined ? dan.s[0] : Math.sign(c.cho - (A.k ? me.x : me.y)) || 1, w = truc(A, s); // đường đôi phải chạy tới chỗ hở mới quay nên chỉ tới trước
+    if (huong.s !== s || huong.id !== A.id) { if (huong.O && huong.id !== A.id) huong = null; else { const a = lan(A, s, A.w / 2 - 1.25), b = (A.k ? me.x : me.y) + s * 2.7; huong = { s, id: A.id, O: A.k ? [b, a] : [a, b] }; } }
+    const xa = huong && (huong.O[0] - me.x) * w[0] + (huong.O[1] - me.y) * w[1];
+    if (huong && (xa < -.5 || xa > 6)) huong = null;
+    if (huong && !(quay && c.xa < 6)) { muiO = huong.O; veMui(0, 0, 2 / 160, 0, w, [w[1], -w[0]], muiO, now); } // chữ U đã nằm ngay trước mặt thì khỏi thêm
+  }
   if (thang ? !n || n.gap > 18 || (dan.m[0] - (A.k ? me.x : me.y)) * dan.s[0] < n.gap + 3 : c.xa > 18) return;
-  const truc = (L, s) => L.k ? [s, 0] : [0, s], lan = (L, s, r) => L.lo !== undefined ? L.v : L.v + (L.k ? 1 : -1) * s * r; let u, v, O;
+  let u, v, O;
   if (quay && c.cho !== undefined) {                              // đường đôi: chữ U nằm ngay chỗ hở của dải phân cách
     const s = Math.sign(c.cho - (A.k ? me.x : me.y)) || 1, n = choU?.cho === c.cho ? choU.s : s, l = lan(A, n, 1.25), o = c.cho - n * .6; choU = { cho: c.cho, s: n, u: truc(A, n), O: A.k ? [o, l] : [l, o] };
     ({ u, O } = choU); v = [u[1], -u[0]];
@@ -1968,10 +1979,13 @@ function muiTen(now) {
   } else if (thang) {
     const s = dan.s[0], a = lan(A, s, A.w / 2 - 1.25), b = (A.k ? me.x : me.y) + s * (n.gap + 1.2); u = truc(A, s); v = [u[1], -u[0]]; O = A.k ? [b, a] : [a, b];
   } else { const B = dan.ds[1], a = lan(A, dan.s[0], A.w / 2 - 1.25), b = B.v - dan.s[0] * (B.w / 2 - (c.re === 'trái' ? 2.2 : 1.25)); u = truc(A, dan.s[0]); v = truc(B, dan.s[1]); O = A.k ? [b, a] : [a, b]; }
-  muiO = O;                                                       // nhà nào che mũi tên thì cũng mờ đi
+  muiO ||= O;                                                     // nhà nào che mũi tên thì cũng mờ đi
+  return veMui(quay ? 2 : thang ? 0 : 1, quay || !thang && !c.xa ? 2 : 0, (quay ? A.lo !== undefined ? 2.1 : 3.1 : thang ? 2 : 2.25) / 160, quay ? (A.lo !== undefined ? .5 : 1.25) : thang ? 0 : .3, u, v, O, now);
+}
+// k: hình trong mui_ten.webp (0 thẳng, 1 rẽ, 2 quay đầu); hang: 0 xanh, 2 cam; co: cỡ; lech: dời theo v; u, v: chiều chạy vào, chiều ra
+function veMui(k, hang, co, lech, u, v, O, now) {
   if (!muiArt) return;
-  const N = 160, k = quay ? 2 : thang ? 0 : 1, hang = quay || !thang && !c.xa ? 2 : 0, co = (quay ? A.lo !== undefined ? 2.1 : 3.1 : thang ? 2 : 2.25) / N, lech = quay ? (A.lo !== undefined ? .5 : 1.25) : thang ? 0 : .3;
-  const [x, y] = proj(O[0] + v[0] * lech, O[1] + v[1] * lech), n1 = quay || thang ? -1 : 1, [ax, ay] = proj(v[0] * n1 * co, v[1] * n1 * co), [bx, by] = proj(-u[0] * co, -u[1] * co); // trải hình nhìn từ trên xuống mặt đường
+  const N = 160, [x, y] = proj(O[0] + v[0] * lech, O[1] + v[1] * lech), n1 = k === 1 ? 1 : -1, [ax, ay] = proj(v[0] * n1 * co, v[1] * n1 * co), [bx, by] = proj(-u[0] * co, -u[1] * co); // trải hình nhìn từ trên xuống mặt đường
   const m = muiVe.getContext('2d'), W2 = muiVe.width, H2 = muiVe.height; // ghép đủ lớp ở khung riêng rồi mới vẽ mờ một lần, không thì lộ chỗ chồng; khung gấp đôi cỡ thật cho nét
   m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W2, H2); m.setTransform(2, 0, 0, 2, W2 / 2, H2 / 2);
   for (let h = 0; h < 5; h++) { m.save(); m.transform(ax, ay, bx, by, 0, -h); m.drawImage(muiArt, k * N, (hang + (h < 4)) * N, N, N, -N / 2, -N / 2, N, N); m.restore(); } // bốn lớp cạnh rồi tới mặt: thành tấm nổi
@@ -2622,7 +2636,7 @@ meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798257222'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798259346'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
@@ -2630,7 +2644,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798257222'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798259346'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong };
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
