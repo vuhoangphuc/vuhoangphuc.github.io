@@ -1993,6 +1993,7 @@ function veMui(k, hang, co, lech, u, v, O, now) {
   const N = 160, [x, y] = proj(O[0] + v[0] * lech, O[1] + v[1] * lech), n1 = k === 1 ? 1 : -1, [ax, ay] = proj(v[0] * n1 * co, v[1] * n1 * co), [bx, by] = proj(-u[0] * co, -u[1] * co); // trải hình nhìn từ trên xuống mặt đường
   const m = muiVe.getContext('2d'), W2 = muiVe.width, H2 = muiVe.height; // ghép đủ lớp ở khung riêng rồi mới vẽ mờ một lần, không thì lộ chỗ chồng; khung gấp đôi cỡ thật cho nét
   m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W2, H2); m.setTransform(2, 0, 0, 2, W2 / 2, H2 / 2);
+  m.save(); m.transform(ax, ay, bx, by, 0, -2); m.globalAlpha = .3; for (let d = 6; d < DUONG_MUI[k](0)[3]; d += 14) { const [px, py] = DUONG_MUI[k](d); m.drawImage(GLOW[hang ? 'cam' : 'xanh'], px - 126, py - 126, 92, 92); } m.restore(); // quầng sáng ôm theo thân mũi tên
   for (let h = 0; h < 5; h++) { m.save(); m.transform(ax, ay, bx, by, 0, -h); m.drawImage(muiArt, k * N, (hang + (h < 4)) * N, N, N, -N / 2, -N / 2, N, N); m.restore(); } // bốn lớp cạnh rồi tới mặt: thành tấm nổi
   m.save(); m.transform(ax, ay, bx, by, 0, -4); m.lineWidth = 6; m.lineCap = m.lineJoin = 'round'; m.strokeStyle = hang ? '#ffe0b8' : '#c4e6ff'; // vạch chữ V chạy từ đuôi tới đầu
   for (let [L, d] = [DUONG_MUI[k](0)[3], calm ? 13 : now / 22 % 26]; d < L; d += 26) {
@@ -2000,7 +2001,10 @@ function veMui(k, hang, co, lech, u, v, O, now) {
     m.beginPath(); m.moveTo(-9, 5); m.lineTo(0, -4); m.lineTo(9, 5); m.stroke(); m.restore();
   }
   m.restore();
-  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .15; g.drawImage(muiVe, x - W2 / 4, y - H2 / 4, W2 / 2, H2 / 2); g.restore();
+  const bay = 17 + (calm ? 0 : Math.sin(now / 420) * 3);           // lơ lửng, nhấp nhô nhẹ; bóng nằm lại dưới đường
+  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .42; g.transform(ax, ay, bx, by, x, y); g.drawImage(muiArt, k * N, 4 * N, N, N, -N / 2, -N / 2, N, N); g.restore(); // bóng: hàng cuối của tranh
+  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .88; g.drawImage(muiVe, x - W2 / 4, y - bay - H2 / 4, W2 / 2, H2 / 2); g.restore();
+  glow(x, y, 80, hang ? 'cam' : 'xanh', .9, .55, .35); glow(x, y - bay, 75, 'trang', 1, .75, 0); // đêm: tự sáng, hắt màu xuống đường
   return [x, y];
 }
 function draw(now) {

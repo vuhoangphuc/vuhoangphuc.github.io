@@ -272,7 +272,8 @@
     const vx = ax ? lat : s, vy = ax ? s : lat, h = Math.atan2(vy, vx) + Math.PI / 4;
     let m = P.speed / 100;
     const ii = ax ? r2 : ci, jj = ax ? ci : r2;
-    const den = T.sig(ax, ii, jj), stopAt = 2.2; redAhead = !inX && edge > 0 && edge < 12 && den < 2 && bad?.kind !== 'đèn';            // dừng trước vạch (vạch ở 1,25-1,45) như NPC xe máy
+    const rePhai = turnTo?.s === (ax ? -s : s);              // đèn đỏ vẫn được rẽ phải, chỉ nhường người đi bộ với xe đang chạy ngang
+    const den = rePhai ? 2 : T.sig(ax, ii, jj), stopAt = 2.2; redAhead = !inX && edge > 0 && edge < 12 && den < 2 && bad?.kind !== 'đèn';            // dừng trước vạch (vạch ở 1,25-1,45) như NPC xe máy
     if (!inX && edge > 0 && edge < stopAt + roll && den < 2 && bad?.kind !== 'đèn' && (den === 0 || edge - roll > 1.5)) { m = 0; info = 'chờ đèn'; } // đèn vàng mà phanh không kịp trước vạch thì đi luôn
     else if (!inX && edge < 3) m = .5;
     if (!inX && edge < 2.2 && m) for (const q of T.cars) if (q.L.ax !== ax && Math.hypot(q.x - me.x, q.y - me.y) < 6 && q.v > .3 && (ax ? me.x - q.x : me.y - q.y) * q.L.s > -1) /* xe đã qua khỏi làn mình thì thôi */ { m = 0; info = 'nhường xe ngang'; }
@@ -291,7 +292,7 @@
     if (stuck > 1.5 && !dodge && !oncoming) { const c2 = T.start(k2, r2) + T.wide(k2, r2) / 2; dodge = Math.sign(c2 - laneC(ax, s, r2)) * 1.5; dodgeT = 3; stuck = 0; } // bị chắn lâu: lách ra phía giữa đường để vượt
     if (dodge && m) info = 'lách qua';
     if (dist < 6 && !wait || uT > 0) m = Math.min(m, .4);
-    if (m) info = bad ? { 'đèn': 'cố tình vượt đèn', 'hè': 'leo vỉa hè', 'ngược': 'chạy ngược chiều' }[bad.kind] : turnTo ? 'sắp rẽ' : 'đi thẳng';
+    if (m) info = bad ? { 'đèn': 'cố tình vượt đèn', 'hè': 'leo vỉa hè', 'ngược': 'chạy ngược chiều' }[bad.kind] : rePhai && !inX && edge < 4 && T.sig(ax, ii, jj) < 2 ? 'đèn đỏ, được rẽ phải' : turnTo ? 'sắp rẽ' : 'đi thẳng';
     // cố tình đâm: thỉnh thoảng lao thẳng vào xe hoặc người gần nhất phía trước, tối đa 3 giây
     if (ram && ((ram.t -= .05) <= 0 || !T.cars.includes(ram.q) && !T.peds.includes(ram.q) || T.me.down)) ram = null;
     if (!ram && !T.me.down && !T.me.hurt && !T.caught) for (const k in nextRam) {
