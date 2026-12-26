@@ -237,6 +237,7 @@
     // nghe theo điện thoại: hướng chạy và ngã rẽ kế tiếp lấy từ phần dẫn đường của game
     const chi = !wait && T.dan?.ds && T.dan.ds[0].k === k && T.dan.ds[0].lo === undefined && T.dan.ds.length > 1 ? T.dan : null;
     if (chi) wantS = chi.quay ? -s : s;
+    const cho = T.dan?.chi?.cho; if (!wait && T.doi?.(k, road)) { if (cho !== undefined) wantS = Math.abs(cho - along) < 1.2 ? -s : s; else wantS = s; } // đường đôi: tới chỗ hở của dải mới quay đầu
     if (ax && !T.onRoad(me.x, me.y) && T.nganh && T.cell(0, me.x).a < T.cell(0, me.x).w) { const c = T.cell(1, me.y); s = wantS = c.a - c.w < (c.q - c.w) / 2 ? -1 : 1; flipT = uT = .5; bad = null; } // lỡ đâm vô mép công viên thì quay ra
     if (wantS === s) uBrake = false;
     if (wantS !== s) window.__flip = (window.__flip || []).concat([[ax, s, wantS, road, gi, fa, +along.toFixed(1), +g.x.toFixed(1), +g.y.toFixed(1), +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-6);
