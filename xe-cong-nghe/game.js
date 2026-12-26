@@ -1963,14 +1963,16 @@ function muiTen(now) {
   if (!playing || !c || me.down || caught || order.tat || c.re === 'toi') return;
   const A = dan.ds[0], thang = !quay && (c.nga > 0 || c.re === 'thang'), n = thang && A.lo === undefined && next(me.x, me.y, A.k ? 0 : 1, dan.s[0]); // thang: giao lộ sắp tới cứ chạy qua
   const truc = (L, s) => L.k ? [s, 0] : [0, s], lan = (L, s, r) => L.lo !== undefined ? L.v : L.v + (L.k ? 1 : -1) * s * r;
+  const xaQua = thang ? !n || n.gap > 18 || (dan.m[0] - (A.k ? me.x : me.y)) * dan.s[0] < n.gap + 3 : c.xa > 18; // chưa tới lúc hiện mũi tên giao lộ
+  if (!xaQua) huong = null;                                       // mỗi lúc chỉ một mũi tên: có mũi tên giao lộ rồi thì thôi
   if (huong) {
     const s = c.cho === undefined ? dan.s[0] : Math.sign(c.cho - (A.k ? me.x : me.y)) || 1, w = truc(A, s); // đường đôi phải chạy tới chỗ hở mới quay nên chỉ tới trước
     if (huong.s !== s || huong.id !== A.id) { if (huong.O && huong.id !== A.id) huong = null; else { const a = lan(A, s, A.w / 2 - 1.25), b = (A.k ? me.x : me.y) + s * 2.7; huong = { s, id: A.id, O: A.k ? [b, a] : [a, b] }; } }
     const xa = huong && (huong.O[0] - me.x) * w[0] + (huong.O[1] - me.y) * w[1];
     if (huong && (xa < -.5 || xa > 6)) huong = null;
-    if (huong && !(quay && c.xa < 6)) { muiO = huong.O; veMui(0, 0, 2 / 160, 0, w, [w[1], -w[0]], muiO, now); } // chữ U đã nằm ngay trước mặt thì khỏi thêm
+    if (huong) { muiO = huong.O; veMui(0, 0, 2 / 160, 0, w, [w[1], -w[0]], muiO, now); }
   }
-  if (thang ? !n || n.gap > 18 || (dan.m[0] - (A.k ? me.x : me.y)) * dan.s[0] < n.gap + 3 : c.xa > 18) return;
+  if (xaQua) return;
   let u, v, O;
   if (quay && c.cho !== undefined) {                              // đường đôi: chữ U nằm ngay chỗ hở của dải phân cách
     const s = Math.sign(c.cho - (A.k ? me.x : me.y)) || 1, n = choU?.cho === c.cho ? choU.s : s, l = lan(A, n, 1.25), o = c.cho - n * .6; choU = { cho: c.cho, s: n, u: truc(A, n), O: A.k ? [o, l] : [l, o] };
@@ -1984,7 +1986,7 @@ function muiTen(now) {
   } else if (thang) {
     const s = dan.s[0], a = lan(A, s, A.w / 2 - 1.25), b = (A.k ? me.x : me.y) + s * (n.gap + 1.2); u = truc(A, s); v = [u[1], -u[0]]; O = A.k ? [b, a] : [a, b];
   } else { const B = dan.ds[1], a = lan(A, dan.s[0], A.w / 2 - 1.25), b = B.v - dan.s[0] * (B.w / 2 - (c.re === 'trái' ? 2.2 : 1.25)); u = truc(A, dan.s[0]); v = truc(B, dan.s[1]); O = A.k ? [b, a] : [a, b]; }
-  muiO ||= O;                                                     // nhà nào che mũi tên thì cũng mờ đi
+  muiO = O;                                                       // nhà nào che mũi tên thì cũng mờ đi
   return veMui(quay ? 2 : thang ? 0 : 1, quay || !thang && !c.xa ? 2 : 0, (quay ? A.lo !== undefined ? 2.1 : 3.1 : thang ? 2 : 2.25) / 160, quay ? (A.lo !== undefined ? .5 : 1.25) : thang ? 0 : .3, u, v, O, now);
 }
 // k: hình trong mui_ten.webp (0 thẳng, 1 rẽ, 2 quay đầu); hang: 0 xanh, 2 cam; co: cỡ; lech: dời theo v; u, v: chiều chạy vào, chiều ra
@@ -1993,7 +1995,7 @@ function veMui(k, hang, co, lech, u, v, O, now) {
   const N = 160, [x, y] = proj(O[0] + v[0] * lech, O[1] + v[1] * lech), n1 = k === 1 ? 1 : -1, [ax, ay] = proj(v[0] * n1 * co, v[1] * n1 * co), [bx, by] = proj(-u[0] * co, -u[1] * co); // trải hình nhìn từ trên xuống mặt đường
   const m = muiVe.getContext('2d'), W2 = muiVe.width, H2 = muiVe.height; // ghép đủ lớp ở khung riêng rồi mới vẽ mờ một lần, không thì lộ chỗ chồng; khung gấp đôi cỡ thật cho nét
   m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W2, H2); m.setTransform(2, 0, 0, 2, W2 / 2, H2 / 2);
-  m.save(); m.transform(ax, ay, bx, by, 0, -2); m.globalAlpha = .3; for (let d = 6; d < DUONG_MUI[k](0)[3]; d += 14) { const [px, py] = DUONG_MUI[k](d); m.drawImage(GLOW[hang ? 'cam' : 'xanh'], px - 126, py - 126, 92, 92); } m.restore(); // quầng sáng ôm theo thân mũi tên
+  m.save(); m.transform(ax, ay, bx, by, 0, -2); m.globalAlpha = .75; for (let d = 6; d < DUONG_MUI[k](0)[3]; d += 14) { const [px, py] = DUONG_MUI[k](d); m.drawImage(GLOW[hang ? 'cam' : 'xanh'], px - 126, py - 126, 92, 92); } m.restore(); // quầng sáng ôm theo thân mũi tên
   for (let h = 0; h < 5; h++) { m.save(); m.transform(ax, ay, bx, by, 0, -h); m.drawImage(muiArt, k * N, (hang + (h < 4)) * N, N, N, -N / 2, -N / 2, N, N); m.restore(); } // bốn lớp cạnh rồi tới mặt: thành tấm nổi
   m.save(); m.transform(ax, ay, bx, by, 0, -4); m.lineWidth = 6; m.lineCap = m.lineJoin = 'round'; m.strokeStyle = hang ? '#ffe0b8' : '#c4e6ff'; // vạch chữ V chạy từ đuôi tới đầu
   for (let [L, d] = [DUONG_MUI[k](0)[3], calm ? 13 : now / 22 % 26]; d < L; d += 26) {
@@ -2002,8 +2004,8 @@ function veMui(k, hang, co, lech, u, v, O, now) {
   }
   m.restore();
   const bay = 17 + (calm ? 0 : Math.sin(now / 420) * 3);           // lơ lửng, nhấp nhô nhẹ; bóng nằm lại dưới đường
-  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .42; g.transform(ax, ay, bx, by, x, y); g.drawImage(muiArt, k * N, 4 * N, N, N, -N / 2, -N / 2, N, N); g.restore(); // bóng: hàng cuối của tranh
-  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .88; g.drawImage(muiVe, x - W2 / 4, y - bay - H2 / 4, W2 / 2, H2 / 2); g.restore();
+  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .22; g.transform(ax, ay, bx, by, x, y); g.drawImage(muiArt, k * N, 4 * N, N, N, -N / 2, -N / 2, N, N); g.restore(); // bóng: hàng cuối của tranh
+  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .4; g.globalCompositeOperation = 'lighter'; g.drawImage(muiVe, x - W2 / 4, y - bay - H2 / 4, W2 / 2, H2 / 2); g.restore();
   glow(x, y, 80, hang ? 'cam' : 'xanh', .9, .55, .35); glow(x, y - bay, 75, 'trang', 1, .75, 0); // đêm: tự sáng, hắt màu xuống đường
   return [x, y];
 }
