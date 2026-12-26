@@ -40,7 +40,7 @@
   ui.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; el.type === 'checkbox' ? el.checked = P[k] : el.value = P[k]; el.oninput = () => { P[k] = el.type === 'checkbox' ? el.checked : +el.value; localStorage.laiP = JSON.stringify(P); if (k === 'mo') fade(); if (k === 'bad') nextBad = Math.min(nextBad, 3); }; });
   const play = ui.querySelector('[data-o=play]'), mark = () => { play.classList.toggle('on', P.on); play.title = P.on ? 'Dừng tự chạy' : 'Tự chạy'; play.setAttribute('aria-label', play.title); }; mark();
   play.onclick = e => { e.preventDefault(); P.on = !P.on; localStorage.laiP = JSON.stringify(P); if (!P.on) T.stick.on = false; mark(); };
-  ui.querySelector('[data-o=troi]').onclick = () => { T.sky = T.dark > .5 ? 286 : 121; };   // nhảy tới lúc chạng vạng hoặc rạng sáng, xem luôn đoạn chuyển
+  ui.querySelector('[data-o=troi]').onclick = () => { T.sky = T.dark > .5 ? 414 : 174; };   // nhảy tới lúc chạng vạng hoặc rạng sáng, xem luôn đoạn chuyển
   const dip = ui.querySelector('[data-o=dip]'); dip.value = localStorage.getItem('vongpho-dip') || ''; dip.onchange = () => { localStorage.setItem('vongpho-dip', dip.value); location.reload(); };   // hình của dịp chỉ tải lúc mở game nên phải nạp lại
   const xe = () => T.save.xe[T.me.k] ??= { hao: 0, nc: [0, 0, 0] };
   ui.querySelector('[data-o=haoR]').oninput = e => { xe().hao = e.target.value / 100; };
@@ -61,7 +61,7 @@
   // Test giao diện: tự mở lần lượt mọi màn hình và tính năng, mỗi cảnh đứng yên theo thanh "Đóng hộp", kiểm cảnh đó có hiện đúng không rồi báo tổng kết
   ui.querySelector('[data-o=test]').onclick = () => {
     if (window.__test) return; const $ = id => document.getElementById(id), G = T.gd, mo = id => $(id).open, hien = id => $(id).offsetHeight > 0, bam = id => $(id).click();
-    const troi = h => { for (let t = 0; t < 400; t++) { T.sky = t; if (Math.abs(T.gio() - h) < .1) return; } };
+    const troi = h => { for (let t = 0; t < 480; t++) { T.sky = t; if (Math.abs(T.gio() - h) < .1) return; } };
     const don = (ride, them = {}) => { for (let i = 0; i < 80; i++) { G.don(); if (T.order.ride === ride) break; } Object.assign(T.order, { bom: false, wait: 0, moi: 0, rush: false, quen: false, tien: false }, them); };
     const cho = (ride, phan) => { don(ride, { on: true }); G.diem(); T.order.t = T.order.par * phan; }, giu = o => () => Object.assign(T.order, o), the = re => re.test($('order').innerText);
     const app = nut => () => { G.dt(); if (nut) bam(nut); }, sao = (n, ride) => () => { don(ride, { stars: n, why: n < 5 ? 'Trễ' : '' }); G.danhGia({ ...T.order }, T.order.g, n > 3 ? '😍' : '😡', n * 17, n > 4 ? 20 : 0, ''); T.order.wait = 9; };
