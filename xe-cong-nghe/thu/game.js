@@ -62,17 +62,20 @@ function cell(k, v) {
 const near = (k, v) => { const c = cell(k, v); return c.a - c.w / 2 > c.q / 2 ? c.i + 1 : c.i; };  // đường gần nhất
 const inRoad = (k, v) => { const c = cell(k, v); return c.a < c.w; };
 // Ngã ba: phố dọc nhỏ cứ thông ba đoạn thì một đoạn (nằm giữa hai phố ngang j và j + 1) bị xây kín, nên không còn khúc phố cụt lủn. Quanh chỗ xuất phát thì để nguyên
-const dong = (i, j) => !big(0, i) && mod(j + hash(i, 0, 64), 4) === 0 && !(Math.abs(i) < 2 && (j === 0 || j === -1));
-const congVien = (i, j) => dong(i, j) && hash(i, j, 65) % 4 === 0, xayKin = (i, j) => dong(i, j) && !congVien(i, j); // một phần tư là công viên, còn lại nhà liền dãy
+// Ranh giới bản đồ phía trên bên phải: từ dãy khu BO trở lên là sông, không còn phố nào. Phố ngang BO + 1 là đường bờ sông, mép trên của nó nằm ở y = BO_Y
+const BO = -2, BO_Y = start(1, BO + 1), song = j => j <= BO;
+const dong = (i, j) => song(j) || !big(0, i) && mod(j + hash(i, 0, 64), 4) === 0 && !(Math.abs(i) < 2 && (j === 0 || j === -1));
+const quaBo = y => y < BO_Y - .8;                                  // ra khỏi vỉa hè bờ sông
+const congVien = (i, j) => dong(i, j) && !song(j) && hash(i, j, 65) % 4 === 0, xayKin = (i, j) => dong(i, j) && !congVien(i, j); // một phần tư là công viên, còn lại nhà liền dãy
 const ngaBa = (i, j) => dong(i, j) || dong(i, j - 1);
 const nganh = (ax, s, i, j) => !ax || !dong(i, s > 0 ? j : j - 1); // từ ngã (i, j) đi tiếp theo trục ax, chiều s thì còn đường không
 const trongCV = (x, y) => { const a = cell(0, x), b = cell(1, y); return b.a > b.w + .8 && b.a < b.q - .8 && (a.a <= a.w + .8 ? dong(a.i, b.i) : a.a >= a.q - .8 && dong(a.i + 1, b.i)); }; // trong đoạn phố đã đóng, kể cả lối đi hai bên
-const onRoad = (x, y) => inRoad(1, y) || inRoad(0, x) && !dong(cell(0, x).i, cell(1, y).i);
+const onRoad = (x, y) => inRoad(1, y) && !song(cell(1, y).i) || inRoad(0, x) && !dong(cell(0, x).i, cell(1, y).i);
 // Hẻm: khoảng một nửa số khu phố chừa một ô nhà làm lối đi tắt rộng 3 ô, nối hai con phố trước sau. Trả về số thứ tự ô nhà, -1 là không có
-const alley = (i, j) => hash(i, j, 60) % 2 ? -1 : 2 + hash(i, j, 61) % 4;
+const alley = (i, j) => song(j) || hash(i, j, 60) % 2 ? -1 : 2 + hash(i, j, 61) % 4;
 // Tên đường: đường dọc lấy tên chẵn, đường ngang lấy tên lẻ nên hai đường cắt nhau hay nằm cạnh nhau không bao giờ trùng tên
 const STREETS = ['Bình Thường', 'Bất Ổn', 'Đời', 'Ai Nấy Đi', 'Cùng', 'Tắt Mà Xa', 'Phèn', 'Kẹt Cứng', 'Cuối Tháng', 'Hết Xăng', 'Thương Đau\nĐày Ải Nhân Gian'];
-const street = (k, i) => 'Đường ' + STREETS[2 * mod(i, Math.ceil((STREETS.length - k) / 2)) + k];
+const street = (k, i) => k && i === BO + 1 ? 'Đường Bờ Sông' : 'Đường ' + STREETS[2 * mod(i, Math.ceil((STREETS.length - k) / 2)) + k];
 // Biểu ngữ an toàn giao thông: băng rôn ngang đường lớn, pa nô trên vỉa hè, bảng viết tay đầu hẻm. Đặt cách đều cho thưa, câu nối tiếp nhau nên không lặp gần nhau
 const SLOGANS = [
   ['AN TOÀN GIAO THÔNG LÀ\nHẠNH PHÚC CỦA MỌI NHÀ', 'ĐÈN ĐỎ KHÔNG PHẢI\nĐÈN TRANG TRÍ', 'ĐÃ UỐNG RƯỢU BIA,\nKHÔNG LÁI XE', 'NHƯỜNG NHAU MỘT BƯỚC,\nKHỎI ĐỀN MƯỜI LĂM K', 'ĐỘI MŨ BẢO HIỂM,\nBẢO VỆ CHÍNH MÌNH', 'VỢ CON CHỜ CƠM,\nKHÔNG CHỜ Ở BỆNH VIỆN', 'NHANH MỘT PHÚT,\nCHẬM CẢ ĐỜI', 'CHẠY CHẬM THÔI, NGƯỜI YÊU CŨ\nKHÔNG ĐUỔI THEO ĐÂU', 'VĂN HOÁ GIAO THÔNG\nBẮT ĐẦU TỪ BẠN', 'CÒI TO KHÔNG LÀM\nĐƯỜNG RỘNG RA'],
@@ -89,7 +92,7 @@ let DIP = dipOf(new Date()); try { const v = localStorage.getItem('vongpho-dip')
 SLOGANS[0] = SLOGANS[0].flatMap((t, i) => { const L = { noel: ['GIÁNG SINH AN LÀNH,\nLÁI XE AN TOÀN', 'ÔNG GIÀ NOEL CŨNG\nĐỘI MŨ BẢO HIỂM', 'TUẦN LỘC CÒN DỪNG\nĐÈN ĐỎ'], duong: ['CHÚC MỪNG NĂM MỚI', 'NĂM MỚI, THÓI QUEN MỚI:\nDỪNG ĐÈN ĐỎ', 'ĐẾM NGƯỢC THÌ ĐƯỢC,\nCHẠY NGƯỢC THÌ KHÔNG'], tet: ['CUNG CHÚC TÂN XUÂN', 'TẾT ĐOÀN VIÊN,\nCHẠY XE BÌNH YÊN', 'LÌ XÌ THÌ NHẬN,\nRƯỢU BIA THÌ THÔI'], le: ['MỪNG NGÀY LỄ LỚN', 'NGHỈ LỄ ĐI CHƠI,\nNHỚ ĐỘI MŨ NHA', 'TỰ HÀO VIỆT NAM'], thu: ['VUI TẾT TRUNG THU', 'RƯỚC ĐÈN ÔNG SAO,\nĐỪNG VƯỢT ĐÈN ĐỎ', 'TRẺ EM RƯỚC ĐÈN,\nXE CỘ CHẠY CHẬM'] }[DIP]; return L ? [L[i % 3], t] : [t]; }); // xen kẽ câu của dịp với câu thường
 const every = (list, n, gap, skip) => mod(n, gap) ? '' : list[mod(Math.floor(n / gap) + skip, list.length)];
 const banner = (k, i, j) => !big(k, k ? j : i) || k && banner(0, i, j) ? '' : k ? every(SLOGANS[0], i + hash(j, 0, 71) % 4, 4, j * 3 + 5) : every(SLOGANS[0], j + hash(i, 0, 70) % 7, 7, i * 3);
-const panel = (i, j) => every(SLOGANS[1], j + 3 * i, 7, i);
+const panel = (i, j) => !song(j) && every(SLOGANS[1], j + 3 * i, 7, i);
 const board = (i, j) => alley(i, j) < 0 || hash(i, j, 72) % 10 > 2 ? '' : SLOGANS[2][hash(i, j, 73) % 5];
 const alleyName = (i, j) => `Hẻm ${hash(i, j, 62) % 98 + 1}`;
 const diaHem = (i, j) => `${alleyName(i, j)} ${street(1, j + 1)}`;   // hẻm lấy tên phố ngang ở đầu có bảng số hẻm
@@ -103,7 +106,7 @@ const trenDai = (x, y) => [0, 1].some(k => { const [v, o] = k ? [y, x] : [x, y],
 // Chỗ quay đầu kế tiếp trên đường đôi L, từ v đi theo chiều s: khoảng hở hoặc giao lộ
 const choQuay = (L, v, s) => { let r = 1e9; for (let c = near(1 - L.k, v), n = c - 2; n < c + 3; n++) for (const p of [mid(1 - L.k, n), ...khoang(L.k, L.i, n)]) { const d = (p - v) * s; if (d > -1.5 && d < r) r = d; } return v + r * s; };
 // Vỉa hè rộng 1 ô vẫn chạy được (chậm); phần trong là nhà.
-const blocked = (x, y) => trenDai(x, y) || !inAlley(x, y) && ([cell(0, x), cell(1, y)].every(c => c.a > c.w + .8 && c.a < c.q - .8) || trongCV(x, y));
+const blocked = (x, y) => quaBo(y) || trenDai(x, y) || !inAlley(x, y) && ([cell(0, x), cell(1, y)].every(c => c.a > c.w + .8 && c.a < c.q - .8) || trongCV(x, y));
 
 // Hàng trong xe.webp: 0 xuống(S) 1 SE 2 phải(E) 3 NW 4 lên(N). Hướng còn lại lật gương. Thứ tự: E,SE,S,SW,W,NW,N,NE
 const DIRS = [[2, 0], [1, 0], [0, 0], [1, 1], [2, 1], [3, 0], [4, 0], [3, 1]];
@@ -209,8 +212,8 @@ console.assert(sig(0, 0, 0) === 2 && sig(1, 0, 0) === 2 && !hasCop(0, 0), 'hai �
 clock = 0;
 for (let k = 0; k < 2; k++) for (let v = -200; v < 200; v += .7) { const c = cell(k, v); console.assert(c.a >= 0 && c.a < c.q && c.q - c.w === P[k] - ROAD, 'cell', k, v); }
 console.assert(!big(0, 0) && !big(1, 0), 'chỗ xuất phát là đường nhỏ');
-for (let k = 0; k < 2; k++) for (let i = -12; i < 12; i++) if (doi(k, i)) for (let n = -4; n < 4; n++) { const at = (o, l) => blocked(...(k ? [o, mid(1, i) + l] : [mid(0, i) + l, o])), [a, b] = doanDai(k, i, n)[0]; console.assert(at((a + b) / 2, 0) && !at((a + b) / 2, 1.25) && !at((a + b) / 2, -1.25) && khoang(k, i, n).every(h => !at(h, 0)) && !at(mid(1 - k, n), 0), 'dải phân cách', k, i, n); }
-for (let i = -30; i < 30; i++) for (let j = -30; j < 30; j++) if (dong(i, j)) { const y = start(1, j + 1) - 3; console.assert([1, 2, 3].every(n => !dong(i, j + n) && !dong(i, j - n)) && blocked(mid(0, i), y) && !onRoad(mid(0, i), y) && !blocked(mid(0, i), mid(1, j)), 'ngã ba', i, j); }
+for (let k = 0; k < 2; k++) for (let i = -12; i < 12; i++) if (doi(k, i)) for (let n = -4; n < 4; n++) if (!song(k ? i : n)) { const at = (o, l) => blocked(...(k ? [o, mid(1, i) + l] : [mid(0, i) + l, o])), [a, b] = doanDai(k, i, n)[0]; console.assert(at((a + b) / 2, 0) && !at((a + b) / 2, 1.25) && !at((a + b) / 2, -1.25) && khoang(k, i, n).every(h => !at(h, 0)) && !at(mid(1 - k, n), 0), 'dải phân cách', k, i, n); }
+for (let i = -30; i < 30; i++) for (let j = BO + 1; j < 30; j++) if (dong(i, j)) { const y = start(1, j + 1) - 3; console.assert([1, 2, 3].every(n => !dong(i, j + n) && (song(j - n) || !dong(i, j - n))) && blocked(mid(0, i), y) && !onRoad(mid(0, i), y) && !blocked(mid(0, i), mid(1, j)), 'ngã ba', i, j); }
 
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
 const load = (src, left = 3) => new Promise((ok, no) => {          // mạng chập chờn: thử lại tối đa 3 lần
@@ -269,6 +272,14 @@ async function dyeDan(img, size, rule) {                              // nhuộm
   }
   return c;
 }
+// Hoa văn cho mặt đường khỏi sạch bóng. mat_gach.webp: 8x8 viên gạch nhìn từ trên, lát liền nhau. son_son.webp, mỗi hàng 96 px: 0 sơn trắng sờn, 1 sơn vàng sờn, 2 mặt bó vỉa, 3 thành bó vỉa sọc vàng đen
+let matGach = null, sonSon = null; const HANG = 96;
+const GACH = k => { if (!matGach) return '#b98376'; const p = k.createPattern(matGach, 'repeat'), n = 4 / matGach.width; p.setTransform(new DOMMatrix([HX * n, HY * n, -HX * n, HY * n, 0, 0])); return p; }; // một ảnh phủ 4 ô, mỗi viên nửa ô
+// Dán một khúc hàng n lên hình bình hành: gốc p, cạnh dài theo a, cạnh kia theo b (điểm màn hình); dai: số px lấy theo cạnh dài, tu: bắt đầu từ đâu
+function son(k, n, p, a, b, dai, tu = 0) {
+  const w = Math.min(dai, sonSon.width), x = tu % (sonSon.width - w + 1); k.save(); k.imageSmoothingEnabled = true; k.transform((a[0] - p[0]) / w, (a[1] - p[1]) / w, (b[0] - p[0]) / HANG, (b[1] - p[1]) / HANG, p[0], p[1]); k.drawImage(sonSon, x, n * HANG, w, HANG, 0, 0, w, HANG); k.restore();
+}
+const nhua = document.createElement('canvas'); nhua.width = nhua.height = 256; { const x = nhua.getContext('2d'); x.fillStyle = '#4a4550'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 160; i++) { x.fillStyle = i % 2 ? '#55505b' : '#3f3b46'; x.fillRect(hash(i, 3, 7) % 255, hash(i, 4, 7) % 255, 2, 2); } } // nhựa hẻm: cùng màu, cùng hạt, cùng độ dày với đường chính
 let coNen = null; const CO = k => coNen ? k.createPattern(coNen, 'repeat') : '#6f9a4c'; // co_nen.webp: hoa văn cỏ, chưa tải xong thì tô trơn
 function makeGround(wx, wy) {
   const qx = PX - ROAD + wx, qy = PY - ROAD + wy, c = document.createElement('canvas'), ox = qy * HX; c.width = (qx + qy) * HX; c.height = (qx + qy) * HY;
@@ -278,15 +289,18 @@ function makeGround(wx, wy) {
     [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(([x, y], i) => { const [a, b] = proj(x, y); k[i ? 'lineTo' : 'moveTo'](a + ox, b); });
     k.fill();
   };
+  const vach = (n, x0, y0, x1, y1, mau) => { if (!sonSon) return quad(x0, y0, x1, y1, mau); const P = (x, y) => { const [a, b] = proj(x, y); return [a + ox, b]; }, doc = y1 - y0 > x1 - x0; son(k, n, P(x0, y0), doc ? P(x0, y1) : P(x1, y0), doc ? P(x1, y0) : P(x0, y1), 150, hash(x0 * 50 | 0, y0 * 50 | 0, 140)); }; // vạch sơn, mỗi vạch sờn một kiểu
   for (let i = 0; i < 3500; i++) { const x = hash(i, 1, 7) % 1000 / 1000 * qx, y = hash(i, 2, 7) % 1000 / 1000 * qy, [a, b] = proj(x, y); k.fillStyle = i % 2 ? '#55505b' : '#3f3b46'; k.fillRect((a + ox) | 0, b | 0, 2, 2); }
-  const dash = (at, along, col = '#d9cdb8') => { for (let t = (along ? wx : wy) + 1.4; t < (along ? qx : qy) - 1; t += 1.6) along ? quad(t, at - .06, t + .8, at + .06, col) : quad(at - .06, t, at + .06, t + .8, col); };
-  for (const [w, along] of [[wy, true], [wx, false]]) { dash(w / 2, along, '#ffc83d'); if (w > ROAD) { dash(w / 4, along); dash(w * .75, along); } } // tim đường là vạch đứt vàng, đường lớn thêm hai vạch trắng chia làn
-  for (let t = .3; t < wy - .3; t += .75) { quad(wx + .15, t, wx + 1.05, t + .4, '#c9bda9'); quad(qx - 1.05, t, qx - .15, t + .4, '#c9bda9'); }
-  for (let t = .3; t < wx - .3; t += .75) { quad(t, wy + .15, t + .4, wy + 1.05, '#c9bda9'); quad(t, qy - 1.05, t + .4, qy - .15, '#c9bda9'); }
+  const dash = (at, along, col = '#d9cdb8', n = 0) => { for (let t = (along ? wx : wy) + 1.4; t < (along ? qx : qy) - 1; t += 1.6) along ? vach(n, t, at - .06, t + .8, at + .06, col) : vach(n, at - .06, t, at + .06, t + .8, col); };
+  for (const [w, along] of [[wy, true], [wx, false]]) { dash(w / 2, along, '#ffc83d', 1); if (w > ROAD) { dash(w / 4, along); dash(w * .75, along); } } // tim đường là vạch đứt vàng, đường lớn thêm hai vạch trắng chia làn
+  for (let t = .3; t < wy - .3; t += .75) { vach(0, wx + .15, t, wx + 1.05, t + .4, '#c9bda9'); vach(0, qx - 1.05, t, qx - .15, t + .4, '#c9bda9'); }
+  for (let t = .3; t < wx - .3; t += .75) { vach(0, t, wy + .15, t + .4, wy + 1.05, '#c9bda9'); vach(0, t, qy - 1.05, t + .4, qy - .15, '#c9bda9'); }
   const inner = (d, col) => quad(wx + d, wy + d, qx - d, qy - d, col);
-  inner(0, '#6d5a5c'); inner(.12, '#d9b3a0'); inner(.22, '#b98376');
-  for (let x = wx + .5; x < qx - .3; x += .5) quad(x, wy + .22, x + .04, qy - .22, '#a06e66');
-  for (let y = wy + .5; y < qy - .3; y += .5) quad(wx + .22, y, qx - .22, y + .04, '#a06e66');
+  inner(0, '#6d5a5c'); inner(.12, '#d9b3a0'); inner(.22, GACH(k));
+  if (sonSon) { const P = (x, y) => { const [a, b] = proj(x, y); return [a + ox, b]; }, vien = (x0, y0, x1, y1, dx, dy) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L / 11); for (let q = 0; q < n; q++) { const a = q / n, b = (q + 1) / n, X = x0 + (x1 - x0) * a, Y = y0 + (y1 - y0) * a; son(k, 2, P(X, Y), P(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b), P(X + dx, Y + dy), L / n * 139); } }, e = .1, W = .13;
+    vien(wx + e, wy + e, qx - e, wy + e, 0, W); vien(wx + e, qy - e - W, qx - e, qy - e - W, 0, W); vien(wx + e, wy + e, wx + e, qy - e, W, 0); vien(qx - e - W, wy + e, qx - e - W, qy - e, W, 0); } // bó vỉa quanh khu: khúc bê tông có khe, vết dơ
+  if (!matGach) for (let x = wx + .5; x < qx - .3; x += .5) quad(x, wy + .22, x + .04, qy - .22, '#a06e66');
+  if (!matGach) for (let y = wy + .5; y < qy - .3; y += .5) quad(wx + .22, y, qx - .22, y + .04, '#a06e66');
   quad(wx + 2.2, wy + 2.2, qx - 4.3, qy - 4.2, '#6d5a5c'); quad(wx + 2.32, wy + 2.32, qx - 4.42, qy - 4.32, CO(k)); // vỉa hè lát gạch giáp mọi con đường, giữa khu là bãi cỏ
   return c;
 }
@@ -295,10 +309,10 @@ function makeGround(wx, wy) {
 function makeLap(cv) {
   const D = PY - ROAD, W = ROAD, c = document.createElement('canvas'), k = c.getContext('2d'); c.width = (W + 2 + D) * HX; c.height = (W + 2 + D) * HY;
   const quad = (x0, y0, x1, y1, col) => { k.fillStyle = col; k.beginPath(); for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { const [a, b] = proj(x + 1, y); k.lineTo(a + D * HX, b); } k.fill(); };
-  for (const [d, col] of [[0, '#6d5a5c'], [.12, '#d9b3a0'], [.22, '#b98376']]) quad(-.23, d, W + .23, D - d, col);
-  for (let x = 0; x <= W; x += .5) quad(x, .22, x + .04, D - .22, '#a06e66');
-  for (let y = .5; y < D - .3; y += .5) quad(-.23, y, W + .23, y + .04, '#a06e66');
-  if (cv) { quad(.1, 2, W - .1, D - 2, '#6d5a5c'); quad(.22, 2.12, W - .22, D - 2.12, CO(k)); quad(W / 2 - .5, 1, W / 2 + .5, D - 1, '#b98376'); } else { quad(.3, 2.2, W - .3, D - 4.2, '#6d5a5c'); quad(.42, 2.32, W - .42, D - 4.32, CO(k)); }
+  for (const [d, col] of [[0, '#6d5a5c'], [.12, '#d9b3a0'], [.22, GACH(k)]]) quad(-.23, d, W + .23, D - d, col);
+  if (!matGach) for (let x = 0; x <= W; x += .5) quad(x, .22, x + .04, D - .22, '#a06e66');
+  if (!matGach) for (let y = .5; y < D - .3; y += .5) quad(-.23, y, W + .23, y + .04, '#a06e66');
+  if (cv) { quad(.1, 2, W - .1, D - 2, '#6d5a5c'); quad(.22, 2.12, W - .22, D - 2.12, CO(k)); quad(W / 2 - .5, 1, W / 2 + .5, D - 1, GACH(k)); } else { quad(.3, 2.2, W - .3, D - 4.2, '#6d5a5c'); quad(.42, 2.32, W - .42, D - 4.32, CO(k)); }
   return c;
 }
 let lap = [makeLap(false), makeLap(true)];
@@ -330,7 +344,7 @@ const lot = (odds, n = odds.length, skip = []) => { const w = odds.slice(0, n).m
 console.assert(GUEST_ODDS.length === GUEST.length && GOODS_ODDS.length === GOODS.length && KEEPER.length === GOODS.length, 'độ hay gặp phải đủ khách và hàng');
 // Ánh đèn: cả cảnh được nhân với bản đồ sáng vẽ ở 1/4 độ nét, chỗ có đèn thì sáng lại. Nhờ vậy hình ban ngày dùng luôn cho ban đêm
 // WIN: tâm các cửa sổ sáng của từng nhà so với điểm neo, khớp nha_den.webp. SHOP: màu đèn của quán mở đêm; không có tên là đêm đóng cửa
-const WIN = [[[-89,-203],[-35,-173],[42,-162],[41,-76]],[[-86,-282],[42,-239],[42,-154],[42,-75]],[[-35,-173],[41,-161]],[[-85,-276],[41,-243],[-35,-177],[40,-157],[40,-72]],[[42,-82]],[[-85,-198],[42,-77]],[[-36,-174],[41,-161],[41,-75]],[[54,-247],[-42,-171]],[[-86,-201],[-35,-173]],[[-83,-274],[-40,-251],[42,-236],[43,-153],[41,-67]],[[43,-82]],[[-34,-176],[42,-162],[42,-75]],[[-87,-202],[-33,-176]],[[-84,-279],[-33,-251],[41,-239],[-34,-170],[41,-72]],[[-86,-203],[-32,-170],[41,-161],[44,-73]],[[-84,-279],[42,-244],[-84,-198],[-35,-177],[41,-155]],[[43,-80]],[[-32,-174],[44,-162],[44,-75]]].concat(Array(6).fill([]), [[],[[43,-110]],[[-83,-253],[42,-216],[-36,-226],[44,-109]],[[42,-170],[42,-79]],[[-84,-294],[-34,-265],[-35,-182],[42,-78]],[[-88,-218],[40,-169],[42,-76]],[[44,-232],[-58,-228],[44,-152],[-59,-164],[42,-74]],[[-220,-391],[35,-358],[-28,-355],[-226,-332],[88,-320],[-146,-294],[-222,-268],[88,-259],[-224,-208],[36,-169],[-16,-166],[-220,-142],[88,-127],[36,-104],[86,-70],[-18,-42]],[[-77,-208],[-34,-188],[44,-172],[44,-79]],[[43,-244],[-32,-176],[43,-158],[44,-76]],[[49,-88],[-78,-112],[-14,-85]],[[40,-90]],[],[[-82,-248],[-38,-230],[42,-110]],[[52,-172],[-70,-213]],[[-65,-248],[-65,-174],[-76,-96],[52,-146],[-51,-104]],[[57,-89],[-85,-129]],[[-43,-196],[-45,-77],[47,-181]],[[-55,-264],[-55,-176],[49,-161],[-103,-128],[2,-77]],[[-69,-197],[-13,-173],[50,-159],[-50,-196]],[[-75,-260],[-25,-235],[-75,-193],[-25,-168],[-52,-75],[-91,-100],[-10,-59],[51,-240],[54,-163],[51,-80]],[[-80,-219],[-35,-197],[-52,-77],[-96,-106],[-7,-60],[52,-215],[52,-91]],[],[[-202,-370],[-147,-343],[-92,-315],[-37,-288],[-202,-314],[-147,-286],[-92,-259],[-37,-231],[-202,-259],[-146,-231],[-91,-204],[-36,-176],[-202,-202],[-146,-175],[-90,-147],[-35,-119],[-216,-157],[-26,-57],[-126,-99],[37,-285],[86,-307],[37,-164],[86,-185],[37,-101],[86,-121]],[]]);
+const WIN = [[[-87,-203],[42,-161]],[[42,-237],[42,-154]],[[-86,-207],[-35,-178],[42,-166],[41,-76]],[[-34,-252],[42,-156],[41,-71]],[[42,-79]],[[-84,-197],[-33,-174]],[[-97,-205],[-35,-170],[41,-73]],[[-43,-253],[54,-245],[33,-233],[-97,-204],[-42,-174],[54,-161],[33,-151],[47,-74]],[[-37,-177]],[[41,-238],[-86,-198],[-35,-174],[41,-153],[41,-69]],[[42,-76]],[[-83,-200],[43,-70]],[[-112,-226]],[[-84,-278],[-33,-250],[41,-237],[-83,-196],[-32,-168],[41,-153],[41,-72]],[[-86,-203],[-32,-172],[42,-72]],[[-34,-244],[42,-239],[-33,-171],[43,-68]],[[44,-77]],[[43,-159]],[],[],[],[],[],[],[[43,-107]],[],[[-83,-253],[42,-216],[-36,-226],[44,-109]],[[42,-170],[42,-79]],[[-84,-294],[-34,-265],[-35,-182],[42,-78]],[[-88,-218],[40,-169],[42,-76]],[[44,-232],[-58,-228],[44,-152],[-59,-164],[42,-74]],[[-220,-391],[35,-358],[-28,-355],[-226,-332],[88,-320],[-146,-294],[-222,-268],[88,-259],[-224,-208],[36,-169],[-16,-166],[-220,-142],[88,-127],[36,-104],[86,-70],[-18,-42]],[[-34,-183],[43,-167],[43,-76]],[[43,-244],[-32,-176],[43,-158],[44,-76]],[[49,-88],[-78,-112],[-14,-85]],[[40,-90]],[],[[-82,-248],[-38,-230],[42,-110]],[[52,-172],[-70,-213]],[[-65,-248],[-65,-174],[-76,-96],[52,-146],[-51,-104]],[[57,-89],[-85,-129]],[[-43,-196],[-45,-77],[47,-181]],[[-55,-264],[-55,-176],[49,-161],[-103,-128],[2,-77]],[[-69,-197],[-13,-173],[50,-159],[-50,-196]],[[-75,-260],[-25,-235],[-75,-193],[-25,-168],[-52,-75],[-91,-100],[-10,-59],[51,-240],[54,-163],[51,-80]],[[-80,-219],[-35,-197],[-52,-77],[-96,-106],[-7,-60],[52,-215],[52,-91]],[],[[-202,-370],[-147,-343],[-92,-315],[-37,-288],[-202,-314],[-147,-286],[-92,-259],[-37,-231],[-202,-259],[-146,-231],[-91,-204],[-36,-176],[-202,-202],[-146,-175],[-90,-147],[-35,-119],[-216,-157],[-26,-57],[-126,-99],[37,-285],[86,-307],[37,-164],[86,-185],[37,-101],[86,-121]],[]];
 const SHOP = { 50: 'am', 51: 'am', 52: 'xanh', 54: 'vang', 55: 'hong', 0: 'am', 1: 'xanh', 4: 'am', 5: 'am', 6: 'am', 7: 'hong', 8: 'hong', 9: 'do', 10: 'la', 15: 'xanh', 16: 'la', 24: 'am', 25: 'vang', 26: 'hong', 27: 'hong', 28: 'xanh', 29: 'hong', 30: 'am', 31: 'am', 35: 'do', 37: 'xanh', 44: 'xanh', 45: 'am', 47: 'xanh' };
 const shut = k => night() && (k < HOUSES || k === 36 || k === 46 || k === TRUONG) && !SHOP[k]; // đêm: quán không có đèn, trường đại học và ngân hàng đóng cửa; văn phòng vẫn sáng vì tăng ca
 const GLOW = Object.fromEntries(Object.entries({ am: '255,196,110', trang: '235,240,255', hong: '255,90,200', xanh: '90,170,255', do: '255,60,50', vang: '255,200,60', cam: '255,140,20', la: '70,255,130' }).map(([k, c]) => {
@@ -552,7 +566,8 @@ function dress(car, x = car.x, y = car.y) {
   return Object.assign(car, { k: q % BIKES, dye: q / BIKES | 0 });
 }
 // Khung nhìn: không thứ gì được tự hiện ra hay tự biến mất khi còn trong khung (chừa thêm cỡ hình ở bốn mép)
-const camera = () => [!playing && H <= 520 ? W * .25 : W / 2, playing ? H * .5 : H * (H <= 520 ? .5 : .27)];
+// Chạy trên đường bờ sông thì khung nhìn dời dần về phía sông, không thì điện thoại chỉ thấy bãi cỏ
+const camera = () => { const q = playing ? Math.max(0, Math.min(1, (BO_Y + 14 - me.y) / 9)) : 0, s = q * q * (3 - 2 * q); return [!playing && H <= 520 ? W * .25 : W * (.5 - .16 * s), playing ? H * (.5 + .13 * s) : H * (H <= 520 ? .5 : .27)]; };
 const inView = (x, y) => { const [px, py] = proj(x - me.x, y - me.y), [ox, oy] = camera(), a = ox + px * Z, b = oy + py * Z; return a > -110 * Z && a < W + 110 * Z && b > -50 * Z && b < H + 150 * Z; };
 const reach = () => Math.max(27, Math.min(W / 2 / HX, H / 2 / HY) / Z + 9); // bán kính giữ xe và người quanh mình, màn hình lớn thì rộng ra
 const gone = o => Math.hypot(o.x - me.x, o.y - me.y) > reach() && !inView(o.x, o.y);
@@ -575,7 +590,7 @@ function spawn(car, first) {
     const along = (L.ax ? me.y : me.x) + far, side = start(k, road) + laneAt(L, wide(k, road), auto);
     const x = L.ax ? side : along, y = L.ax ? along : side;
     const dist = Math.hypot(x - me.x, y - me.y);
-    if (L.ax && (!onRoad(x, y) || inBox(x, y)) || dist < 5 || dist > reach() - 1 || !first && inView(x, y) || cars.some(o => o !== car && Math.hypot(o.x - x, o.y - y) < (auto || o.auto ? 4.6 : 2.2))) continue;
+    if (!onRoad(x, y) || L.ax && inBox(x, y) || dist < 5 || dist > reach() - 1 || !first && inView(x, y) || cars.some(o => o !== car && Math.hypot(o.x - x, o.y - y) < (auto || o.auto ? 4.6 : 2.2))) continue;
     const rest = cars.filter(o => o !== car);
     const kind = auto && 1 + fresh(AUTOS, x, y, rest, o => o.auto - 1);
     Object.assign(dress(car, x, y), away, { k: car.k, dye: car.dye, auto: kind, x, y, h: L.h, L, at: '' }); const hs = laHS(car);
@@ -588,7 +603,7 @@ function spawnPed(p, first, tries = 40) {
   const ax = Math.random() * 2 | 0, s = Math.random() < .5 ? -1 : 1, k = ax ? 0 : 1, i = cell(k, ax ? me.x : me.y).i + (Math.random() * 3 | 0) - 1;
   const line = start(k, i) + (Math.random() < .5 ? -.45 : wide(k, i) + .45);
   const along = (ax ? me.y : me.x) + (first ? 3 + Math.random() * 16 : 8 + Math.random() * (reach() - 9)) * (Math.random() < .5 ? -1 : 1);
-  const x = ax ? line : along, y = ax ? along : line; if (!first && (inView(x, y) || Math.hypot(x - me.x, y - me.y) > reach())) return tries ? spawnPed(p, first, tries - 1) : p; // hết lượt thì khung sau thử lại
+  const x = ax ? line : along, y = ax ? along : line; if (quaBo(y)) return tries ? spawnPed(p, first, tries - 1) : p; if (!first && (inView(x, y) || Math.hypot(x - me.x, y - me.y) > reach())) return tries ? spawnPed(p, first, tries - 1) : p; // hết lượt thì khung sau thử lại
   const n = p.pet ? 4 : WALKERS, q = fresh(p.pet ? 4 : n * 2, x, y, peds.filter(o => o !== p && o.pet === p.pet), o => o.k + n * o.dye, q => p.pet || (q % n === BE ? gioHoc() : often(OFTEN.nguoi[q % n])) && !(q % n === 2 && weekend() && Math.random() < .8));
   if (p.pet) { p.road = i; p.dart = null; p.fall = 0; }
   return Object.assign(p, { ax, s, x, y, v: 0, k: q % n, dye: q / n | 0 });
@@ -613,6 +628,7 @@ function roam(p, dt) {
 function walk(p, dt) {
   if (gone(p)) spawnPed(p);
   p.gait = ((p.gait || 0) + Math.min(p.v, p.pet ? 3 : 1.6) * dt * (p.pet ? 5 : 3.5)) % 4; // nhịp chân theo quãng đường đi được
+  if (p.ax && p.s < 0 && quaBo(p.y - .4)) p.s = 1;                 // tới bờ sông: quay lại
   if (p.pet) { roam(p, dt); return hitPed(p); }
   const n = next(p.x, p.y, p.ax, p.s), road = cell(p.ax ? 1 : 0, p.ax ? p.y : p.x), crossing = road.a < road.w;
   if (!crossing && Math.random() < dt / 14) p.rest = 2 + Math.random() * 3; // thỉnh thoảng đứng nghỉ, không nghỉ giữa vạch
@@ -711,7 +727,7 @@ const blocks = new Map();                                         // dãy nhà c
 function lotAt(i, j, q) {
   const id = i + ',' + j; let l = blocks.get(id);
   if (!l) {
-    l = []; if (blocks.size > 400) blocks.clear(); blocks.set(id, l);
+    l = song(j) ? Array(12).fill(-1) : []; if (blocks.size > 400) blocks.clear(); blocks.set(id, l); if (song(j)) return -1; // dãy sông: không có nhà
     for (let n = 0; n < 12; n++) { 
       let h = hash(i, j, n + 3) % LOTS.length; const A = alley(i, j), no = k => k !== HOUSES && l.includes(k) || k in BIG && (n > 6 || n === A || n + 1 === A);
       while (no(LOTS[h])) h = (h + 7) % LOTS.length;
@@ -724,14 +740,14 @@ function lotAt(i, j, q) {
 // Nhà ở ba mặt còn lại của khu phố, tính từ góc khu: x, y là góc nhà gần mình nhất, w bề ngang. Mặt phải: quay mặt ra phố dọc. Mặt trái và mặt trên: thấy lưng. Mặt trên chỉ thưa thớt nhà thấp, vì nó đứng ngay trước mặt phố
 // Đồ trong công viên, tính từ giữa: [món, x, y, lật]. cong_vien.webp: 0 đài phun nước, 1 ghế đá, 2 bàn cờ, 3 đèn, 4 xích đu, 5 cầu tuột, 6 voi cây, 7 bồn hoa
 const VUON = [[[0, 0, 0], [1, -.9, -2.5], [1, -1.5, 1.8, 1], [3, 1.8, .2], [7, 1.2, 2.4]], [[5, -.2, -1.6], [4, .5, 1.7], [1, 1.4, -2.6], [3, 1.8, -.2], [-1, -1.6, .3]], [[6, .2, 0], [2, -1, 2.1], [2, 1.1, -2], [1, -1.2, -2.4], [3, 1.8, .3], [-1, -1.7, .2]]]; // đèn và cây nằm giữa, đừng che đèn giao thông ở góc
-const THAP = [0, 3, 4], CAO = [237, 277, 279, 240, 205, 281];      // lung.webp: những căn thấp, chiều cao từng căn
+const THAP = [0, 3, 4], CAO = [236, 276, 276, 234, 201, 263];      // lung.webp: những căn thấp, chiều cao từng căn
 const LIEN = [...new Set(LOTS)].filter(k => isHouse(k) && !(k in BIG)); // nhà một ô, xây được vô đoạn phố đã đóng
 const DAN = [32, 33, 34, 38, 39, 40, 41, 42, 43, 53];                   // nhà dân
 // Chỗ cắm bốn cột đèn của ngã (i, j), tính từ góc ngã: trên, phải, trái, dưới. Nhánh đã bít thì không có xe tới, bỏ cột của nhánh đó
 const cotDen = (i, j) => { const x = wide(0, i) + .3, y = wide(1, j) + .3; return [!dong(i, j - 1) && [-.3, -.3], [x, -.3], [-.3, y], !dong(i, j) && [x, y]]; };
 const themNha = new Map();
 function nhaThem(i, j) {
-  const id = i + ',' + j; let l = themNha.get(id); if (l) return l; if (themNha.size > 400) themNha.clear();
+  const id = i + ',' + j; let l = themNha.get(id); if (l) return l; if (themNha.size > 400) themNha.clear(); if (song(j)) { themNha.set(id, l = []); return l; }
   l = []; const A = alley(i, j), wx = wide(0, i), qx = PX - ROAD + wx, h = n => hash(i, j, 110 + n), ho = (a, b) => A < 0 || b <= wx + 1 + A * 3 || a >= wx + 4 + A * 3; // không đè lên hẻm
   const dai = PY - ROAD, DOC = [4.6, 7.6, 10.6], SAU = 4.3; // DOC: ba căn nối nhau dọc theo phố dọc. SAU: nhà quay lưng sâu 2 ô, đứng trọn trong cỏ (mép cỏ ở 2.2), không lấn vỉa hè
   if (xayKin(i, j)) {                                              // hai căn mặt tiền liền dãy với hai khu bên cạnh, không trùng căn nào kế đó; ở giữa là sân, mặt kia thấy lưng nhà
@@ -759,7 +775,7 @@ const GOC = 50;                                                   // nha_goc.web
 // Hoa cỏ rải trên bãi cỏ giữa khu, tính từ góc khu: [x, y, món, lật]. bai_co.webp: 0 cỏ cao hoa dại, 1 hoa mười giờ, 2 đá rêu, 3 đá lát, 4 hàng dâm bụt, 5 cỏ ba lá
 // Hồ: { x, y, a, b } là tâm và nửa bề dài theo hai trục phố. Khu không hẻm: một hồ dài gần hết sân; có hẻm: hồ tròn vừa khít phần sân rộng hơn
 function hoKhu(i, j) {
-  if (hash(i, j, 131) % 5 > 2) return null;
+  if (song(j) || hash(i, j, 131) % 5 > 2) return null;
   const wx = wide(0, i), h = 1 + alley(i, j) * 3; if (h < 0) return { x: wx + 12.7, y: 6.6, a: 7.9, b: 3.9 };
   const [x0, x1] = h + 1.5 > 12 ? [4.5, h - 1] : [h + 4, 21.5], r = Math.min(4, (x1 - x0) / 2); return { x: wx + (h + 1.5 > 12 ? x1 - r : x0 + r), y: 6.6, a: r, b: r };
 }
@@ -833,6 +849,7 @@ function timDiem(on, tu) {
     if (hem && A < 0) { d = 0; continue; }
     const X0 = start(0, i) + wide(0, i), X1 = start(0, i + 1), Y0 = start(1, j) + wide(1, j), Y1 = start(1, j + 1);
     const side = hem || Math.random() < .4 ? 1 : 0, f = hem || Math.random() < .5 ? -1 : 1; // side: khách đứng cạnh đường dọc; f: hướng từ lòng đường tới khách
+    if (song(j)) { d = 0; continue; }
     if (side && !hem && dong(f < 0 ? i + 1 : i, j)) { d = 0; continue; } // phố này là công viên rồi
     const at = side ? Y0 + 2 + Math.random() * (PY - ROAD - 4) : X0 + 3 + Math.random() * 20, edge = hem ? X0 + 1 + A * 3 : side ? (f < 0 ? X1 : X0) : f < 0 ? Y1 : Y0;
     const stop = hem ? edge + 1.9 : edge - f * CURB, who = hem ? edge + .5 : edge + f * .45;
@@ -1206,7 +1223,7 @@ const ghiCa = () => {
   save.dang = { pho: PY, ca, money, gross, trips, rated, streak, fans, boQua, loiCa, shift, rainT, luck, order: { ...order, face: null, talk: null }, goal, who, k: me.k, x: me.x, y: me.y, h: me.h, bat }; doT = DO; keep();
 };
 addEventListener('pagehide', ghiCa); document.addEventListener('visibilitychange', () => { if (document.hidden) { ghiCa(); release(); } });
-const caDo = () => save.dang.pho === PY && save.dang.order && save.dang.goal && save.dang.ca > -OVER && save.owned.includes(save.dang.k) && ![save.dang, save.dang.goal, save.dang.order.tra].some(p => p && trongCV(p.x, p.y)); // ca cũ đứng ngay chỗ nay là công viên thì bỏ
+const caDo = () => save.dang.pho === PY && save.dang.order && save.dang.goal && save.dang.ca > -OVER && save.owned.includes(save.dang.k) && ![save.dang, save.dang.goal, save.dang.order.tra].some(p => p && (quaBo(p.y) || trongCV(p.x, p.y))); // ca cũ đứng ngay chỗ nay là công viên thì bỏ
 function chayTiep() {
   const d = save.dang; who = mod(d.who, WHO.length); pick = d.k; reset(d);
   ({ ca, money, gross, trips, rated, streak, fans, boQua, loiCa, shift, rainT, luck, order, goal } = d);
@@ -1873,8 +1890,8 @@ function drawString(o) {
   g.globalAlpha = 1;
 }
 // Nhà quay mặt qua phải: lật hình nhà có sẵn, riêng bảng hiệu kéo xiên lại cho chữ đọc xuôi. BANG: mép trên, mép dưới, mép phải (không ghi là 1) của bảng hiệu so với góc nhà; mép trái luôn ở -121
-const BANG = { 0: [-102, -73], 1: [-100, -72], 2: [-100, -70], 3: [-100, -70], 4: [-102, -75], 5: [-102, -76], 6: [-102, -73], 7: [-100, -73], 9: [-105, -68, 3], 10: [-103, -75], 11: [-105, -78], 12: [-115, -62, 5], 13: [-106, -72], 14: [-113, -65, 10], 15: [-110, -76, 7], 16: [-103, -68, 11], 17: [-106, -75, 10], 24: [-133, -105], 25: [-136, -105], 26: [-152, -110], 27: [-116, -90], 28: [-116, -90], 29: [-113, -83], 30: [-106, -82], 37: [-140, -112], 35: [-125, -95], 44: [-122, -93, 14], 45: [-128, -98, 5], 46: [-130, -100, 10] };
-const QUAY = [...Array(HOUSES).keys(), 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].filter(k => k !== 8); // bảng KTV lòi ra khỏi vách nên không lật được
+const BANG = { 0: [-102, -73], 1: [-100, -72], 2: [-100, -70], 3: [-100, -70], 4: [-102, -75], 5: [-102, -76], 6: [-102, -73], 7: [-100, -73], 8: [-102, -70], 9: [-103, -70], 10: [-103, -75], 11: [-105, -78], 12: [-112, -64], 13: [-104, -73], 14: [-112, -66], 15: [-108, -76], 16: [-102, -70], 17: [-104, -75], 24: [-133, -105], 25: [-136, -105], 26: [-152, -110], 27: [-116, -90], 28: [-116, -90], 29: [-113, -83], 30: [-106, -82], 35: [-125, -95], 37: [-140, -112], 44: [-122, -93, 14], 45: [-128, -98, 5], 46: [-130, -100, 10] };
+const QUAY = [...Array(HOUSES).keys(), 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
 const latNha = (p, ve) => {
   const b = p.lung === undefined && BANG[p.k], R = b?.[2] ?? 1, t = 121 - R, khung = () => { g.moveTo(-121, b[0] - 60.5); g.lineTo(R, b[0] + R / 2); g.lineTo(R, b[1] + R / 2); g.lineTo(-121, b[1] - 60.5); g.closePath(); };
   g.save(); g.translate(p.sx, p.sy); g.save(); g.scale(-1, 1);
@@ -1929,7 +1946,7 @@ const veil = p => {
 }; // nhà che xe hoặc che điểm đón trả thì mờ đi, kéo theo cờ treo trên nhà
 // Chiều cao thật của từng hình nhà tính từ điểm neo, theo k; thay ảnh nhà thì đo lại
 const CAO_GOC = [426, 349, 279, 405, 342, 272];
-const TALL = [299, 374, 306, 381, 218, 299, 299, 374, 306, 385, 219, 300, 299, 374, 308, 381, 219, 300, 174, 126, 55, 134, 130, 0, 270, 270, 344, 302, 380, 322, 363, 566, 303, 372, 232, 246, 434, 355, 308, 358, 214, 319, 361, 313, 360, 348, 316, 486, 308, 0, ...CAO_GOC];
+const TALL = [298, 373, 308, 379, 218, 299, 297, 372, 310, 379, 217, 298, 298, 373, 306, 374, 219, 299, 174, 126, 55, 134, 130, 0, 268, 268, 344, 302, 380, 322, 363, 566, 300, 372, 232, 246, 434, 355, 308, 358, 214, 319, 361, 313, 360, 348, 316, 486, 308, 0, ...CAO_GOC];
 const behind = (p, x, y) => { const b = p.k in BIG; if (p.k >= GOC) return Math.abs(x - p.sx) < 135 && y < p.sy + 8 && y > p.sy - TALL[p.k] - 12; return Math.abs((x - p.sx) * (p.phai ? -1 : 1) + (b ? 60 : 20)) < (b ? 200 : 135) && y < p.sy + 8 && y > p.sy - (p.cao || TALL[p.k]) - 12; }; // điểm (x, y) trên màn hình có nằm sau hình nhà không
 // Tấm mũi tên nổi trên mặt đường, nằm yên ở phía gần của giao lộ, ngay sau vạch qua đường để chờ đèn cũng thấy. Giao lộ nào cũng có một cái. Xanh: sắp tới hoặc chạy thẳng; cam: bẻ lái. Không dùng trắng, vàng để khỏi lẫn với vạch kẻ đường
 // Đường giữa thân của từng hình trong ô 160 px: đi được d px thì tới đâu, xoay bao nhiêu; số cuối là chiều dài
@@ -1942,12 +1959,62 @@ const muiVe = document.createElement('canvas'); muiVe.width = 520; muiVe.height 
 let muiArt = null, muiO = null, choU = null;                                                   // chỗ đặt chữ U, giữ nguyên tới khi quay xong
 // Dải phân cách: bó vỉa vẽ thẳng xuống mặt đường, cây và biển xếp vào list để che nhau đúng với xe. dai_pc.webp, ô 160x260, cây hàng rào gốc ở (80, 234), món đứng gốc ở (80, 256): 0 hàng rào xanh, 1 bông trang, 2 chuỗi ngọc, 3 cau, 4 biển cấm ngược chiều và đi bên phải, 5 chậu cúc, 6 lưng cột biển đó
 let daiPC = null;
+// Bờ sông, ranh giới bản đồ: vỉa hè, bãi cỏ, hàng cây, bờ đất lở, rồi sông; bên kia sông là rặng dừa, nhà sàn.
+// bo_song.webp, ô 240: 0-1 khúc bờ đất lở (bờ bên kia), 2 lau sậy, 3 dừa nước, 4 đá rêu, 5 cầu ao. bo_xa.webp, ô 240: 0 dừa, 1 nhà sàn, 2 bần đước, 3 tre, 4 bụi thấp, 5 bàng. do_song.webp, ô 240: 0 ghe, 1 xuồng ba lá, 2 sà lan, 3 lục bình
+let nuocSong = null, songArt = null, boArt = null, boXa = null, vitArt = null, cheoArt = null; // vit.webp, ô 240: 0-2 vịt trắng, 3-5 vịt cỏ, mỗi con hai nhịp bơi rồi chúi đầu
+const uon = x => (Math.sin(x * .13) * 1.5 + Math.sin(x * .29 + 2) * 1.1 + Math.sin(x * .71 + 1) * .4 + Math.sin(x * 2.3) * .13) * .62; // bờ lượn vô ra thành vũng, thành doi đất, chỗ rộng chỗ hẹp
+const mepBo = x => BO_Y - 5.3 + uon(x), mepXa = x => BO_Y - 20 + uon(x * .8 + 40) * 1.4;
+function veSong(R, list, vis) {
+  if (me.y - R > BO_Y) return;
+  const x0 = Math.floor(me.x - R), x1 = Math.ceil(me.x + R), dai = (a, b, mau) => { g.fillStyle = mau; g.beginPath(); for (let x = x0; x <= x1; x += .5) g.lineTo(...proj(x, a(x))); for (let x = x1; x >= x0; x -= .5) g.lineTo(...proj(x, b(x))); g.fill(); }, k = y => () => BO_Y - y, cach = (f, d) => x => f(x) + d;
+  dai(k(80), cach(mepXa, .1), CO(g)); dai(k(80), cach(mepXa, .1), 'rgba(28,62,66,.38)'); // đất bên kia, ngả xanh cho xa
+  dai(mepXa, cach(mepBo, .2), '#4a7f74'); if (nuocSong) { const p = g.createPattern(nuocSong, 'repeat'); p.setTransform(new DOMMatrix([.5, 0, 0, .5, 0, 0])); dai(mepXa, cach(mepBo, .2), p); }
+  dai(cach(mepXa, -.15), cach(mepXa, .25), '#5b4a34'); dai(cach(mepXa, .3), cach(mepXa, 2.6), 'rgba(20,45,38,.3)'); // bùn và bóng cây ngả xuống nước
+  for (let n = 9; n; n--) dai(x => mepBo(x) - n * .34 + Math.sin(x * 1.7 + n) * .1, cach(mepBo, .1), 'rgba(140,122,78,.085)'); // nước cạn dần vô bờ, lộ màu phù sa, không có viền
+  if (!calm) for (const [d, a] of [[.55, .4], [1.25, .2]]) { g.strokeStyle = `rgba(226,240,226,${a})`; g.lineWidth = 1.5; g.beginPath(); for (let x = x0; x <= x1; x += .5) { const q = proj(x, mepBo(x) - d + Math.sin(clock * 1.1 + x * .9) * .14); Math.sin(x * 1.31 + d * 9) > -.35 ? g.lineTo(...q) : g.moveTo(...q); } g.stroke(); } // sóng vỗ mép bờ, đứt khúc
+  dai(cach(mepBo, -.25), cach(mepBo, .5), '#5d452c'); dai(cach(mepBo, .05), cach(mepBo, .55), '#8a6840'); dai(x => mepBo(x) + .35 + Math.sin(x * 4.1) * .12, k(1.7), CO(g)); // bờ đất, rồi cỏ
+  dai(k(1.75), k(0), '#6d5a5c'); dai(k(1.65), k(.1), '#d9b3a0'); dai(k(1.52), k(.23), GACH(g));
+  if (sonSon) for (let x = Math.floor(x0 / 11) * 11; x < x1; x += 11) for (const y of [.23, 1.65]) son(g, 2, proj(x, BO_Y - y), proj(x + 11, BO_Y - y), proj(x, BO_Y - y + .13), 1530);
+  const them = (x, y, anh, n, co, neo, d = 0) => { const [sx, sy] = proj(x, y); if (vis(sx, sy, co, co)) list.push({ d: x + y + d, sx, sy, song: n, anh, co, neo }); };
+  if (waves && !calm) for (let n = 0; n < 12; n++) { // gợn sóng rải giữa sông, thỉnh thoảng cá nhảy
+    const q = clock / 3.4 + n / 12, v = Math.floor(q), o = Math.floor(me.x / 30), h = hash(v * 12 + n, o, 134), [x, y] = proj(o * 30 - 25 + h % 800 / 10, BO_Y - 8.5 - (h >>> 10) % 100 / 100 * 8), ca = h % 4 === 0; if (!vis(x, y, 60, 60)) continue;
+    g.globalAlpha = ca ? 1 : .6; const f = Math.min(5, (q - v) * (ca ? 14 : 6) | 0); if (!ca || (q - v) * 14 < 6) g.drawImage(waves, f * 180, ca ? 180 : 0, 180, 180, x - 45, y - (ca ? 70 : 45), 90, 90); g.globalAlpha = 1;
+  }
+  for (let x = Math.ceil(x0 / 4.5) * 4.5; x < x1; x += 4.5) { // hàng cây thẳng lối, ghế đá ngó ra sông xen giữa
+    const [sx, sy] = proj(x, BO_Y - 2.9), n = Math.round(x / 4.5); if (vis(sx, sy, 130, 360)) list.push({ d: x + BO_Y - 3.3, sx, sy, k: HOUSES, prop: 1 });
+    if (parkArt && mod(n, 3) === 0) { const [a, b] = proj(x + 2.2, BO_Y - 2.5); if (vis(a, b, 90, 150)) list.push({ d: x + BO_Y - .5, sx: a, sy: b, vuon: 1 }); }
+    if (meadow) { const h = hash(n, 5, 137), [a, b] = proj(x + 1 + h % 20 / 10, mepBo(x + 2) + 1.1 + (h >>> 6) % 10 / 9); if (h % 4 && vis(a, b, 80, 90)) list.push({ d: x + BO_Y - 5, sx: a, sy: b, bai: [0, 1, 2, 5][(h >>> 10) % 4], lat: h >>> 14 & 1 }); }
+  }
+  for (let i = cell(0, x0).i; i <= cell(0, x1).i; i++) for (let n = 0; n < 4; n++) { const x = start(0, i) + wide(0, i) + 3.2 + n * 6.4, [sx, sy] = proj(x, BO_Y - .25); if (x < start(0, i + 1) - 1 && vis(sx, sy, 200, 260)) list.push({ d: x + BO_Y - .25, sx, sy, s: -1, street: 1, co: hash(i * 9 + n, BO, 95) % 3 ? 0 : 1 + hash(i * 9 + n, BO, 92) % 1000 }); }
+  if (boArt) for (let n = Math.floor(x0 / 2.6); n * 2.6 < x1; n++) { // mép nước: lau sậy, dừa nước, đá mọc thành cụm, chừa vài khoảng trống ngó ra sông; lâu lâu có cái cầu ao
+    const h = hash(n, 6, 138), k = h % 12, x = n * 2.6 + (h >>> 8) % 10 / 7, cum = hash(Math.floor(n / 4), 9, 141) % 3; if (k > 8 || !cum && k < 8 || k === 8 && hash(n, 6, 143) % 3) continue;
+    them(x, mepBo(x) - (k === 8 ? 1.5 : .1 + (h >>> 12) % 8 / 10), boArt, [2, 2, 2, 3, 3, 4, 4, 4, 5][k], [150, 165, 125, 175, 155, 105, 85, 125, 170][k], k > 7 ? .62 : k > 4 ? .68 : .87);
+  }
+  if (boXa) for (let n = Math.floor(x0 / 3.1); n * 3.1 < x1; n++) { const x = n * 3.1, h = hash(n, 7, 139), k = [0, 0, 2, 2, 3, 3, 5, 4, 4, 1][h % 10]; them(x, mepXa(x) + .2, boXa, 4, 170, .72, -1); them(x + (h >>> 5) % 10 / 8, mepXa(x) - .4 - (h >>> 9) % 10 / 10, boXa, k, k === 1 ? 200 : 190, k === 1 ? .8 : .93); them(x + 1.2, mepXa(x) - 3.2, boXa, [0, 3, 5][(h >>> 13) % 3], 200, .93); }
+  const troi = (x, v, r) => me.x - r + mod(x + (calm ? 0 : clock * v) - me.x + r, 2 * r); // trôi mãi theo dòng, ra khỏi tầm nhìn thì vòng lại đầu kia
+  const nhip = (n, a) => calm ? 0 : Math.sin(clock * 1.7 + n * 2) * a;
+  for (const [n, v, y, k, co] of [[0, .9, 12.9, 0, 185], [1, .5, 9.4, 1, 145], [2, .7, 15.8, 2, 220], [3, 1.1, 14.2, 0, 180], [4, .42, 9.8, 1, 135]]) { // ghe nào cũng chạy, nhấp nhô, lắc lư, rẽ sóng sau đuôi
+    const cheo = k === 1 && cheoArt, nc = calm ? 0 : clock / 2.6 + n * .37; if (!cheo && !songArt) continue; // một vòng chèo 2,6 giây, sáu nhịp; đẩy nước tới đâu xuồng lướt tới đó
+    const x = troi(n * 23, v, 57) + (cheo ? Math.sin((nc % 1) * 6.283 - 2.4) * .16 : 0), Y = BO_Y - y + Math.sin(x * .12 + n) * .4, [sx, sy] = proj(x, Y); if (!vis(sx, sy, 300, 200)) continue;
+    if (!calm) for (let q = 0; q < 4; q++) { const f = (clock * .7 + q / 4) % 1, d = co / 95 + f * 3.2, r = .25 + f * .9; g.strokeStyle = `rgba(228,242,232,${.5 * (1 - f)})`; g.lineWidth = 2; g.beginPath(); g.moveTo(...proj(x - d - .7, Y - r)); g.quadraticCurveTo(...proj(x - d + .5, Y), ...proj(x - d - .7, Y + r)); g.stroke(); }
+    list.push({ d: x + Y, sx, sy: sy + nhip(n, 2.2), song: cheo ? Math.floor(nc % 1 * 6) : k, anh: cheo || songArt, co: cheo ? co * 1.1 : co, neo: cheo ? .7 : .6, lac: nhip(n + .6, .022) });
+  }
+  if (songArt) for (let m = 0; m < 4; m++) for (let n = 0, x0 = troi(m * 21 + 6, .17, 42), y0 = [8.8, 13.6, 11, 15.8][m]; n < [9, 6, 7, 5][m]; n++) { const h = hash(n, m, 136); them(x0 + (h % 100 / 100 - .5) * 4.6, BO_Y - y0 + ((h >>> 8) % 100 / 100 - .5) * 2.3 + nhip(n + m, .03), songArt, 3, 66 + (h >>> 16) % 34, .55); } // lục bình kết bè trôi, xen vài bụi lẻ
+  if (vitArt) for (let m = 0; m < 2; m++) for (let n = 0, x0 = troi(m * 34 + 14, .3, 34); n < 3 + m; n++) { // bầy vịt nối đuôi, thỉnh thoảng chúi đầu kiếm ăn
+    const x = x0 - n * 1.25, y = BO_Y - 7.9 - m * 3.2 + Math.sin(x * .5 + m) * .8 + (n % 2) * .5, q = mod(clock / 7 + n * .37 + m * .5, 1), k = calm ? 0 : q < .16 ? 2 : (clock * 1.5 + n * .4 | 0) % 2, [sx, sy] = proj(x, y); if (!vis(sx, sy, 60, 60)) continue;
+    if (!calm) { const f = (clock * .9 + n * .3) % 1; g.strokeStyle = `rgba(228,242,232,${.45 * (1 - f)})`; g.lineWidth = 1.3; g.beginPath(); g.ellipse(sx - 5 - f * 8, sy - f * 4, 11 + f * 12, 5 + f * 6, 0, 0, 7); g.stroke(); }
+    list.push({ d: x + y, sx, sy: sy + nhip(n, 1), song: k + (n + m) % 2 * 3, anh: vitArt, co: 62, neo: .66 });
+  }
+}
 function veDai(k, v, a, b, list, vis) {
   const R = .36, cao = 6, at = (o, l, z = 0) => { const [x, y] = k ? proj(o, v + l) : proj(v + l, o); return [x, y - z]; }, ve = (mau, ...q) => { g.fillStyle = mau; g.beginPath(); for (const p of q) g.lineTo(...p); g.fill(); };
   if (!vis(...at((a + b) / 2, 0), (b - a) * HX, (b - a) * HY)) return;
-  for (let o = a, n = 0; o < b - .01; o += .7, n++) { const e = Math.min(b, o + .7); ve(n % 2 ? '#f2c230' : '#3a3540', at(o, R), at(e, R), at(e, R, cao), at(o, R, cao)); } // sọc vàng đen trên mặt đứng
+  if (sonSon) for (let o = a; o < b - .01; o += 5.6) { const e = Math.min(b, o + 5.6), dai = (e - o) / 5.6 * 768; son(g, 3, at(o, R, cao), at(e, R, cao), at(o, R), dai); } // thành bó vỉa: 8 sọc trên 5,6 ô
+  else for (let o = a, n = 0; o < b - .01; o += .7, n++) { const e = Math.min(b, o + .7); ve(n % 2 ? '#f2c230' : '#3a3540', at(o, R), at(e, R), at(e, R, cao), at(o, R, cao)); } // sọc vàng đen trên mặt đứng
   ve('#f2c230', at(b, -R), at(b, R), at(b, R, cao), at(b, -R, cao));
-  ve('#d8d2c8', at(a, -R, cao), at(b, -R, cao), at(b, R, cao), at(a, R, cao)); ve('#6b4a3a', at(a + .15, -R + .13, cao), at(b - .15, -R + .13, cao), at(b - .15, R - .13, cao), at(a + .15, R - .13, cao));
+  ve('#d8d2c8', at(a, -R, cao), at(b, -R, cao), at(b, R, cao), at(a, R, cao));
+  if (sonSon) { for (const l of [-R, R - .13]) for (let o = a; o < b - .01; o += 5.6) { const e = Math.min(b, o + 5.6); son(g, 2, at(o, l, cao), at(e, l, cao), at(o, l + .13, cao), (e - o) / 5.6 * 768); } for (const o of [a, b - .15]) son(g, 2, at(o, -R, cao), at(o, R, cao), at(o + .15, -R, cao), 100); }
+  ve('#6b4a3a', at(a + .15, -R + .13, cao), at(b - .15, -R + .13, cao), at(b - .15, R - .13, cao), at(a + .15, R - .13, cao));
   if (!daiPC) return;
   const them = (o, hinh) => { const [sx, sy] = at(o, 0, cao); if (vis(sx, sy, 80, 160)) list.push({ d: o + v + (hinh > 2 ? .05 : 0), sx, sy, dai: hinh, lat: !k && hinh < 3 }); };
   them(a + .3, 6); them(b - .3, 4); // đầu a đón xe chạy ra xa người xem nên chỉ thấy lưng biển
@@ -2020,7 +2087,9 @@ function draw(now) {
   const ni = Math.ceil(R / PX), nj = Math.ceil(R / PY);
   const vis = (sx, sy, px, py) => Math.abs(sx - cx) * Z < W + px * Z && Math.abs(sy - cy) * Z < H + py * Z;
   const list = [], put = (X, Y, k, on, them) => { const [sx, sy] = proj(X, Y), b = k in BIG, o = { d: X + Y - (isHouse(k) ? 2.5 : .4), sx, sy, k, on, prop: 1, ...them }; if (vis(sx, sy, b ? 260 : 130, b ? 600 : 360)) list.push(o); return o; }; // them.nha: nhà mà món này đi kèm, nhà mờ thì nó mờ theo
+  veSong(R + 4, list, vis);
   for (let i = i0 - ni; i <= i0 + ni; i++) for (let j = j0 - nj; j <= j0 + nj; j++) {
+    if (song(j)) continue;
     const X0 = start(0, i), Y0 = start(1, j), wx = wide(0, i), wy = wide(1, j), qx = PX - ROAD + wx, qy = PY - ROAD + wy;
     const [mx, my] = proj(X0 + qx / 2, Y0 + qy / 2), hw = (qx + qy) * HX / 2, hh = (qx + qy) * HY / 2, [gx, gy] = proj(X0, Y0);
     if (!vis(mx, my, hw, hh + 600)) continue;
@@ -2044,8 +2113,9 @@ function draw(now) {
     const A = alley(i, j), AX = X0 + wx + 1 + A * 3;               // hẻm: trải nhựa như đường, bó vỉa hai bên, biển số hẻm ở đầu
     if (A >= 0) {
       const slab = (x0, y0, x1, y1, col) => { g.fillStyle = col; g.beginPath(); for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) g.lineTo(...proj(x, y)); g.fill(); };
-      slab(AX - .8, Y0 + wy + 2.2, AX + 3.8, Y0 + qy - 4.2, '#b98376'); for (const x of [-.55, -.05, 3.05, 3.55]) slab(AX + x - .02, Y0 + wy + 2.2, AX + x + .02, Y0 + qy - 4.2, '#a06e66'); // lề gạch hai bên hẻm
-      slab(AX, Y0 + wy, AX + 3, Y0 + qy, '#6d5a5c'); slab(AX + .12, Y0 + wy, AX + 2.88, Y0 + qy, '#d9b3a0'); slab(AX + .22, Y0 + wy, AX + 2.78, Y0 + qy, '#4a4550');
+      slab(AX - .8, Y0 + wy + 2.2, AX + 3.8, Y0 + qy - 4.2, GACH(g)); if (!matGach) for (const x of [-.55, -.05, 3.05, 3.55]) slab(AX + x - .02, Y0 + wy + 2.2, AX + x + .02, Y0 + qy - 4.2, '#a06e66'); // lề gạch hai bên hẻm
+      slab(AX, Y0 + wy, AX + 3, Y0 + qy, '#6d5a5c'); slab(AX + .12, Y0 + wy, AX + 2.88, Y0 + qy, '#d9b3a0'); slab(AX + .22, Y0 + wy, AX + 2.78, Y0 + qy, g.createPattern(nhua, 'repeat'));
+      if (sonSon) for (const x of [0, 2.78]) son(g, 2, proj(AX + x, Y0 + wy), proj(AX + x, Y0 + qy), proj(AX + x + .22, Y0 + wy), 139 * (qy - wy)); // bó vỉa sờn như ngoài phố
       const [sx, sy] = proj(AX + .15, Y0 + qy - .2); if (vis(sx, sy, 60, 90)) list.push({ d: AX + Y0 + qy, sx, sy, names: [alleyName(i, j)] });
       if (board(i, j)) { const [sx, sy] = proj(AX + 3.9, Y0 + qy - .3); if (vis(sx, sy, 80, 90)) list.push({ d: AX + 3.9 + Y0 + qy, sx, sy, kind: 2, tilt: .5, text: board(i, j) }); }
     }
@@ -2090,8 +2160,9 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
   }
   const posts = [];
   for (let i = i0 - ni; i <= i0 + ni + 1; i++) for (let j = j0 - nj; j <= j0 + nj + 1; j++) {
+    if (song(j)) continue;
     const X = start(0, i), Y = start(1, j), wx = wide(0, i), wy = wide(1, j), [mx, my] = proj(X + wx / 2, Y + wy / 2); if (!vis(mx, my, 460, 360)) continue;
-    const bar = (x0, y0, x1, y1, c) => { g.fillStyle = c; g.beginPath(); for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) g.lineTo(...proj(X + x, Y + y)); g.fill(); };
+    const bar = (x0, y0, x1, y1, c) => { if (sonSon) { const P = (x, y) => proj(X + x, Y + y), doc = y1 - y0 > x1 - x0; return son(g, 0, P(x0, y0), doc ? P(x0, y1) : P(x1, y0), doc ? P(x1, y0) : P(x0, y1), 420, hash(i, j, 141)); } g.fillStyle = c; g.beginPath(); for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) g.lineTo(...proj(X + x, Y + y)); g.fill(); };
     const post = (x, y, k, flip, on, phu) => { const [sx, sy] = proj(X + x, Y + y); posts.push({ d: X + x + Y + y, sx, sy, k, flip, on, phu, post: 1 }); }; // on: màu đang sáng, 0 đỏ, 1 vàng, 2 xanh; phu: có đèn phụ rẽ phải
     { const [sx, sy] = proj(X - .3, Y - .3); posts.push({ d: X + Y - .59, sx, sy, lamp: lit(i, j), names: [street(0, i), street(1, j)] }); } // đúng mũi góc vỉa hè, phía trước là lòng đường nên không bị nhà che
     for (const k of [0, 1]) if (banner(k, i, j)) {                  // ngay trước ngã tư, chỗ không bị nhà che
@@ -2142,6 +2213,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     else if (o.dip) { g.globalAlpha = veil(o.nha); g.drawImage(deco, (o.dip - 1) * 160, 0, 160, 200, o.sx - 38, o.sy - 90, 76, 95); g.globalAlpha = 1; if (dark()) lit2.push([o.sx, o.sy - 45]); }
     else if (o.pot >= 0 || o.do >= 0 && yard) { g.save(); g.globalAlpha = veil(o.nha); g.translate(o.sx, o.sy); if (o.lat) g.scale(-1, 1); if (o.pot >= 0) g.drawImage(plants, o.pot * 160, 400, 160, 160, -40, -76, 80, 80); else g.drawImage(yard, o.do * 160, 0, 160, 160, -40, -76, 80, 80); g.restore(); }
     else if (o.ho) drawPond(o);
+    else if (o.song >= 0) { g.save(); g.translate(o.sx, o.sy); if (o.lat) g.scale(-1, 1); if (o.lac) g.rotate(o.lac); g.drawImage(o.anh, o.song * 240, 0, 240, 240, -o.co / 2, -o.co * o.neo, o.co, o.co); g.restore(); }
     else if (o.dai >= 0) { g.save(); g.translate(o.sx, o.sy); if (o.lat) g.scale(-1, 1); g.drawImage(daiPC, o.dai * 160, 0, 160, 260, -40, o.dai < 3 ? -117 : -128, 80, 130); g.restore(); }
     else if (o.bai >= 0) { g.save(); g.translate(o.sx, o.sy); if (o.lat) g.scale(-1, 1); g.drawImage(meadow, o.bai * 260, 0, 260, 180, -65, -68, 130, 90); g.restore(); }
     else if (o.vuon >= 0) { g.save(); g.translate(o.sx, o.sy); if (o.lat) g.scale(-1, 1); g.drawImage(parkArt, o.vuon * 260, 0, 260, 260, -65, (o.vuon ? 14 : 34) - 130, 130, 130); g.restore(); if (dark() && o.vuon === 3) glow(o.sx, o.sy - 78, 80, 'trang', .9); }
@@ -2290,7 +2362,9 @@ function banDo() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e9dfc6'; g.fillRect(0, 0, c.width, c.height); g.translate(c.width / 2 - (x0 + x1) / 2 * z, c.height / 2 - (y0 + y1) / 2 * z); g.scale(z, z); g.rotate(a);
   const X = (goal.x + me.x) / 2, Y = (goal.y + me.y) / 2, R = 260, i0 = near(0, X), j0 = near(1, Y);
   for (const [mau, them] of [['#b9ab8c', 1.2], ['#fff', 0]]) { for (let i = i0 - 8; i <= i0 + 8; i++) duong([[mid(0, i), Y - R], [mid(0, i), Y + R]], wide(0, i) + them, mau); for (let j = j0 - 18; j <= j0 + 18; j++) duong([[X - R, mid(1, j)], [X + R, mid(1, j)]], wide(1, j) + them, mau); }
-  for (let i = i0 - 8; i <= i0 + 8; i++) for (let j = j0 - 18; j <= j0 + 18; j++) if (dong(i, j)) { g.fillStyle = congVien(i, j) ? '#b5cf8f' : '#e9dfc6'; g.fillRect(start(0, i) - .6, start(1, j) + wide(1, j) + .6, wide(0, i) + 1.2, start(1, j + 1) - start(1, j) - wide(1, j) - 1.2); } // đoạn đã đóng: công viên hay nhà
+
+  for (let i = i0 - 8; i <= i0 + 8; i++) for (let j = j0 - 18; j <= j0 + 18; j++) if (dong(i, j) ) { g.fillStyle = congVien(i, j) ? '#b5cf8f' : '#e9dfc6'; g.fillRect(start(0, i) - .6, start(1, j) + wide(1, j) + .6, wide(0, i) + 1.2, start(1, j + 1) - start(1, j) - wide(1, j) - 1.2); } // đoạn đã đóng: công viên hay nhà
+  for (const [y, mau] of [[0, '#b5cf8f'], [5, '#7fc4d6'], [20, '#b5cf8f']]) { g.fillStyle = mau; g.fillRect(X - R, BO_Y - y - 400, 2 * R, 400 - .6 * !y); } // sông, hết bản đồ
   g.lineJoin = g.lineCap = 'round'; duong(v, 13 / z, '#1d1a26'); duong(v, 8 / z, order.on ? '#2fae57' : '#f0a81c');
   const dau = (p, r, mau) => { g.fillStyle = mau; g.strokeStyle = '#1d1a26'; g.lineWidth = 4 / z; g.beginPath(); g.arc(...p, r / z, 0, 7); g.fill(); g.stroke(); };
   dau(v.at(-1), 13, order.on ? '#3ddc68' : '#ffc83d'); dau(v.at(-1), 4, '#fff');
@@ -2646,9 +2720,9 @@ function vaoCa(tiep) {
 meet(who);
 // Đợt 1 đủ để vào chơi, tải xong là bấm Chạy được; đợt 2 tải tiếp trong lúc chơi. Chưa có hình thì: ô tô chưa ra đường, xe rẽ dùng hình thẳng, nhà đợt 2 mượn tạm hình nhà đợt 1
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
-load('mui_ten.webp').then(i => muiArt = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
+load('mui_ten.webp').then(i => muiArt = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798267321'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798271872'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
@@ -2656,7 +2730,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798267321'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798271872'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong };
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
