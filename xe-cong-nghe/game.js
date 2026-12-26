@@ -1992,6 +1992,7 @@ function muiTen(now) {
 // k: hình trong mui_ten.webp (0 thẳng, 1 rẽ, 2 quay đầu); hang: 0 xanh, 2 cam; co: cỡ; lech: dời theo v; u, v: chiều chạy vào, chiều ra
 function veMui(k, hang, co, lech, u, v, O, now) {
   if (!muiArt) return;
+  co *= .85; lech *= .85;
   const N = 160, [x, y] = proj(O[0] + v[0] * lech, O[1] + v[1] * lech), n1 = k === 1 ? 1 : -1, [ax, ay] = proj(v[0] * n1 * co, v[1] * n1 * co), [bx, by] = proj(-u[0] * co, -u[1] * co); // trải hình nhìn từ trên xuống mặt đường
   const m = muiVe.getContext('2d'), W2 = muiVe.width, H2 = muiVe.height; // ghép đủ lớp ở khung riêng rồi mới vẽ mờ một lần, không thì lộ chỗ chồng; khung gấp đôi cỡ thật cho nét
   m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W2, H2); m.setTransform(2, 0, 0, 2, W2 / 2, H2 / 2);
@@ -2003,8 +2004,8 @@ function veMui(k, hang, co, lech, u, v, O, now) {
     m.beginPath(); m.moveTo(-9, 5); m.lineTo(0, -4); m.lineTo(9, 5); m.stroke(); m.restore();
   }
   m.restore();
-  const bay = 17 + (calm ? 0 : Math.sin(now / 190) * 4);           // lơ lửng, nhấp nhô nhẹ; bóng nằm lại dưới đường
-  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .22; g.transform(ax, ay, bx, by, x, y); g.drawImage(muiArt, k * N, 4 * N, N, N, -N / 2, -N / 2, N, N); g.restore(); // bóng: hàng cuối của tranh
+  const bay = 17 + (calm ? 0 : Math.sin(now / 190) * 4), xo = 1 - (bay - 17) * .035; // lơ lửng, nhấp nhô; bóng nằm dưới đường, mũi tên lên cao thì bóng nhỏ và nhạt đi
+  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .24 - (bay - 17) * .025; g.transform(ax * xo, ay * xo, bx * xo, by * xo, x, y); g.drawImage(muiArt, k * N, 4 * N, N, N, -N / 2, -N / 2, N, N); g.restore(); // bóng: hàng cuối của tranh
   g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = .4; g.globalCompositeOperation = 'lighter'; g.drawImage(muiVe, x - W2 / 4, y - bay - H2 / 4, W2 / 2, H2 / 2); g.restore();
   glow(x, y, 80, hang ? 'cam' : 'xanh', .9, .55, .35); glow(x, y - bay, 75, 'trang', 1, .75, 0); // đêm: tự sáng, hắt màu xuống đường
   return [x, y];
