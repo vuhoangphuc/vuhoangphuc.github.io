@@ -1695,10 +1695,10 @@ function drawPost(o) {
   // ban ngày đèn cũng có quầng sáng cho dễ thấy, tối dần thì nhường cho bản đồ sáng
   const hao = (x, y, r, c, a) => { const k = 1 - dark(); if (k <= 0) return; g.save(); g.globalAlpha = a * k; g.drawImage(GLOW[c], x - r, y - r, r * 2, r * 2); g.globalAlpha = .9 * k; g.drawImage(GLOW.trang, x - r * .22, y - r * .22, r * .44, r * .44); g.restore(); };
   g.fillStyle = 'rgba(25,20,35,.38)'; g.beginPath(); g.ellipse(o.sx + 2, o.sy, o.k < 4 || o.k > 7 ? 14 : 7, o.k < 4 || o.k > 7 ? 6 : 3, 0, 0, 7); g.fill();
-  // hộp đèn phụ vẽ trước để đèn chính nằm lớp trên; riêng cột quay lưng bên trái thì lưng hộp bằng mặt với lưng đèn, gần mắt hơn nên vẽ sau
-  const sau = o.k === 7 && o.flip, hopRe = () => {                                                    // đèn phụ mũi tên xanh: xe máy được rẽ phải cả khi đèn đỏ
+  // mặt hộp đèn phụ luôn bằng mặt với đèn chính: cột lật thì hộp gần mắt hơn nên vẽ sau, cột kia thì vẽ trước
+  const hopRe = () => {                                                    // đèn phụ mũi tên xanh: xe máy được rẽ phải cả khi đèn đỏ
     const face = (x0, y0, x1, y1, k, col) => { g.fillStyle = col; g.beginPath(); for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) g.lineTo(x, y + k * x); g.closePath(); g.fill(); g.stroke(); };
-    g.save(); g.translate(o.sx, o.sy); if (!!o.flip !== (o.k === 7)) g.scale(-1, 1); g.translate(...(o.flip ? o.k === 7 ? [-17.4, -52] : [-34, -37] : [17, o.k === 7 ? -68 : -50])); // cột quay lưng có bảng tên đường nên hộp nằm cao hơn; luôn ở bên phải của người lái: cột quay lưng thì là bên trái màn hình, soi gương với cột quay mặt
+    g.save(); g.translate(o.sx, o.sy); if (!!o.flip !== (o.k === 7)) g.scale(-1, 1); g.translate(...(o.flip ? [o.k === 7 ? -17.4 : -24.7, -52] : o.k === 7 ? [17, -68] : [12, -62])); // cột quay lưng có bảng tên đường nên hộp nằm cao hơn; luôn ở bên phải của người lái: cột quay lưng thì là bên trái màn hình, soi gương với cột quay mặt
     g.strokeStyle = '#1d1a26'; g.lineWidth = 1.5; g.lineJoin = 'round';
     g.fillStyle = '#7b6b70'; g.beginPath(); g.moveTo(0, -20); g.lineTo(18, -29); g.lineTo(12, -32); g.lineTo(-6, -23); g.closePath(); g.fill(); g.stroke();
     face(-6, -20, 0, 0, .5, '#4b3f45'); face(0, -20, 18, 0, -.5, '#5b4c52');
@@ -1711,15 +1711,15 @@ function drawPost(o) {
     }
     g.restore();
   };
-  if (o.phu && !sau) hopRe();
+  if (o.phu && !o.flip) hopRe();
   g.save(); g.translate(o.sx, o.sy); if (o.flip) g.scale(-1, 1);
-  const z = o.k < 4 || o.k > 7 ? NGUOI : 1; g.drawImage(police, o.k * 128, 0, 128, 200, -35 * z, 4 - 110 * z, 70 * z, 110 * z); g.restore(); if (o.phu && sau) hopRe();
+  const z = o.k < 4 || o.k > 7 ? NGUOI : 1; g.drawImage(police, o.k * 128, 0, 128, 200, -35 * z, 4 - 110 * z, 70 * z, 110 * z); g.restore(); if (o.phu && o.flip) hopRe();
   if (o.k === 7) {                                                // bóng ở trên cùng mặt lưng, cùng màu với đèn bên kia, nghiêng theo mặt cột
     g.save(); g.translate(o.sx, o.sy); if (o.flip) g.scale(-1, 1); g.transform(1, .45, 0, 1, -7.8, -82); g.strokeStyle = '#1d1a26'; g.lineWidth = 1.5;
     g.fillStyle = '#2b252c'; g.beginPath(); g.arc(0, 0, 7.6, 0, 7); g.fill(); g.stroke();
     g.fillStyle = LAMP[o.on]; g.beginPath(); g.arc(0, 0, 5.6, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(-1.8, -2, 1.5, 0, 7); g.fill(); g.restore();
   }
-  if (o.on >= 0) { const m = o.flip ? -1 : 1, back = o.k === 7; hao(o.sx + (back ? -8 : 5) * m, o.sy - (back ? 82 : [83, 67, 50][o.on]), back ? 26 : 30, ['do', 'vang', 'la'][o.on], .9); if (!back && o.phu) hao(o.sx + (o.flip ? 25 : 26), o.sy - (o.flip ? 51 : 64), 15, 'la', .7); }
+  if (o.on >= 0) { const m = o.flip ? -1 : 1, back = o.k === 7; hao(o.sx + (back ? -8 : 5) * m, o.sy - (back ? 82 : [83, 67, 50][o.on]), back ? 26 : 30, ['do', 'vang', 'la'][o.on], .9); if (!back && o.phu) hao(o.sx + (o.flip ? 16 : 21), o.sy - (o.flip ? 66 : 76), 15, 'la', .7); }
 }
 // Hai bảng tên đường trên một cột, bảng nào nghiêng theo đường đó: đường dọc bên phải, đường ngang bên trái
 function drawNames(o) {
@@ -2170,7 +2170,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     { const [x, y] = proj(me.x, me.y); glow(x, y - 30, 105, 'trang', .55); }
     for (const o of posts) if (o.on >= 0) {                              // đèn tín hiệu: quầng đúng màu, đúng bóng đang sáng, hắt xuống đường; cột quay lưng thì sáng ở bóng mặt lưng
       const c = ['do', 'vang', 'la'][o.on], back = o.k === 7, m = o.flip ? -1 : 1, x = o.sx + (back ? -8 : 5) * m, y = o.sy - (back ? 82 : [83, 67, 50][o.on]);
-      glow(x, y, back ? 11 : 16, 'trang', 1); if (!back && o.phu) glow(o.sx + (o.flip ? 25 : 26), o.sy - (o.flip ? 51 : 64), 24, 'la', .6, 1, .35);
+      glow(x, y, back ? 11 : 16, 'trang', 1); if (!back && o.phu) glow(o.sx + (o.flip ? 16 : 21), o.sy - (o.flip ? 66 : 76), 24, 'la', .6, 1, .35);
       glow(x, y, back ? 44 : 58, c, back ? .8 : .9, 1, back ? .5 : .6); glow(o.sx + 14 * m, o.sy + (back ? -7 : 6), 90, c, back ? .25 : .5, .5, back ? .12 : .28);
     } else if (o.bien) glow(o.sx, o.sy - 65, 34, 'trang', .6); else if (o.names) glow(o.sx, o.sy - 70, 60, 'trang', .35); else if (o.text) glow(o.sx, o.sy - 130, 120, 'trang', .45);
     for (const o of list) if (o.stand) glow(o.x, o.y - 32, 62, 'am', .7);
@@ -2641,7 +2641,7 @@ meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798260084'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon'].map(n => load(n + '.webp?1798260420'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = dye(ng, CELL, a => DYE.xe[a], CELL); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
@@ -2649,7 +2649,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798260084'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798260420'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong };
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
