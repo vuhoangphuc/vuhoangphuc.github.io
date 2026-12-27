@@ -1726,10 +1726,10 @@ function update(dt) {
 
 // ---- Vẽ
 // Người chơi trên xe, trong ô CELL x CELL có gốc ở góc trái trên
-// xe16_*.webp: mỗi xe hai hàng 18 cột, ô = góc * 4 + nhịp bánh xe
+// xe16_*.webp: mỗi xe ba hàng 18 cột, ô = góc * 4 + nhịp bánh xe; từ ô 36 là bẻ lái: góc 0-5, mỗi góc một ô quẹo phải, một ô quẹo trái theo chiều hình
 function drawMe(ctx, j, o, f = 0, who_ = who, pick_ = pick, hat_ = hat) {
   if (!people[who_]) return;                                       // ảnh nhân vật đang tải
-  const [x, y, w] = DAU16[who_][j][pick_], cx = x + w / 2, row = HANG16[j], xuoi = row === 3 ? -1 : 1, cot = j * 4 + f; // hàng 3 của khách, thùng, mũ quay mũi sang trái nên phải soi gương
+  const [x, y, w] = DAU16[who_][j][pick_], cx = x + w / 2, row = HANG16[j], xuoi = row === 3 ? -1 : 1, cot = f < 0 ? 35 + j * 2 - f : j * 4 + f; // hàng 3 của khách, thùng, mũ quay mũi sang trái nên phải soi gương
   const soi = (x0, ve) => { ctx.save(); ctx.translate(x0, 0); ctx.scale(xuoi, 1); ve(); ctx.restore(); };
   const load = () => {
     if (!o || !o.on) return;
@@ -1748,7 +1748,7 @@ function drawMe(ctx, j, o, f = 0, who_ = who, pick_ = pick, hat_ = hat) {
   if (behind) load();
   const body = l => {                                             // đội mũ khác thì bỏ chỏm mũ gốc để mũ mới không phải phình ra che
     const t = hat_ ? y + Math.round(HEAD16[j] * (hat_ === 1 ? .54 : .42)) : 0;
-    ctx.drawImage(people[who_], cot % 18 * CELL + l, (pick_ * 2 + (cot / 18 | 0)) * CELL + t, CELL - l, CELL - t, l, t, CELL - l, CELL - t);
+    ctx.drawImage(people[who_], cot % 18 * CELL + l, (pick_ * 3 + (cot / 18 | 0)) * CELL + t, CELL - l, CELL - t, l, t, CELL - l, CELL - t);
     if (hat_) soi(cx, () => drawHat(ctx, row, -w / 2, y, w, hat_));
   };
   body(0);
@@ -1896,7 +1896,7 @@ function drawBike(b, x, y) {
   else bongMem('rgba(25,20,35,.07)', k => g.ellipse(x + 3, y + 2, (row === 0 || row === 4 ? 18 : 36) * k, (row === 0 || row === 4 ? 20 : 11) * k, row === 2 || row === 0 || row === 4 ? 0 : flip ? -.46 : .46, 0, 7));
   g.save(); g.translate(x, y + ha); if (flip) g.scale(-1, 1);
   if (!b.down && b.hurt && (b.hurt * 10 | 0) % 2) g.globalAlpha = .35;
-  if (b === me) { g.translate(0, -(me.lift || 0)); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); drawMe(g, j, order, (me.roll || 0) / (Math.PI / 2) & 3); }
+  if (b === me) { g.translate(0, -(me.lift || 0)); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); const be = (me.steer || 0) * (flip ? -1 : 1); drawMe(g, j, order, j < 6 && Math.abs(be) > .15 ? be > 0 ? -1 : -2 : (me.roll || 0) / (Math.PI / 2) & 3); }
   else if (b.cop) g.drawImage(patrol, (row > 0 && row < 4 ? wheelCol(b, row, flip) : row ? 15 : 14) * CELL, 0, CELL, CELL, -CELL * s / 2, -(CELL - FEET) * s, CELL * s, CELL * s);
   else { g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); if (spins && row > 0 && row < 4) g.drawImage(b.dye ? dyed.spins : spins, wheelCol(b, row, flip) * CELL, b.k * CELL, CELL, CELL, 0, 0, CELL, CELL); else g.drawImage(b.dye ? dyed.bikes : bikes, b.k * CELL, row * CELL, CELL, CELL, 0, 0, CELL, CELL); }
   g.restore();
