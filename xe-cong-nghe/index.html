@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Xế Công Nghệ is a pixel art isometric motorbike game set in a Vietnamese city. The player picks a character, helmet and bike, steers with a virtual joystick or arrow keys, and carries one passenger or parcel at a time, dodging traffic and obeying lights watched by traffic police. Safe, on-time rides earn stars and money for ranks and new bikes; passengers chat in funny speech bubbles. Arcade, webgame, mobile game, xe ôm công nghệ, giao hàng, xe máy.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@600;700&display=swap">
-<link rel="icon" type="image/png" href="icon_64.png"><link rel="apple-touch-icon" href="icon_180.png"><link rel="preload" as="image" href="nhan.webp?20"><link rel="preload" as="image" href="hang.webp">
+<link rel="icon" type="image/png" href="icon_64.png"><link rel="apple-touch-icon" href="icon_180.png"><link rel="preload" as="image" href="cho_nen.webp"><link rel="preload" as="image" href="nhan.webp?20"><link rel="preload" as="image" href="hang.webp">
 <style>
 @font-face{font-family:So0;font-weight:600 700;unicode-range:U+30;src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMionJoQAAACsAAAAYGNtYXAADABjAAABDAAAACxnbHlmCWQFqwAAATgAAABgaGVhZGCwQ20AAAGYAAAANmhoZWEFEADgAAAB0AAAACRobXR4AzgALAAAAfQAAAAIbG9jYQAAAGAAAAH8AAAADG1heHAABQARAAACCAAAACBuYW1lALYQzwAAAigAAAA8cG9zdAADAAAAAAJkAAAAIAAEAZwCvAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAgICAgAEAAMAAwA3L/FQAAA3IA6wAAAAEAAAAAAcwChwAAADAAAAAAAAEAAwABAAAADAAEACAAAAAEAAQAAQAAADD//wAAADD////RAAEAAAAAAAIALP/xAXAClgALAA8AAAEBAQEBAQEBAQEBAQEBAQEAZwAA/8UAAAA7AAAAzgAAADsAAP/FAAD/TwCTAAD/bf/xADsAAAIvAAAAOwAA/8UAAP3RAAD/xQBWAAAB+QAAAAEAAAABAABq/ZXjXw889QAAA+gAAAAAAAAAAAAAAAAAAAAAACz/8QFwApYAAAAIAAIAAQAAAAAAAQAAA3L/FQAAAZwALAAsAXAAAQAAAAAAAAAAAAAAAAAAAAIBnAAAAZwALAAAAAAAAAAAAAAAYAABAAAAAgAQAAIAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAABAA2AAMAAQQJAAEABgAAAAMAAQQJAAIABgAAAAMAAQQJAAQABgAAAAMAAQQJAAYABgAAAFMAbwAwAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=)}
 :root{--sao:url(data:image/webp;base64,UklGRtoAAABXRUJQVlA4TM4AAAAvp8AUEC9AEEBSDkOstOewBNk2xZjc+a9BJm1TqmIGpm7/9M9/AKn/qJG2A6vYVuNgAQtYiIVawL+XLPBCtzftT0T/GbhtpChL3cNleoJQbFS5TKFO5rtMoXbjXpNG7cZspPBboka5z6JCmc2CCzQ0IanJUxiRp5AJHDA4BhgmEInvobfyHtba0Q12S+TdicWOQscsVL07FQIf53H17mACVZjA1N9KvOpb04ASr/rWNHBCvoLeIV9BM0K0Fs7TwV0Ks7Swl0L09JuoFLJqBA==);color-scheme:light;--blue:#1f4e9e;--yellow:#ffc83d;--red:#d8352a;--ink:#1d1a26;--paper:#fff6df}
@@ -151,9 +151,19 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 
 @media(prefers-reduced-motion:no-preference){.may[open]{animation:dt .22s ease-out}}@keyframes dt{from{transform:translateY(70%) rotate(-5deg);pointer-events:none}99%{pointer-events:none}}/* đang trượt thì chưa nhận chạm, khỏi mua nhầm */
 @media(max-height:600px){.the{padding-block:3px;margin-bottom:8px}.man{padding-top:12px}#dtApp{gap:6px 0;padding-top:4px}}
+/* Màn hình chờ: ảnh bìa nối trời ở trên, mặt đường ở dưới */
+#cho{--p:0;position:fixed;inset:0;z-index:50;overflow:hidden;background:linear-gradient(#fdb776 50%,#604b59 50%);text-align:center;transition:opacity .35s}#cho.xong{opacity:0;pointer-events:none}
+#choNen{position:absolute;inset:auto 0 27%;height:max(42vh,41.75vw);background:url(cho_nen.webp) 80% 100%/auto 100% no-repeat}
+#choTen{position:absolute;inset:0 16px auto;height:27%;display:grid;place-content:center;font-size:clamp(46px,14vw,76px);line-height:.95;color:var(--red);text-shadow:0 3px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff,0 -3px 0 #fff,0 6px 0 var(--ink)}
+#choDuoi{position:absolute;inset:auto 0 0;height:27%;max-width:520px;margin:auto;padding:0 24px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+#choCau{margin:0;min-height:2.3em;display:grid;place-content:center;font-size:clamp(21px,5.8vw,28px);line-height:1.15;color:#fff;text-wrap:balance}
+#choThanh{position:relative;height:28px;margin-top:58px;border:3px solid var(--ink);border-radius:8px;background:repeating-linear-gradient(90deg,var(--yellow) 0 12px,transparent 12px 24px) 0 35%/100% 3px no-repeat,#3d3945} /* thanh tải là con đường nhựa: tải tới đâu xe chạy tới đó, bên phải vạch tim */
+#choXe{position:absolute;bottom:2px;left:calc(var(--p)*(100% - 76px));width:76px;height:76px;background:0 0/400% 100% no-repeat}
+@media(prefers-reduced-motion:no-preference){#choXe{animation:chay .4s steps(4) infinite}}@keyframes chay{to{background-position-x:133.333%}}
 </style>
 </head>
 <body>
+<div id="cho"><div id="choTen">Xế Công Nghệ</div><div id="choNen"></div><div id="choDuoi"><div id="choThanh" role="progressbar" aria-label="Đang tải hình…"><div id="choXe"></div></div><p id="choCau"></p></div></div>
 <canvas id="c" aria-label="Khu phố nhìn từ trên xuống"></canvas>
 <div id="hud" hidden>
   <time id="gio" title="Giờ trong game"></time>

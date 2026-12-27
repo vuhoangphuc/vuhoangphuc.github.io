@@ -2569,7 +2569,7 @@ addEventListener('resize', resize);
 const fetching = {};
 function meet(ai, xe = pick) {
   const n = ai * 8 + xe, dung = () => who === ai && pick === xe; if (people[n] || fetching[n]) return;
-  fetching[n] = load(`xe16_${WHO[ai].lai}_${xe}.webp`).then(i => { people[n] = i; if (dung() && bikes) choose(0, 0, 0); if ($('info').textContent === tr('Đang tải hình…')) $('info').textContent = ''; }, e => { $('info').textContent = 'Mạng yếu, không tải được nhân vật.'; if (dung()) thuLai(() => { choose(0, 0, 0); }); }).finally(() => { delete fetching[n]; });
+  fetching[n] = load(`xe16_${WHO[ai].lai}_${xe}.webp`).then(i => { people[n] = choMot(i); if (dung() && bikes) choose(0, 0, 0); if ($('info').textContent === tr('Đang tải hình…')) $('info').textContent = ''; }, e => { $('info').textContent = 'Mạng yếu, không tải được nhân vật.'; if (dung()) thuLai(() => { choose(0, 0, 0); }); }).finally(() => { delete fetching[n]; });
 }
 function choose(dWho, dBike, dHat) {
   $('go').thu = null; who = mod(who + dWho, WHO.length); me.k = pick = mod(pick + dBike, RIDES.length); hat = mod(hat + dHat, HATS.length); meet(who);
@@ -2583,7 +2583,7 @@ function choose(dWho, dBike, dHat) {
   const r = rank(), up = RANKS[r + 1];
   $('rank').textContent = `${RANKS[r][0]}${save.stars.length ? ` · ${score().toFixed(1)}★` : ''} · Ví ${purse(save.wallet)}`;
   $('next').textContent = up ? `Lên ${up[0]}: ${Math.min(save.trips, up[1])}/${up[1]} chuyến, từ ${up[2]}★` : 'Bạn đã ở cấp cao nhất';
-  const co = people[who * 8 + pick]; $('go').disabled = !co || !own && save.wallet < price;
+  const co = people[who * 8 + pick]; if (co && bikes) choXong(); $('go').disabled = !co || !own && save.wallet < price;
   $('go').textContent = !co ? 'Đang tải…' : own ? caDo() ? 'Chạy tiếp ca dở' : doXe(pick).hao >= HONG ? 'Xe hỏng, sửa đã' : 'Chạy' : save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`;
   try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
@@ -2849,9 +2849,16 @@ $('go').onclick = () => {
 };
 function vaoCa(tiep) {
   people = people.map((p, i) => i === who * 8 + pick ? p : null);            // nhả bộ nhớ các nhân vật chỉ xem qua
-  tiep ? chayTiep() : reset(); playing = true; tasks(); $('menu').hidden = true; $('hud').hidden = $('order').hidden = false; $('go').blur(); snd('start'); meet(who); ghiCa(); if (tiep) say('Chạy tiếp ca dở nào!'); else if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Giờ ngon, cước +25%' : ['Vào ca thôi!', 'Trời mưa, đường trơn! Giờ ngon +25%', 'Cao điểm, đông xe! Giờ ngon +25%'][shift]); }
+  tiep ? chayTiep() : reset(); playing = true; tasks(); $('cho')?.remove(); $('menu').hidden = true; $('hud').hidden = $('order').hidden = false; $('go').blur(); snd('start'); meet(who); ghiCa(); if (tiep) say('Chạy tiếp ca dở nào!'); else if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Giờ ngon, cước +25%' : ['Vào ca thôi!', 'Trời mưa, đường trơn! Giờ ngon +25%', 'Cao điểm, đông xe! Giờ ngon +25%'][shift]); }
 
-batDich(); meet(who);
+batDich();
+// Màn hình chờ: câu tuyên truyền, xế hay NPC chạy trên thanh tải đều bốc ngẫu nhiên. Máy tải nhanh vẫn chạy đủ CHO_DU mili giây cho kịp đọc. Tải hỏng thì cất liền, kẻo che mất nút Thử lại
+const choTu = performance.now(), CHO_TAM = 19, CHO_DU = 3500; let choNap = 0; // CHO_TAM: số tấm đợt 1, thêm nhân vật
+$('choCau').textContent = tr(meo()); $('choXe').style.backgroundImage = `url(${Math.random() < .5 ? 'cho_xe_' + (Math.random() * 8 | 0) : 'cho_npc_' + (Math.random() * 7 | 0)}.webp)`;
+function choMot(i) { choNap++; return i; }
+function choXong(hong) { const c = $('cho'); if (!c || c.hen) return; c.hen = 1; choNap = CHO_TAM; setTimeout(() => { c.className = 'xong'; setTimeout(() => c.remove(), 400); }, hong ? 0 : Math.max(350, CHO_DU - performance.now() + choTu)); }
+(function choChay() { const c = $('cho'); if (!c) return; const cu = +c.style.getPropertyValue('--p'); c.style.setProperty('--p', cu + Math.max(0, Math.min(1, choNap / CHO_TAM, (performance.now() - choTu) / (CHO_DU - 300)) - cu) * .2); requestAnimationFrame(choChay); })();
+meet(who);
 // Đợt 1 đủ để vào chơi, tải xong là bấm Chạy được; đợt 2 tải tiếp trong lúc chơi. Chưa có hình thì: ô tô chưa ra đường, xe rẽ dùng hình thẳng, nhà đợt 2 mượn tạm hình nhà đợt 1
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
@@ -2863,8 +2870,8 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   load('duong.webp').then(i => roads = i, () => {}); load('khach_mat.webp').then(i => faces = i, () => {}); load('tranh_nga.webp').then(i => wrecks = i, () => {}); // chỉ hộp đánh giá, hộp ngã cần
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
-const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp'))).then(r => {
+const thuLai = f => { choXong(true); $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp').then(choMot))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
