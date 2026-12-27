@@ -2497,7 +2497,7 @@ function banDo() {
   const X = (goal.x + me.x) / 2, Y = (goal.y + me.y) / 2, R = 260, i0 = near(0, X), j0 = near(1, Y);
   for (const [mau, them] of [['#b9ab8c', 1.2], ['#fff', 0]]) { for (let i = i0 - 8; i <= i0 + 8; i++) duong([[mid(0, i), Y - R], [mid(0, i), Y + R]], wide(0, i) + them, mau); for (let j = j0 - 18; j <= j0 + 18; j++) duong([[X - R, mid(1, j)], [X + R, mid(1, j)]], wide(1, j) + them, mau); }
 
-  for (let i = i0 - 8; i <= i0 + 8; i++) for (let j = j0 - 18; j <= j0 + 18; j++) if (dong(i, j) ) { g.fillStyle = congVien(i, j) ? '#b5cf8f' : '#e9dfc6'; g.fillRect(start(0, i) - .6, start(1, j) + wide(1, j) + .6, wide(0, i) + 1.2, start(1, j + 1) - start(1, j) - wide(1, j) - 1.2); } // đoạn đã đóng: công viên hay nhà
+  for (let i = i0 - 8; i <= i0 + 8; i++) for (let j = j0 - 18; j <= j0 + 18; j++) if (dong(i, j)) { const y = start(1, j) + wide(1, j), dai = start(1, j + 1) - y; g.fillStyle = '#b9ab8c'; g.fillRect(start(0, i), y, wide(0, i), dai); g.fillStyle = congVien(i, j) ? '#b5cf8f' : '#e9dfc6'; g.fillRect(start(0, i) - .8, y + .6, wide(0, i) + 1.6, dai - 1.2); } // đoạn đã đóng: công viên hay nhà, kẻ lại viền đường ở hai đầu
   for (const [y, mau] of [[0, '#b5cf8f'], [5, '#7fc4d6'], [20, '#b5cf8f']]) { g.fillStyle = mau; g.fillRect(X - R, BO_Y - y - 400, 2 * R, 400 - .6 * !y); } // sông, hết bản đồ
   g.lineJoin = g.lineCap = 'round'; duong(v, 13 / z, '#1d1a26'); duong(v, 8 / z, order.on ? '#2fae57' : '#f0a81c');
   const dau = (p, r, mau) => { g.fillStyle = mau; g.strokeStyle = '#1d1a26'; g.lineWidth = 4 / z; g.beginPath(); g.arc(...p, r / z, 0, 7); g.fill(); g.stroke(); };
