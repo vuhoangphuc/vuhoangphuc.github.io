@@ -587,7 +587,7 @@ function spawn(car, first) {
   const moi = !car.cop && gioHoc() && cars.find(o => { if (o === car || !laHS(o) || !o.ru || o.ban || o.fall > 0 || o.turn || o.bend) return false; const x = o.x + (o.L.ax ? .8 : 0), y = o.y + (o.L.ax ? 0 : .8); return (first || !inView(x, y)) && !gone(o) && !cars.some(r => r !== o && r !== car && Math.hypot(r.x - x, r.y - y) < 2.2); });
   if (moi) {
     const d = .8 * (moi.L.lane > 2.5 ? -1 : 1), k = HS + (moi.k - HS & 2) + Math.random() * 2 | 0;
-    Object.assign(moi, { ban: car, phu: false, hang: false, trong: -.3 });
+    Object.assign(moi, { ban: car, phu: false, hang: false, trong: -.3, ne: 0 }); // bỏ chỗ chen cũ, không thì đè lên bạn
     return Object.assign(car, away, { x: moi.x + (moi.L.ax ? d : 0), y: moi.y + (moi.L.ax ? 0 : d), L: moi.L, h: moi.h, v: moi.v, top: moi.top, k, dye: k === moi.k ? 1 - moi.dye : moi.dye, at: moi.at, ban: moi, phu: true, trong: .5 });
   }
   for (let n = 0; n < 40; n++) {
