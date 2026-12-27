@@ -178,7 +178,7 @@
   clearInterval(window.__laiUIt); window.__laiUIt = setInterval(() => {
     out('mo').textContent = P.mo + '%'; out('bad').textContent = P.bad + '%'; for (const k of ['dPet', 'dBo', 'dMay', 'dOto']) out(k).textContent = P[k] + '%'; out('may').textContent = P.may > 10 ? P.may + '%' : '~' + Math.round(T.luck * 100) + '%'; if (P.may > 10) { T.luck = P.may / 100; window.__may = 1; } else if (window.__may) { window.__may = 0; T.luckT = 1; } out('speed').textContent = P.speed + '%'; out('close').textContent = P.close + 's';
     { const x = xe(), h = Math.round(x.hao * 100); out('hao').textContent = h + '%'; out('haoR').value = h; out('bac').textContent = `Nâng ${x.nc[0] + x.nc[1] + x.nc[2]}/9`; }
-    if (P.phao && !window.__phao && T.dark < .9) T.sky = 267; window.__phao = P.phao; // bật thì nhảy tới 21 giờ rồi bắn hoài, tắt thì theo đúng dịp, đúng giờ
+    if (P.phao && !window.__phao) { if (T.dark < .9) T.sky = 267; window.toiPhao(); } window.__phao = P.phao; // bật thì nhảy tới 21 giờ, tới gần chỗ bắn rồi bắn hoài, tắt thì theo đúng dịp, đúng giờ
     if (P.mua) { T.mua = 1; window.__mua = 1; } else if (window.__mua) { window.__mua = 0; T.mua = 0; } // bật thì mưa hoài, tắt thì tạnh
     out('info').textContent = P.on ? info : 'Đang tắt, bạn tự lái';
     const phu = [['Ca', S.ca], ['Trễ', S.tre], ['Bom', S.bom], ['Bị đâm', S.bidam], ['Cuốc gần', S.gan], ['Bỏ', S.bo], ['Tiện đường', S.tien], ['Khách quen', S.quen], ['Bảo dưỡng', S.baoduong], ['Xe hỏng', S.hong]].filter(x => x[1]).map(x => x.join(' ')); // số nào còn 0 thì khỏi hiện

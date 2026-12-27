@@ -2173,23 +2173,33 @@ function veMui(k, hang, co, lech, u, v, O, now) {
   glow(x, y, 80, hang ? 'cam' : 'xanh', .9, .55, .35); glow(x, y - bay, 75, 'trang', 1, .75, 0); // đêm: tự sáng, hắt màu xuống đường
   return [x, y];
 }
-// Pháo hoa đêm lễ: giao thừa bắn lúc 0 giờ, 30/4 và 2/9 bắn lúc 21 giờ, mỗi lần một giờ trong game. Nổ trên nóc phố phía trước xế, không che chỗ đang chạy
+// Pháo hoa đêm lễ: giao thừa bắn lúc 0 giờ, 30/4 và 2/9 bắn lúc 21 giờ, mỗi lần một giờ trong game. Bắn từ chỗ trống cố định: sân bóng và một phần tư số hồ, chạy ngang mới thấy
 const PHAO = { tet: 0, duong: 0, le: 21 }, MAU_PHAO = [['#ffd76a', '#fff6d0'], ['#ff5a5f', '#ffd0c2'], ['#5fd0ff', '#e6faff'], ['#7ef29a', '#f0ffe0'], ['#d58bff', '#ffe3ff']];
 let phao = [], phaoT = 0;
 const coPhao = () => window.__phao || DIP in PHAO && mod(gio() - PHAO[DIP], 24) < 1;
+const noiPhao = (i, j) => { const h = hoKhu(i, j); return h && (h.san || hash(i, j, 151) % 4 === 0) ? [start(0, i) + h.x, start(1, j) + wide(1, j) + h.y] : null; };
+window.toiPhao = () => { const a = cell(0, me.x).i, b = cell(1, me.y).i; let o, m = 1e9; // bộ lái thử: đưa xế tới đường ngay dưới chỗ bắn gần nhất
+  for (let i = a - 12; i <= a + 12; i++) for (let j = b - 12; j <= b + 12; j++) { const n = noiPhao(i, j); if (!n) continue; const x = n[0] + 4, y = start(1, j + 1) + 1.25, d = Math.hypot(x - me.x, y - me.y); if (d < m && onRoad(x, y) && !blocked(x, y)) { m = d; o = [x, y]; } }
+  if (o) { [me.x, me.y] = o; me.v = 0; } return o; };
 function vePhao(dt, cx, cy) {
-  if (coPhao() && (phaoT -= dt) < 0) { phaoT = calm ? 1.6 : .3 + Math.random() * .4; phao.push({ x: cx + (Math.random() - .5) * W / Z * .85, y: cy - H / Z * (.2 + Math.random() * .24), t: 0, m: Math.random() * MAU_PHAO.length | 0, r: 120 + Math.random() * 90, k: Math.random() * 3 | 0, g: Math.random() * 6 }); }
+  if (coPhao() && (phaoT -= dt) < 0) {
+    phaoT = calm ? 1.8 : .9 + Math.random() * .5; const a = cell(0, me.x).i, b = cell(1, me.y).i;
+    for (let i = a - 2; i <= a + 2; i++) for (let j = b - 3; j <= b + 3; j++) {
+      const n = noiPhao(i, j); if (!n || Math.random() < .3) continue; const [x, y] = proj(...n); if (Math.abs(x - cx) * Z > W * .5 + 90 || Math.abs(y - 110 - cy) * Z > H * .5 + 90) continue;
+      phao.push({ x: x + (Math.random() - .5) * 50, y: y - 80 - Math.random() * 60, dat: y, t: 0, m: Math.random() * MAU_PHAO.length | 0, r: 55 + Math.random() * 35, k: Math.random() * 3 | 0, g: Math.random() * 6 });
+    }
+  }
   phao = phao.filter(p => (p.t += dt) < 2.4); if (!phao.length) return;
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   for (const p of phao) {
     const [mau, sang] = MAU_PHAO[p.m];
-    if (p.t < .5) { const f = 1 - p.t / .5, y = p.y + f * f * 210; g.globalAlpha = .8; g.strokeStyle = sang; g.lineWidth = 3; g.beginPath(); g.moveTo(p.x, y); g.lineTo(p.x, y + 26 * f + 4); g.stroke(); continue; } // vệt bay lên
+    if (p.t < .5) { const f = 1 - p.t / .5, y = p.y + f * f * (p.dat - p.y); g.globalAlpha = .8; g.strokeStyle = sang; g.lineWidth = 3; g.beginPath(); g.moveTo(p.x, y); g.lineTo(p.x, y + 26 * f + 4); g.stroke(); continue; } // vệt bay lên
     const a = (p.t - .5) / 1.9, no = 1 - (1 - a) ** 4, mo = Math.min(1, (1 - a) * 1.6);
-    if (a < .5) { const q = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.7); q.addColorStop(0, mau); q.addColorStop(1, '#0000'); g.globalAlpha = (calm ? .15 : .5) * (1 - a * 2); g.fillStyle = q; g.fillRect(p.x - p.r * 2, p.y - p.r * 2, p.r * 4, p.r * 4); } // trời hừng lên
-    for (const [n, R, day] of p.k === 1 ? [[30, 1, .3], [18, .55, .3]] : p.k ? [[26, 1, .62]] : [[30, 1, .42], [22, .72, .4], [12, .4, .3]]) for (let i = 0; i < n; i++) { // k: 0 cúc tròn, 1 hai vòng, 2 liễu rủ
-      const h = p.g + i / n * Math.PI * 2, d = p.r * R * (.88 + (i * 7 % 5) * .05), rot = (p.k === 2 ? 95 : 42) * a * a, X = u => p.x + Math.cos(h) * d * u, Y = u => p.y + Math.sin(h) * d * u + rot * u;
-      g.globalAlpha = mo * (a > .55 && (i + (p.t * 14 | 0)) % 3 === 0 ? .25 : .9); g.strokeStyle = R < 1 ? sang : mau; g.lineWidth = 3.4; g.beginPath(); g.moveTo(X(Math.max(0, no - day)), Y(Math.max(0, no - day))); g.lineTo(X(no), Y(no)); g.stroke(); g.globalAlpha *= .22; g.lineWidth = 11; g.stroke(); g.globalAlpha /= .22; // tia kéo đuôi, gần tàn thì lấp lánh
-      g.fillStyle = sang; g.fillRect(X(no) - 3, Y(no) - 3, 6, 6);
+    if (a < .5) { const q = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.7); q.addColorStop(0, mau); q.addColorStop(1, '#0000'); g.globalAlpha = (calm ? .12 : .3) * (1 - a * 2); g.fillStyle = q; g.fillRect(p.x - p.r * 2, p.y - p.r * 2, p.r * 4, p.r * 4); } // trời hừng lên
+    for (const [n, R, day] of p.k === 1 ? [[20, 1, .3], [11, .5, .3]] : p.k ? [[16, 1, .6]] : [[22, 1, .4], [13, .6, .35]]) for (let i = 0; i < n; i++) { // k: 0 cúc tròn, 1 hai vòng, 2 liễu rủ
+      const h = p.g + i / n * Math.PI * 2, d = p.r * R * (.88 + (i * 7 % 5) * .05), rot = (p.k === 2 ? 55 : 24) * a * a, X = u => p.x + Math.cos(h) * d * u, Y = u => p.y + Math.sin(h) * d * u + rot * u;
+      g.globalAlpha = mo * (a > .55 && (i + (p.t * 14 | 0)) % 3 === 0 ? .25 : .9); g.strokeStyle = R < 1 ? sang : mau; g.lineWidth = 2.6; g.beginPath(); g.moveTo(X(Math.max(0, no - day)), Y(Math.max(0, no - day))); g.lineTo(X(no), Y(no)); g.stroke(); g.globalAlpha *= .22; g.lineWidth = 8; g.stroke(); g.globalAlpha /= .22; // tia kéo đuôi, gần tàn thì lấp lánh
+      g.fillStyle = sang; g.fillRect(X(no) - 2, Y(no) - 2, 4, 4);
     }
   }
   g.restore();
@@ -2842,7 +2852,7 @@ batDich(); meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'o_to_2'].map(n => load(n + '.webp?1798363093'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'o_to_2'].map(n => load(n + '.webp?1798363655'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3, autos2] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = await nenLai(dye(ng, CELL, a => DYE.xe[a], CELL), ng); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
@@ -2850,7 +2860,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798363093'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798363655'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
