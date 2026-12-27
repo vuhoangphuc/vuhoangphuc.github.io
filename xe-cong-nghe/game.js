@@ -1632,7 +1632,10 @@ function update(dt) {
   for (const p of peds) if (!lying(p, dt) && !stays(p)) { walk(p, dt); if (!p.pet) grudge(p, 1.3, dt); }
   const front = (c, o) => {                                      // o nằm ngay trước mũi xe c
     const d = ((c.L.ax ? o.y - c.y : o.x - c.x)) * c.L.s, side = Math.abs(c.L.ax ? o.x - c.x : o.y - c.y);
-    if (o.L ? o.L.ax === c.L.ax : o === me && Math.abs(Math.cos(o.h - c.L.h)) > .7) return d > 0 && d < 1.6 + .3 * c.v + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 1.6 : c.auto || o.auto ? .95 : .5); // cùng chiều đường: bám sát đuôi, lệch nhau nửa ô là lọt
+    if (o.L ? o.L.ax === c.L.ax : o === me && Math.abs(Math.cos(o.h - c.L.h)) > .7) { // cùng chiều đường: bám sát đuôi, lệch nhau nửa ô là lọt. Đang chen qua chỗ khác thì được rà tới gần đuôi xe trước hơn, miễn chỗ sắp vô còn trống
+      const dai = (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0), be = c.auto && o.auto ? 1.6 : c.auto || o.auto ? .95 : .5, xa = 1.6 + .3 * c.v + dai, q = c.nham || 0;
+      return d > 0 && (Math.abs(q) > .15 ? side < be && d < 1.15 + .2 * c.v + dai || Math.abs((c.L.ax ? o.x - c.x : o.y - c.y) - q) < be && d < xa : side < be && d < xa);
+    }
     return d > 0 && d < 2.6 + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 2.1 : c.auto || o.auto ? 1.3 : 1); // hai ô tô: tính đủ bề ngang, để xe đang lách không chui vào xe trước
   };
   for (const c of cars) {
@@ -1650,7 +1653,7 @@ function update(dt) {
     }
     const red = stop && (c.turn ? !clear(c) : lit(n.i, n.j) ? sig(c.L.ax, n.i, n.j) < 2 && !((c.phu ? c.ban.vuot : c.vuot) && !busy(c, n)) : busy(c, n)); // xe máy rẽ phải thì không cần chờ đèn, chỉ nhường đường
     if (c.turn && !stop && (c.turn.to - (c.L.ax ? c.y : c.x)) * f < .9) { c.ne = 0; c.L = c.turn.R; c.turn = null; c.dodge = null; c.bend = 6; c.side = 1; }
-    chen(c, dt);
+    chen(c, dt); { const k = c.L.ax ? 'x' : 'y'; c.nham = c.bend ? 0 : (c.dodge ?? c.slip ?? across(c)) - c[k]; } // còn phải lệch ngang bao nhiêu
     const k = c.L.ax ? 'x' : 'y', m = next(me.x, me.y, c.L.ax, f), excused = m.gap < 4 && sig(c.L.ax, m.i, m.j) < 2; // mình đang chờ đèn đỏ thì không ai trách
     const lon = big(c.L.ax ? 0 : 1, near(c.L.ax ? 0 : 1, c[k]));
     if (c.dodge != null && (!playing || me.v > 3 || (c.L.ax ? me.y - c.y : me.x - c.x) * f < (c.auto ? -2.6 : -1.5))) c.dodge = null; // đã vượt qua, hoặc mình đã đi
@@ -1678,7 +1681,8 @@ function update(dt) {
       c.h = turn(c.h, to, 3.2 * Math.min(1, c.v / 2) * dt); c.bend = Math.max(0, c.bend - dt);
       if (Math.abs(e) < .5 && Math.cos(c.h - c.L.h) > .92) c.bend = 0;
     } else {                                                      // lách sang bên rồi về lại làn; đầu xe chếch theo cho dễ nhìn
-      const e = (c.dodge ?? c.slip ?? across(c)) - c[k], most = Math.max(.9 * c.v, c.slip != null ? .7 : c.ne ? .45 : 0) * dt;
+      const e = (c.dodge ?? c.slip ?? across(c)) - c[k], most = .9 * c.v * dt; // bánh không lăn thì không lệch ngang
+     
       const ke = !c.auto && Math.abs(e) > .02 && cars.some(o => { const n = (o[k] - c[k]) * Math.sign(e), d = Math.abs(c.L.ax ? o.y - c.y : o.x - c.x); return o !== c && o !== c.ban && !(o.fall > 0) && o.L.ax === c.L.ax && n > 0 && n < (o.auto ? .98 : .55) && d < (o.auto ? 1.3 * long(o) + .7 : 1.1); }); // sát hông có xe thì khoan tấp qua
       if (!ke) c[k] += Math.max(-most, Math.min(most, e));
       c.h = turn(c.h, c.L.h + (Math.abs(e) > .2 && c.v > .2 ? .6 * Math.sign(e) * (c.L.ax ? -f : f) : 0), 5 * dt);
