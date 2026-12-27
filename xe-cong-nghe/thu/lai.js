@@ -4,7 +4,7 @@
   const sgn = v => v < 0 ? -1 : 1, mid = (k, i) => T.start(k, i) + T.wide(k, i) / 2;
   const laneOf = (ax, s) => T.LANES.find(L => L.ax === ax && L.s === s);
   const laneC = (ax, s, i) => { const k = ax ? 0 : 1; return T.start(k, i) + T.laneAt(laneOf(ax, s), T.wide(k, i), 0); };
-  let ax = 0, s = 1, done = '', info = '', stuck = 0, dodge = 0, dodgeT = 0, flipT = 0, uT = 0, uBrake = false, bad = null, nextBad = 8, ram = null; const nextRam = { dPet: 3, dBo: 4, dMay: 5, dOto: 6 };   // bad: vi phạm cố ý để xem bị phạt
+  let ax = 0, s = 1, done = '', info = '', stuck = 0, dodge = 0, dodgeT = 0, flipT = 0, uT = 0, choQuay = 0, dao = {}, bad = null, nextBad = 8, ram = null; const nextRam = { dPet: 3, dBo: 4, dMay: 5, dOto: 6 };   // bad: vi phạm cố ý để xem bị phạt
   // bảng điều khiển nổi: chỉnh thông số lúc đang chạy
   const P = window.__laiP = window.__laiP || { on: true, bad: 10, den: true, he: true, nguoc: true, bait: true, gan: true, speed: 75, close: 2.5, ...JSON.parse(localStorage.laiP || '{}') }; // nhớ mọi thông số qua các lần tải lại
   P.dPet ??= 0; P.dBo ??= 0; P.dMay ??= P.ram || 0; P.dOto ??= P.ram || 0; P.may ??= 10; P.sua ??= true; P.nang ??= false; P.bo ??= false; P.mua ??= false; P.phao = false;   // sua: tự bảo dưỡng lúc tan ca khi hao mòn quá 50%; nang: tự mua nâng cấp; tỉ lệ cố tình đâm từng loại; may: 10 là để tự nhiên
@@ -223,28 +223,37 @@
     // đích: đường gần đích nhất
     const d0 = Math.abs(g.x - mid(0, T.near(0, g.x))), d1 = Math.abs(g.y - mid(1, T.near(1, g.y)));
     const gk = d0 < d1 ? 0 : 1, gi = T.near(gk, gk ? g.y : g.x), fa = gk ? 0 : 1;   // fa: trục đi cuối cùng
-    const wait = o.wait > 0, dist = Math.hypot(g.x - me.x, g.y - me.y);
+    const wait = o.tat || o.wait > 0 || o.moi > 0 && !o.on, dist = Math.hypot(g.x - me.x, g.y - me.y);
     const onGoal = ax === fa && road === gi, glat = ax ? g.x : g.y;
     const sg = Math.abs(glat - laneC(ax, 1, gi)) < Math.abs(glat - laneC(ax, -1, gi)) ? 1 : -1;   // hướng có làn phải nằm phía điểm đến
-    const dAhead = ((ax ? g.y : g.x) - (ax ? me.y : me.x)) * sg;                                       // điểm đến còn ở trước bao xa nếu đi hướng sg
+    const along = ax ? me.y : me.x, gal = ax ? g.y : g.x, bang = onGoal && !T.doi(k, road);            // đích bên kia đường: băng qua luôn, chỉ đường đôi mới phải vòng
+    const nguocToi = (chieu, xa) => T.cars.some(q => { const f = (along - (ax ? q.y : q.x)) * chieu; return !(q.fall > 0) && q.L.ax === ax && q.L.s === chieu && q.v > .4 && f > -1.5 && f < xa && Math.abs(ax ? q.x - me.x : q.y - me.y) < 5; });
     if (!wait && dist < .9) { drive(0, 0); info = 'dừng đón/trả'; return; }
-    if (!wait && ((dist < 3.5 && (!onGoal || s === sg)) || (dist < 9 && Math.abs((ax ? g.y - me.y : g.x - me.x)) < 1.5 && T.inAlley(g.x, g.y)))) { drive(Math.atan2(g.y - me.y, g.x - me.x) + Math.PI / 4, .3); info = 'vào vòng'; return; }
+    if (!wait && bang && s !== sg && Math.abs(gal - along) < 2 && dist >= 3.5 && nguocToi(-s, 7) && choQuay < 5) { choQuay += .05; drive(me.h, 0); info = 'chờ trống để băng qua'; return; }
+    if (!wait && (bang && Math.abs(gal - along) < 2 || dist < 3.5 && (!onGoal || s === sg) || dist < 9 && Math.abs(gal - along) < 1.5 && T.inAlley(g.x, g.y))) {
+      if (T.inAlley(g.x, g.y) && !T.inAlley(me.x, me.y) && Math.abs(gal - along) > .35) { drive((ax ? Math.atan2(gal - along, 0) : Math.atan2(0, gal - along)) + Math.PI / 4, .3); info = 'canh cửa hẻm'; return; } // canh ngay cửa rồi mới quẹo vô, kẻo ủi vào góc tường
+      const dx = (g.x - me.x) / dist, dy = (g.y - me.y) / dist, vuong = [...T.cars, ...T.peds].some(q => { const a = q.x - me.x, b = q.y - me.y; return !(q.fall > 0) && Math.hypot(a, b) < 1.9 && a * dx + b * dy > .2; });
+      drive(Math.atan2(g.y - me.y, g.x - me.x) + Math.PI / 4, vuong ? 0 : .3); info = vuong ? 'chờ trống để tấp vô' : 'vào vòng'; return;
+    }
     // muốn đi về phía nào trên trục hiện tại
     let wantS = s, turnTo = null;
-    const along = ax ? me.y : me.x;
     if (!wait) {
-      if (onGoal) wantS = s === sg ? (dAhead > -1 ? sg : -sg) : ((uBrake ||= dAhead >= 1 - roll) ? sg : -sg);   // điểm đến bên kia đường: vừa qua mặt khách là phanh quay đầu
+      if (onGoal) wantS = bang ? sgn(gal - along) : (gal - along) * sg > -1 ? sg : -sg;
       else if (ax !== fa) { const dm = mid(1 - k, gi) - along; if (Math.abs(dm) > T.wide(1 - k, gi) / 2 + 1) wantS = sgn(dm); } // đã tới đường đích thì chờ rẽ, không quay đầu
     }
     // nghe theo điện thoại: hướng chạy và ngã rẽ kế tiếp lấy từ phần dẫn đường của game
     const chi = !wait && T.dan?.ds && T.dan.ds[0].k === k && T.dan.ds[0].lo === undefined && T.dan.ds.length > 1 ? T.dan : null;
     if (chi) wantS = chi.quay ? -s : s;
     const cho = T.dan?.chi?.cho; if (!wait && T.doi?.(k, road)) { if (cho !== undefined) wantS = Math.abs(cho - along) < 1.2 ? -s : s; else wantS = s; } // đường đôi: tới chỗ hở của dải mới quay đầu
+    if (uT > 0) { wantS = s; if (Math.cos(me.h - laneOf(ax, s).h) > .9) { uT = 0; flipT = .5; } } // đang quay thì quay cho xong, đừng nghe câu chỉ còn cũ mà quay ngược lại
     if (ax && !T.onRoad(me.x, me.y) && T.nganh && T.cell(0, me.x).a < T.cell(0, me.x).w) { const c = T.cell(1, me.y); s = wantS = c.a - c.w < (c.q - c.w) / 2 ? -1 : 1; flipT = uT = .5; bad = null; } // lỡ đâm vô mép công viên thì quay ra
-    if (wantS === s) uBrake = false;
+    if (wantS === s) choQuay = 0;
     if (wantS !== s) window.__flip = (window.__flip || []).concat([[ax, s, wantS, road, gi, fa, +along.toFixed(1), +g.x.toFixed(1), +g.y.toFixed(1), +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-6);
-    if (wantS !== s) { if (Math.abs(me.v) < 1 && T.cars.some(q => q.v > .4 && Math.hypot(q.x - me.x, q.y - me.y) < 5)) { drive(me.h, 0); info = 'chờ trống để quay đầu'; return; }
-      if (Math.abs(me.v) < 1) { s = wantS; flipT = uT = 2; uBrake = false; window.__turn = (window.__turn || []).concat([['quay', ax, s, +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-8); } else { drive(me.h, 0); info = 'phanh để quay đầu'; return; } } // quay đầu khi đi ngược
+    if (wantS !== s) {
+      if (Math.abs(me.v) >= 1) { drive(me.h, 0); info = 'phanh để quay đầu'; return; }
+      if (nguocToi(wantS, 7) && choQuay < 5) { choQuay += .05; drive(me.h, 0); info = 'chờ trống để quay đầu'; return; }
+      s = wantS; flipT = uT = 5; choQuay = 0; window.__turn = (window.__turn || []).concat([['quay', ax, s, +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-8);
+    } // quay đầu khi đi ngược
     // ngã tư phía trước: đường cắt ngang loại 1-k
     const ck = 1 - k, c = T.cell(ck, along), ahead = s > 0 ? c.i + 1 : c.i, inX = c.a < c.w;
     const ci = inX ? c.i : ahead, edge = s > 0 ? T.start(ck, ahead) - along : along - (T.start(ck, c.i) + c.w);
@@ -254,8 +263,13 @@
       else if (ax !== fa && ci === gi) turnTo = { s: sgn((ax ? g.x : g.y) - (ax ? me.x : me.y)) };
     }
     if (chi) { const B = chi.ds[1]; turnTo = B.k !== k && B.lo === undefined && B.i === ci ? { s: chi.s[1] } : null; }
-    if (ax && !turnTo && T.nganh && !T.nganh(1, s, road, ci)) turnTo = { s: road % 2 ? 1 : -1 }; // trước mặt là công viên
     const box = ci + ':' + road + ':' + ax;
+    if (o.tat && uT <= 0 && done !== box) {                  // tắt app đi dạo: tới mỗi giao lộ bốc thăm một lần, thẳng, trái hay phải tuỳ nhánh nào có đường
+      const i = ax ? road : ci, j = ax ? ci : road;
+      if (dao.box !== box) { const l = [0, 1, -1].filter(r => r ? T.nganh(1 - ax, r, i, j) : T.nganh(ax, s, i, j)); dao = { box, re: l[Math.random() * l.length | 0] }; }
+      turnTo = dao.re ? { s: dao.re } : null;
+    }
+    if (ax && !turnTo && !T.nganh(1, s, road, ci)) turnTo = { s: road % 2 ? 1 : -1 }; // trước mặt là công viên
     if (turnTo && (inX || edge < 3) && done !== box) {                               // mỗi lần vào ngã tư chỉ rẽ một lần; ra khỏi ngã tư thì done xoá
       const lc = laneC(1 - ax, turnTo.s, ci);                 // làn phải của đường mới
       if ((along - lc) * s > -2.4 || inX && Math.abs(along - lc) < 4) { /* tới hoặc đã quá làn mới: rẽ luôn, bám làn kéo về */ ax = 1 - ax; s = turnTo.s; flipT = 2; done = road + ":" + ci + ":" + ax; /* khoá ngã tư này theo trục mới */ window.__turn = (window.__turn || []).concat([['rẽ', ax, s, ci, road, +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-8); }
@@ -279,12 +293,12 @@
     if (!inX && edge > 0 && edge < stopAt + roll && den < 2 && bad?.kind !== 'đèn' && (den === 0 || edge - roll > 1.5)) { m = 0; info = 'chờ đèn'; } // đèn vàng mà phanh không kịp trước vạch thì đi luôn
     else if (!inX && edge < 3) m = .5;
     if (!inX && edge < 2.2 && m) for (const q of T.cars) if (q.L.ax !== ax && Math.hypot(q.x - me.x, q.y - me.y) < 6 && q.v > .3 && (ax ? me.x - q.x : me.y - q.y) * q.L.s > -1) /* xe đã qua khỏi làn mình thì thôi */ { m = 0; info = 'nhường xe ngang'; }
-    for (const q of T.cars) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > 0 && f < (dodge ? 1.2 : 2.4 + me.v * .3 + (q.auto ? 1.2 : 0)) && l < (dodge ? .7 : q.auto ? 1.5 : 1.1)) { m = 0; info = 'nhường xe'; } }
+    for (const q of T.cars) if (!(q.fall > 0)) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > 0 && f < (dodge ? 1.2 : 2.4 + me.v * .3 + (q.auto ? 1.2 : 0)) && l < (dodge ? .7 : q.auto ? 1.5 : 1.1)) { m = 0; info = 'nhường xe'; } }
     for (const q of T.peds) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > -.3 && f < 4 && l < 1.8 && T.onRoad(q.x, q.y)) { m = 0; info = 'nhường người đi bộ'; } }
     if (m) { /* đoán trước 1,2 giây: xe hay người nào sắp chạm mình thì phanh, sắp tới gần thì chạy chậm */
       const st = (h, v) => [Math.cos(h - Math.PI / 4) * v, Math.sin(h - Math.PI / 4) * v], [mx, my] = st(h, Math.max(me.v, 3));
-      for (const q of [...T.cars, ...T.peds]) { if (q.fall > 0 || Math.hypot(q.x - me.x, q.y - me.y) > 9 || (q.x - me.x) * mx + (q.y - me.y) * my < -.5 * Math.hypot(mx, my)) continue; /* xe phía sau thì mặc, phanh lại còn bị tông */ const [qx, qy] = q.L ? st(q.h ?? q.L.h, q.v) : [0, 0], r = q.auto ? 1.9 : 1.3;
-        for (let tt = .2; tt <= 1.2; tt += .2) { const d = Math.hypot(q.x + qx * tt - me.x - mx * tt, q.y + qy * tt - me.y - my * tt); if (d < r) { m = tt < .7 ? 0 : Math.min(m, .3); info = 'tránh va chạm'; break; } } }
+      for (const q of [...T.cars, ...T.peds]) { if (q.fall > 0 || Math.hypot(q.x - me.x, q.y - me.y) > 9 || (q.x - me.x) * mx + (q.y - me.y) * my < -.5 * Math.hypot(mx, my)) continue; /* xe phía sau thì mặc, phanh lại còn bị tông */ const [qx, qy] = q.L ? st(q.h ?? q.L.h, q.v) : [0, 0], L = 1.3 * (q.auto === 7 ? .65 : 1), N = L * .35 / 1.3; // 7: xe ba gác, ngắn hơn ô tô
+        for (let tt = .2; tt <= 1.2; tt += .2) { const a = Math.abs(q.x + qx * tt - me.x - mx * tt), b = Math.abs(q.y + qy * tt - me.y - my * tt); if (q.auto ? Math.hypot(Math.max(0, (q.L.ax ? b : a) - L), Math.max(0, (q.L.ax ? a : b) - N)) < .42 : Math.hypot(a, b) < (q.L ? .9 : 1.3)) { /* ô tô dài: tính tới thân xe */ m = tt < .7 ? 0 : Math.min(m, .3); info = 'tránh va chạm'; break; } } }
     }
     if (m === 0 && /nhường xe$|người đi bộ|tránh va chạm/.test(info)) stuck += .05; else stuck = 0;
     const oncoming = T.cars.some(q => q.L.ax === ax && q.L.s !== s && q.v > .4 && Math.abs(ax ? q.x - me.x : q.y - me.y) < 5 && ((ax ? q.y - me.y : q.x - me.x) * s) > -1 && ((ax ? q.y - me.y : q.x - me.x) * s) < 7);
