@@ -2186,17 +2186,17 @@ function vePhao(dt, cx, cy) {
       phao.push({ x: x + (Math.random() - .5) * 50, y: y - 80 - Math.random() * 60, dat: y, t: 0, m: Math.random() * MAU_PHAO.length | 0, r: 55 + Math.random() * 35, k: Math.random() * 3 | 0, g: Math.random() * 6 });
     }
   }
-  phao = phao.filter(p => (p.t += dt) < 2.4); if (!phao.length) return;
+  phao = phao.filter(p => (p.t += dt) < 3); if (!phao.length) return;
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   for (const p of phao) {
     const [mau, sang] = MAU_PHAO[p.m];
     if (p.t < .5) { const f = 1 - p.t / .5, y = p.y + f * f * (p.dat - p.y); g.globalAlpha = .8; g.strokeStyle = sang; g.lineWidth = 3; g.beginPath(); g.moveTo(p.x, y); g.lineTo(p.x, y + 26 * f + 4); g.stroke(); continue; } // vệt bay lên
-    const a = (p.t - .5) / 1.9, no = 1 - (1 - a) ** 4, mo = Math.min(1, (1 - a) * 1.6);
+    const s = p.t - .5, a = s / 2.5, mo = Math.min(1, (1 - a) * 1.6);
     if (a < .5) { const q = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.7); q.addColorStop(0, mau); q.addColorStop(1, '#0000'); g.globalAlpha = (calm ? .12 : .3) * (1 - a * 2); g.fillStyle = q; g.fillRect(p.x - p.r * 2, p.y - p.r * 2, p.r * 4, p.r * 4); } // trời hừng lên
-    for (const [n, R, day] of p.k === 1 ? [[20, 1, .3], [11, .5, .3]] : p.k ? [[16, 1, .6]] : [[22, 1, .4], [13, .6, .35]]) for (let i = 0; i < n; i++) { // k: 0 cúc tròn, 1 hai vòng, 2 liễu rủ
-      const h = p.g + i / n * Math.PI * 2, d = p.r * R * (.88 + (i * 7 % 5) * .05), rot = (p.k === 2 ? 55 : 24) * a * a, X = u => p.x + Math.cos(h) * d * u, Y = u => p.y + Math.sin(h) * d * u + rot * u;
-      g.globalAlpha = mo * (a > .55 && (i + (p.t * 14 | 0)) % 3 === 0 ? .25 : .9); g.strokeStyle = R < 1 ? sang : mau; g.lineWidth = 2.6; g.beginPath(); g.moveTo(X(Math.max(0, no - day)), Y(Math.max(0, no - day))); g.lineTo(X(no), Y(no)); g.stroke(); g.globalAlpha *= .22; g.lineWidth = 8; g.stroke(); g.globalAlpha /= .22; // tia kéo đuôi, gần tàn thì lấp lánh
-      g.fillStyle = sang; g.fillRect(X(no) - 2, Y(no) - 2, 4, 4);
+    for (const [n, R, day] of p.k === 1 ? [[20, 1, .3], [11, .5, .3]] : p.k ? [[16, 1, .7]] : [[22, 1, .4], [13, .6, .35]]) for (let i = 0; i < n; i++) { // k: 0 cúc tròn, 1 hai vòng, 2 liễu rủ
+      const h = p.g + i / n * Math.PI * 2, d = p.r * R * (.88 + (i * 7 % 5) * .05), roi = p.k === 2 ? 62 : 40, X = u => p.x + Math.cos(h) * d * (1 - Math.exp(-3 * u)), Y = u => { const e = 1 - Math.exp(-3 * u); return p.y + Math.sin(h) * d * e + roi * (u - e / 3); }; // gió cản cho tia chậm lại, sức nặng kéo xuống: bay vòng cung
+      g.globalAlpha = mo * (a > .55 && (i + (p.t * 14 | 0)) % 3 === 0 ? .25 : .9); g.strokeStyle = R < 1 ? sang : mau; g.lineWidth = 2.6; g.beginPath(); for (let n = 0; n < 7; n++) { const u = Math.max(0, s - day * (1 - n / 6)); n ? g.lineTo(X(u), Y(u)) : g.moveTo(X(u), Y(u)); } g.stroke(); g.globalAlpha *= .22; g.lineWidth = 8; g.stroke(); g.globalAlpha /= .22; // tia kéo đuôi, gần tàn thì lấp lánh
+      g.fillStyle = sang; g.fillRect(X(s) - 2, Y(s) - 2, 4, 4);
     }
   }
   g.restore();
