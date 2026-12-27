@@ -10,7 +10,7 @@
   P.dPet ??= 0; P.dBo ??= 0; P.dMay ??= P.ram || 0; P.dOto ??= P.ram || 0; P.may ??= 10; P.sua ??= true; P.nang ??= false; P.bo ??= false; P.mua ??= false;   // sua: tự bảo dưỡng lúc tan ca khi hao mòn quá 50%; nang: tự mua nâng cấp; tỉ lệ cố tình đâm từng loại; may: 10 là để tự nhiên
   const S = window.__laiS = window.__laiS || { trips: 0, fines: 0, crash: 0, bad: 0 };
   document.getElementById('laiUI')?.remove();
-  const ui = document.createElement('div'); ui.id = 'laiUI';
+  const ui = document.createElement('div'); ui.id = 'laiUI'; ui.lang = 'vi';
   ui.style.cssText = 'position:fixed;left:8px;bottom:110px;z-index:99;background:rgba(20,24,32,.82);color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;width:min(270px,calc(100vw - 16px));max-height:calc(100% - 16px);box-sizing:border-box;overflow:auto;touch-action:auto;pointer-events:auto;user-select:none';
   const keo = (ten, k, min, max, step) => `<label class=keo><span>${ten} <b data-o=${k}></b></span><input type=range min=${min} max=${max} step=${step} data-k=${k}></label>`;
   const bat = (ten, k) => `<label class=bat><input type=checkbox data-k=${k}><span>${ten}</span></label>`;

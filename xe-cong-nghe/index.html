@@ -84,6 +84,7 @@ dialog button{background:var(--red);color:#fff;width:100%;margin-top:10px;font-s
 #canh{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#14152e;color:#fff;overflow:hidden;cursor:pointer;text-align:center}
 #canhChu{position:absolute;left:0;right:0;top:14%;margin:0;padding:0 16px;font:700 34px/1.2 So0,Handjet,ui-monospace,monospace;white-space:pre-line;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}#canhMeo{position:absolute;left:0;right:0;bottom:calc(52px + env(safe-area-inset-bottom));margin:0 auto;max-width:340px;padding:0 16px;font-size:20px;line-height:1.2;color:#ffe169;text-wrap:balance;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
 #hongY::after{content:"Mẹo: " attr(data-meo);display:block;margin-top:8px;font-weight:700;text-wrap:balance}
+html[lang=en] #hongY::after{content:"Tip: " attr(data-meo)}
 #info::after{content:attr(data-meo);display:block;text-wrap:balance}
 #canh small{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));font-size:16px;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
 #canhNgu{position:absolute;left:50%;top:50%;width:min(100vw,75dvh);aspect-ratio:3/2;transform:translate(-50%,-50%);overflow:hidden;border-block:4px solid var(--ink)}#canhNgu s{position:absolute;inset:0;background:url(ngu.webp) var(--x) var(--y)/200% 200%;animation:tho 2.2s ease-in-out infinite alternate;transform-origin:50% 100%}
@@ -217,7 +218,7 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 </dialog>
 <dialog id="pause" class="may" aria-labelledby="pauseTitle"><form method="dialog">
   <div class="dau"><h2 id="pauseTitle">Cài đặt</h2><p>Đã tạm dừng</p></div>
-  <div class="man"><button id="mix" type="button">Cài đặt âm thanh</button><button id="again">Chơi lại</button><button id="rest">Nghỉ, đổi xe</button><button id="wipe" type="button">Xoá dữ liệu</button></div>
+  <div class="man"><button id="tieng" type="button" lang="vi">Ngôn ngữ · Language</button><button id="mix" type="button">Cài đặt âm thanh</button><button id="again">Chơi lại</button><button id="rest">Nghỉ, đổi xe</button><button id="wipe" type="button">Xoá dữ liệu</button></div>
 </form>
   <button class="cat" type="button" autofocus>Bấm để chơi tiếp</button></dialog>
 <dialog id="mixer" class="may" aria-labelledby="mixerTitle"><form method="dialog">
@@ -277,6 +278,7 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
   <p id="fineLeft"></p>
   <p class="tap" id="fineTap"></p>
 </dialog>
+<script src="dich.js"></script>
 <script src="am_thanh.js"></script>
 <script src="dau.js"></script><script src="game.js"></script>
 </body>
