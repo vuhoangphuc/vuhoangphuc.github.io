@@ -7,7 +7,7 @@
   let ax = 0, s = 1, done = '', info = '', stuck = 0, dodge = 0, dodgeT = 0, flipT = 0, uT = 0, uBrake = false, bad = null, nextBad = 8, ram = null; const nextRam = { dPet: 3, dBo: 4, dMay: 5, dOto: 6 };   // bad: vi phạm cố ý để xem bị phạt
   // bảng điều khiển nổi: chỉnh thông số lúc đang chạy
   const P = window.__laiP = window.__laiP || { on: true, bad: 10, den: true, he: true, nguoc: true, bait: true, gan: true, speed: 75, close: 2.5, ...JSON.parse(localStorage.laiP || '{}') }; // nhớ mọi thông số qua các lần tải lại
-  P.dPet ??= 0; P.dBo ??= 0; P.dMay ??= P.ram || 0; P.dOto ??= P.ram || 0; P.may ??= 10; P.sua ??= true; P.nang ??= false; P.bo ??= false; P.mua ??= false;   // sua: tự bảo dưỡng lúc tan ca khi hao mòn quá 50%; nang: tự mua nâng cấp; tỉ lệ cố tình đâm từng loại; may: 10 là để tự nhiên
+  P.dPet ??= 0; P.dBo ??= 0; P.dMay ??= P.ram || 0; P.dOto ??= P.ram || 0; P.may ??= 10; P.sua ??= true; P.nang ??= false; P.bo ??= false; P.mua ??= false; P.phao = false;   // sua: tự bảo dưỡng lúc tan ca khi hao mòn quá 50%; nang: tự mua nâng cấp; tỉ lệ cố tình đâm từng loại; may: 10 là để tự nhiên
   const S = window.__laiS = window.__laiS || { trips: 0, fines: 0, crash: 0, bad: 0 };
   document.getElementById('laiUI')?.remove();
   const ui = document.createElement('div'); ui.id = 'laiUI'; ui.lang = 'vi';
@@ -22,7 +22,7 @@
       /* thu gọn: chỉ còn viên nhỏ có nút + và nút chạy/dừng */
       #laiUI:has(>details:first-of-type:not([open])){width:auto!important;padding:2px 6px!important;overflow:hidden!important}#laiUI:has(>details:first-of-type:not([open]))>details:last-of-type,#laiUI details:not([open])>summary [data-o=ten]{display:none}#laiUI>details:first-of-type:not([open])>summary::before{margin-right:2px}#laiUI [data-o=fpsGon]{display:inline-block;min-width:44px;margin-left:4px;font-variant-numeric:tabular-nums}#laiUI details[open]>summary [data-o=fpsGon]{display:none}</style>
     <details open><summary data-o=grip title="Kéo để di chuyển, bấm để thu gọn" style="cursor:move;font-weight:700;touch-action:none;padding:4px 0"><span data-o=ten>🤖 Bộ lái thử </span><button type=button data-o=play></button><span data-o=fpsGon></span><span data-o=ten style="float:right;opacity:.6">⠿</span></summary>
-    <div class=lk><button type=button data-o=troi>Ngày/đêm</button><button type=button data-o=thu>Thứ kế</button><button type=button data-o=hetca>Hết ca</button><button type=button data-o=met>Mệt/khoẻ</button>${bat('Mưa', 'mua')}</div>
+    <div class=lk><button type=button data-o=troi>Ngày/đêm</button><button type=button data-o=thu>Thứ kế</button><button type=button data-o=hetca>Hết ca</button><button type=button data-o=met>Mệt/khoẻ</button>${bat('Mưa', 'mua')}${bat('Pháo hoa', 'phao')}</div>
     <div class=luoi>${keo('Tốc độ', 'speed', 30, 100, 5)}${keo('<span title="Kéo hết sang trái là để tự nhiên, hiện dấu ~">May mắn</span>', 'may', 10, 100, 10)}${keo('Đóng hộp', 'close', .5, 6, .5)}${keo('Độ mờ', 'mo', 0, 80, 5)}</div>
     <h4>Xe đang chạy</h4><div class=luoi><label class=keo><span>Hao mòn <b data-o=hao></b></span><input type=range min=0 max=100 step=5 data-o=haoR></label><div class=lk><button type=button data-o=bac title="Thêm một bậc, đủ 9 thì về 0"></button><button type=button data-o=tien>+1 củ</button></div></div>
     <div class=lk>${bat('Tự bảo dưỡng', 'sua')}${bat('Tự nâng cấp', 'nang')}${bat('Bỏ cuốc thấp', 'bo')}</div>
@@ -178,6 +178,7 @@
   clearInterval(window.__laiUIt); window.__laiUIt = setInterval(() => {
     out('mo').textContent = P.mo + '%'; out('bad').textContent = P.bad + '%'; for (const k of ['dPet', 'dBo', 'dMay', 'dOto']) out(k).textContent = P[k] + '%'; out('may').textContent = P.may > 10 ? P.may + '%' : '~' + Math.round(T.luck * 100) + '%'; if (P.may > 10) { T.luck = P.may / 100; window.__may = 1; } else if (window.__may) { window.__may = 0; T.luckT = 1; } out('speed').textContent = P.speed + '%'; out('close').textContent = P.close + 's';
     { const x = xe(), h = Math.round(x.hao * 100); out('hao').textContent = h + '%'; out('haoR').value = h; out('bac').textContent = `Nâng ${x.nc[0] + x.nc[1] + x.nc[2]}/9`; }
+    if (P.phao && !window.__phao && T.dark < .9) T.sky = 267; window.__phao = P.phao; // bật thì nhảy tới 21 giờ rồi bắn hoài, tắt thì theo đúng dịp, đúng giờ
     if (P.mua) { T.mua = 1; window.__mua = 1; } else if (window.__mua) { window.__mua = 0; T.mua = 0; } // bật thì mưa hoài, tắt thì tạnh
     out('info').textContent = P.on ? info : 'Đang tắt, bạn tự lái';
     const phu = [['Ca', S.ca], ['Trễ', S.tre], ['Bom', S.bom], ['Bị đâm', S.bidam], ['Cuốc gần', S.gan], ['Bỏ', S.bo], ['Tiện đường', S.tien], ['Khách quen', S.quen], ['Bảo dưỡng', S.baoduong], ['Xe hỏng', S.hong]].filter(x => x[1]).map(x => x.join(' ')); // số nào còn 0 thì khỏi hiện

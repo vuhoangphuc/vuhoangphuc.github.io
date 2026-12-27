@@ -2173,6 +2173,27 @@ function veMui(k, hang, co, lech, u, v, O, now) {
   glow(x, y, 80, hang ? 'cam' : 'xanh', .9, .55, .35); glow(x, y - bay, 75, 'trang', 1, .75, 0); // đêm: tự sáng, hắt màu xuống đường
   return [x, y];
 }
+// Pháo hoa đêm lễ: giao thừa bắn lúc 0 giờ, 30/4 và 2/9 bắn lúc 21 giờ, mỗi lần một giờ trong game. Nổ trên nóc phố phía trước xế, không che chỗ đang chạy
+const PHAO = { tet: 0, duong: 0, le: 21 }, MAU_PHAO = [['#ffd76a', '#fff6d0'], ['#ff5a5f', '#ffd0c2'], ['#5fd0ff', '#e6faff'], ['#7ef29a', '#f0ffe0'], ['#d58bff', '#ffe3ff']];
+let phao = [], phaoT = 0;
+const coPhao = () => DIP in PHAO && mod(gio() - PHAO[DIP], 24) < 1;
+function vePhao(dt, cx, cy) {
+  if (coPhao() && (phaoT -= dt) < 0) { phaoT = calm ? 1.6 : .3 + Math.random() * .4; phao.push({ x: cx + (Math.random() - .5) * W / Z * .85, y: cy - H / Z * (.2 + Math.random() * .24), t: 0, m: Math.random() * MAU_PHAO.length | 0, r: 120 + Math.random() * 90, k: Math.random() * 3 | 0, g: Math.random() * 6 }); }
+  phao = phao.filter(p => (p.t += dt) < 2.4); if (!phao.length) return;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const p of phao) {
+    const [mau, sang] = MAU_PHAO[p.m];
+    if (p.t < .5) { const f = 1 - p.t / .5, y = p.y + f * f * 210; g.globalAlpha = .8; g.strokeStyle = sang; g.lineWidth = 3; g.beginPath(); g.moveTo(p.x, y); g.lineTo(p.x, y + 26 * f + 4); g.stroke(); continue; } // vệt bay lên
+    const a = (p.t - .5) / 1.9, no = 1 - (1 - a) ** 4, mo = Math.min(1, (1 - a) * 1.6);
+    if (a < .5) { const q = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.7); q.addColorStop(0, mau); q.addColorStop(1, '#0000'); g.globalAlpha = (calm ? .15 : .5) * (1 - a * 2); g.fillStyle = q; g.fillRect(p.x - p.r * 2, p.y - p.r * 2, p.r * 4, p.r * 4); } // trời hừng lên
+    for (const [n, R, day] of p.k === 1 ? [[30, 1, .3], [18, .55, .3]] : p.k ? [[26, 1, .62]] : [[30, 1, .42], [22, .72, .4], [12, .4, .3]]) for (let i = 0; i < n; i++) { // k: 0 cúc tròn, 1 hai vòng, 2 liễu rủ
+      const h = p.g + i / n * Math.PI * 2, d = p.r * R * (.88 + (i * 7 % 5) * .05), rot = (p.k === 2 ? 95 : 42) * a * a, X = u => p.x + Math.cos(h) * d * u, Y = u => p.y + Math.sin(h) * d * u + rot * u;
+      g.globalAlpha = mo * (a > .55 && (i + (p.t * 14 | 0)) % 3 === 0 ? .25 : .9); g.strokeStyle = R < 1 ? sang : mau; g.lineWidth = 3.4; g.beginPath(); g.moveTo(X(Math.max(0, no - day)), Y(Math.max(0, no - day))); g.lineTo(X(no), Y(no)); g.stroke(); g.globalAlpha *= .22; g.lineWidth = 11; g.stroke(); g.globalAlpha /= .22; // tia kéo đuôi, gần tàn thì lấp lánh
+      g.fillStyle = sang; g.fillRect(X(no) - 3, Y(no) - 3, 6, 6);
+    }
+  }
+  g.restore();
+}
 function draw(now) {
   const [cx, cy] = proj(me.x, me.y), [offX, offY] = camera();
   moDt = Math.min(.1, (now - moT) / 1000); moT = now;
@@ -2356,7 +2377,7 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     for (const [x, y] of lit2) glow(x, y, 46, 'am', .7);
     dusk(cx, cy, offX, offY);
   }
-  lit2.length = 0;
+  lit2.length = 0; vePhao(paused ? 0 : moDt, cx, cy);
   // bong bóng vẽ sau cùng để không bị nhà hay xe che
   for (const o of list) if (o.e) bubble(o.x, o.y - 84 * NGUOI + Math.sin(now / 250) * 2, o.e);
   let caoBao = ''; // dòng báo nằm trên đồng hồ tốc độ, khỏi đè lên nhau
