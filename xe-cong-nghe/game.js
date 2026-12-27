@@ -665,11 +665,12 @@ function oGa(k, i, j) {
   oGaDa.set(id, o); return o;
 }
 // Nhà, xe hàng, cây của khu (i, j) với chỗ đứng trên màn hình, để biết nó che chỗ nào
+const HE = 1.6;                                                   // Dãy nhà lùi vô cách lề đường bấy nhiêu ô: chậu hoa, đồ lễ, bàn ghế nằm sát nhà, phía ngoài còn trống lối đi bộ
 function vatCao(i, j) {
   const X0 = start(0, i) + wide(0, i), Y0 = start(1, j) + wide(1, j), dai = PY - ROAD, A = alley(i, j), l = [], them = (x, y, k, o) => { const [sx, sy] = proj(X0 + x, Y0 + y); l.push({ k, sx, sy, ...o }); };
   for (let q = 0; q < 8; q++) if (q !== A) {
     const k = lotAt(i, j, q), x = 4 + q * 3;
-    if (k >= 0) isHouse(k) ? them(x + (k in BIG ? 3 : 0), dai - 1, k) : them(x - 1.2, dai - 1.3, k);
+    if (k >= 0) isHouse(k) ? them(x + (k in BIG ? 3 : 0), dai - HE, k) : them(x - 1.2, dai - HE - .3, k);
   }
   for (const n of nhaThem(i, j)) them(n.x - wide(0, i), n.y, n.k, { phai: n.phai, cao: n.lung !== undefined && CAO[n.lung] });
   return l;
@@ -765,12 +766,12 @@ function nhaThem(i, j) {
     const co = [lotAt(i - 1, j, 6), lotAt(i - 1, j, 7), lotAt(i, j, 0), lotAt(i, j, 1)];
     for (let n = 0; n < 2; n++) {
       let m = h(30 + n) % LIEN.length; while (co.includes(LIEN[m])) m = (m + 1) % LIEN.length; co.push(LIEN[m]); const x = 2.5 + n * 3;
-      l.push({ x, y: SAU, w: 3, k: 32, lung: THAP[h(36 + n) % 3], on: h(38 + n) % 2, chau: h(40 + n) % 6 }, { x, y: dai - 1, w: 3, k: LIEN[m], on: h(32 + n) % 5 < 3 || !!SHOP[LIEN[m]], chau: n ? h(34) % 6 : -1 }); // căn đầu đứng sau bảng tên đường, không để chậu che chữ
+      l.push({ x, y: SAU, w: 3, k: 32, lung: THAP[h(36 + n) % 3], on: h(38 + n) % 2, chau: h(40 + n) % 6 }, { x, y: dai - HE, w: 3, k: LIEN[m], on: h(32 + n) % 5 < 3 || !!SHOP[LIEN[m]], chau: n ? h(34) % 6 : -1 }); // căn đầu đứng sau bảng tên đường, không để chậu che chữ
     }
   }
-  if (!xayKin(i + 1, j) && ho(qx - 3.4, qx)) for (let r = 0, n = h(1) % QUAY.length; r < 3; r++) if ((r || !panel(i, j)) && h(50 + r) % 6) { // mặt phải: quán, nhà quay ra phố dọc
+  if (!xayKin(i + 1, j) && ho(qx - HE - 2.4, qx)) for (let r = 0, n = h(1) % QUAY.length; r < 3; r++) if ((r || !panel(i, j)) && h(50 + r) % 6) { // mặt phải: quán, nhà quay ra phố dọc
     n = (n + 5) % QUAY.length; for (let q = 0; q < 8; q++) while (lotAt(i, j, q) === QUAY[n]) { n = (n + 5) % QUAY.length; q = 0; }
-    l.push({ x: qx - 1, y: DOC[r], w: 2, k: QUAY[n], phai: true, on: h(54 + r) % 5 < 3 || !!SHOP[QUAY[n]], chau: h(58 + r) % 6, co: h(62 + r) % 5 < 2 ? 1 + h(66 + r) % 1000 : 0 });
+    l.push({ x: qx - HE, y: DOC[r], w: 2, k: QUAY[n], phai: true, on: h(54 + r) % 5 < 3 || !!SHOP[QUAY[n]], chau: h(58 + r) % 6, co: h(62 + r) % 5 < 2 ? 1 + h(66 + r) % 1000 : 0 });
   }
   if (!xayKin(i, j) && ho(wx, wx + SAU + .4)) for (let r = 0; r < 3; r++) if (h(70 + r) % 5) l.push({ x: wx + SAU, y: DOC[r], w: 2, k: 32, phai: true, lung: r ? (h(7) + r) % 6 : 4, on: h(74 + r) % 2, chau: h(78 + r) % 6 }); // mặt trái: thấy lưng nhà; căn sát góc là căn thấp nhất để không che đèn
   for (let q = 2; q < 6; q++) if (h(10 + q) % 7 === 0 && ho(wx + 1 + q * 3, wx + 4 + q * 3)) { l.push({ x: wx + 4 + q * 3, y: SAU, w: 3, k: 32, lung: THAP[h(20) % 3], on: h(21) % 2, chau: h(22) % 6 }); break; }
@@ -2185,7 +2186,7 @@ function draw(now) {
   const oDat = []; veSong(R + 4, list, vis);
   for (let i = i0 - ni; i <= i0 + ni; i++) for (let j = j0 - nj; j <= j0 + nj; j++) {
     if (song(j)) continue;
-    const X0 = start(0, i), Y0 = start(1, j), wx = wide(0, i), wy = wide(1, j), qx = PX - ROAD + wx, qy = PY - ROAD + wy;
+    const X0 = start(0, i), Y0 = start(1, j), wx = wide(0, i), wy = wide(1, j), qx = PX - ROAD + wx, qy = PY - ROAD + wy, qn = qy - HE;
     const [mx, my] = proj(X0 + qx / 2, Y0 + qy / 2), hw = (qx + qy) * HX / 2, hh = (qx + qy) * HY / 2, [gx, gy] = proj(X0, Y0);
     if (!vis(mx, my, hw, hh + 600)) continue;
     g.drawImage(ground[+big(0, i)][+big(1, j)], Math.round(gx - qy * HX), Math.round(gy)); oDat.push([i, j]);
@@ -2217,13 +2218,13 @@ function draw(now) {
     const string = (ax, ay, bx, by, h, n) => { const a = proj(ax, ay), b = proj(bx, by), m = (a[0] + b[0]) / 2, k = (a[1] + b[1]) / 2; a[1] -= h; b[1] -= h; if (vis(m, k, 160, 260)) list.push({ d: (ax + ay + bx + by) / 2, a, b, n, seed: n + i & 3 }); };
     // trong hẻm: giăng giữa hai vách nhà; ngang phố nhỏ: chữ chi từ cột đèn bên này sang cột đèn bên kia (đầu nào không có cột thì thôi)
     const solid = q => { const k = lotAt(i, j, q); return k >= 0 ? isHouse(k) : q > 0 && lotAt(i, j, q - 1) in BIG; };
-    if (A >= 0 && hash(i, j, 98) % 3 && solid(A - 1) && solid(A + 1)) for (let k = 0; k < 2; k++) string(AX, Y0 + qy - 1.5 - k, AX + 3, Y0 + qy - (k % 2 ? 1.1 : 1.9) - k, 84, 6);
+    if (A >= 0 && hash(i, j, 98) % 3 && solid(A - 1) && solid(A + 1)) for (let k = 0; k < 2; k++) string(AX, Y0 + qn - .5 - k, AX + 3, Y0 + qn - (k % 2 ? .1 : .9) - k, 84, 6);
     if (wy === ROAD && hash(i, j, 99) % 3 === 0) {
       const B = alley(i, j - 1), BX = wx + 1 + B * 3, post = (n, f) => { const x = wx + 3.2 + n * 6.4 + f * 3.2, a = f ? A : B, ax = f ? AX - X0 : BX; return x > qx - 1 || a >= 0 && x > ax - .3 && x < ax + 3.3 ? null : [X0 + x, Y0 + (f ? wy + .25 : -.25)]; };
       for (let n = 0; n < 4; n++) for (const [a, b] of [[post(n, 0), post(n, 1)], [post(n + 1, 0), post(n, 1)]]) if (a && b) string(...a, ...b, 112, 9);
     }
     const PW = powerX(i, j); if (PW != null) {
-      const Y = Y0 + qy - .5, [sx, sy] = proj(PW, Y); if (vis(sx, sy, 60, 230)) list.push({ d: PW + Y, sx, sy, pw: hash(i, j, 87) % 3 });
+      const Y = Y0 + qn + .5, [sx, sy] = proj(PW, Y); if (vis(sx, sy, 60, 230)) list.push({ d: PW + Y, sx, sy, pw: hash(i, j, 87) % 3 });
       const R = powerX(i + 1, j); if (R != null) for (const o of wireParts(PW, R, Y)) if (vis(...o.wire[3][1], 80, 80)) list.push(o);
     }
     if (panel(i, j)) { const [sx, sy] = proj(X0 + qx - 3.2, Y0 + wy + 2.4); if (vis(sx, sy, 120, 130)) list.push({ d: X0 + qx + Y0 + wy - .8, sx, sy, kind: 1, tilt: -.5, text: panel(i, j) }); }
@@ -2244,13 +2245,13 @@ function draw(now) {
     for (let X = wx + 4, q = 0; X <= qx - 1; X += 3, q++) {
       if (q === A) continue;
       const k = lotAt(i, j, q);
-      let nha = null; if (k >= 0 && isHouse(k)) nha = put(X0 + X + (k in BIG ? 3 : 0), Y0 + qy - 1, k, SHOP[k] || k !== 36 && k !== 46 && k !== TRUONG && hash(i * 8 + q, j, 90) % 5 < 3); else if (k >= 0) nha = put(X0 + X - 1.2, Y0 + qy - 1.3, k);
-      if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const hx = X + (k in BIG ? 3 : 0), [nx, ny] = proj(X0 + hx, Y0 + qy - 1), [sx, sy] = proj(X0 + X - 2.93, Y0 + qy - .95); if (vis(sx, sy, 90, 260)) list.push({ d: X0 + X + Y0 + qy - 3.45, sx, sy: sy - (HOOK[k] || 155), flag: 1 + hash(i * 8 + q, j, 96) % 1000, nha: { k, d: X0 + hx + Y0 + qy - 3.5, sx: nx, sy: ny } }); }
+      let nha = null; if (k >= 0 && isHouse(k)) nha = put(X0 + X + (k in BIG ? 3 : 0), Y0 + qn, k, SHOP[k] || k !== 36 && k !== 46 && k !== TRUONG && hash(i * 8 + q, j, 90) % 5 < 3); else if (k >= 0) nha = put(X0 + X - 1.2, Y0 + qn - .3, k);
+      if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const hx = X + (k in BIG ? 3 : 0), [nx, ny] = proj(X0 + hx, Y0 + qn), [sx, sy] = proj(X0 + X - 2.93, Y0 + qn + .05); if (vis(sx, sy, 90, 260)) list.push({ d: X0 + X + Y0 + qn - 2.45, sx, sy: sy - (HOOK[k] || 155), flag: 1 + hash(i * 8 + q, j, 96) % 1000, nha: { k, d: X0 + hx + Y0 + qn - 2.5, sx: nx, sy: ny } }); }
 const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
-      if (m && !(m < 0 && q && potAt(i, j, q - 1, A) > 0)) { const [sx, sy] = proj(X0 + X - (m < 0 ? 2.75 : .25), Y0 + qy - .62); if (vis(sx, sy, 50, 90)) list.push({ d: X0 + X + Y0 + qy + Math.max(m < 0 ? -3.37 : -.87, k in BIG ? -.48 : -3.44), sx, sy, nha, pot: Math.abs(m) - 1, dip: deco && hash(i * 8 + q, j, 88) % 5 < 4 ? 1 + (q + hash(i, j, 91)) % 4 : 0 }); }
+      if (m && !(m < 0 && q && potAt(i, j, q - 1, A) > 0)) { const [sx, sy] = proj(X0 + X - (m < 0 ? 2.75 : .25), Y0 + qn + .38); if (vis(sx, sy, 50, 90)) list.push({ d: X0 + X + Y0 + qn + Math.max(m < 0 ? -2.37 : .13, k in BIG ? .52 : -2.44), sx, sy, nha, pot: Math.abs(m) - 1, dip: deco && hash(i * 8 + q, j, 88) % 5 < 4 ? 1 + (q + hash(i, j, 91)) % 4 : 0 }); }
       // quán trà đá và xe hủ tiếu luôn có bộ bàn ghế nhựa bên cạnh
-      if (k === TEA) put(X0 + X - .5, Y0 + qy - .1, TABLE, 0, { nha });
-      if (k === NOODLE) put(X0 + X - .35, Y0 + qy - .3, TABLE, 0, { nha });
+      if (k === TEA) put(X0 + X - .5, Y0 + qn + .9, TABLE, 0, { nha });
+      if (k === NOODLE) put(X0 + X - .35, Y0 + qn + .7, TABLE, 0, { nha });
     }
   }
   if (wet > 0) veUot(oDat, vis);
