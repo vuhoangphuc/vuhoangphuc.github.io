@@ -557,7 +557,7 @@ function say(t) { $('msg').textContent = t; $('msg').classList.add('on'); msgT =
 // 4 làn, đi bên phải. h: hướng màn hình; lane: vị trí ngang trong lòng đường
 const LANES = [{ h: Math.PI / 4, ax: 0, s: 1, lane: 3.75 }, { h: -3 * Math.PI / 4, ax: 0, s: -1, lane: 1.25 }, { h: 3 * Math.PI / 4, ax: 1, s: 1, lane: 1.25 }, { h: -Math.PI / 4, ax: 1, s: -1, lane: 3.75 }];
 // Vị trí ngang của làn trong lòng đường rộng w; đường lớn có thêm làn trong dành cho ô tô, xe máy đi làn ngoài
-const laneAt = (L, w, auto) => L.lane > 2.5 ? (auto ? w / 2 + 1.25 : w - 1.25) : auto ? w / 2 - 1.25 : 1.25;
+const laneAt = (L, w, auto) => L.lane > 2.5 ? (auto ? w / 2 + (w > ROAD ? 1.25 : .9) : w - 1.25) : auto ? w / 2 - (w > ROAD ? 1.25 : .9) : 1.25; // đường nhỏ thì ô tô nép về tim đường, chừa lối bên lề cho xe máy
 const across = c => {
   const k = c.L.ax ? 0 : 1, i = near(k, c.L.ax ? c.x : c.y), w = wide(k, i), v = c.L.ax ? c.y : c.x, j = near(1 - k, v);
   return start(k, i) + laneAt(c.L, w, c.auto) + ((c.trong || 0) + (c.ne || 0) + (c.lang > clock ? Math.sin(clock * 3) * .35 : 0)) * (c.L.lane > 2.5 ? -1 : 1); // trong: lệch vào phía tim đường khi đi hàng đôi; lang: đang lạng qua lạng lại; ne: chỗ đang chen trong làn
@@ -1310,6 +1310,16 @@ function goTo(o, x, y, gap, v, dt) {
   if (o.L) o.h = turn(o.h, Math.atan2(o.dy, o.dx) + Math.PI / 4, 7 * dt); else o.gait = (o.gait + go * 3.2) % 6; // 6 khung là hai bước, khoảng 1,9 ô
   return false;
 }
+// Xe trước xe sau khi vẽ: ô tô dài nên không so tâm được, xe chạy cạnh hông thì bên nào gần mắt hơn nằm trên
+function lopXe() {
+  const ds = [...cars, ...(playing ? [me] : [])].filter(c => !(c.fall > 0) && !(c === me && me.down)), m = new Map(ds.map(c => [c, c.x + c.y])), oto = [];
+  for (const c of [...ds.filter(c => c.auto && c !== me), ...ds.filter(c => !c.auto || c === me)]) {
+    const to = c !== me && c.auto;
+    for (const o of oto) { const ax = o.L.ax, doc = Math.abs(ax ? c.y - o.y : c.x - o.x), n = ax ? c.x - o.x : c.y - o.y; if (doc < 1.3 * long(o) + (to ? 1.3 * long(c) : .8) && Math.abs(n) > .5 && Math.abs(n) < 2.6) m.set(c, n > 0 ? Math.max(m.get(c), m.get(o) + .01) : Math.min(m.get(c), m.get(o) - .01)); }
+    if (to) oto.push(c);
+  }
+  return m;
+}
 // Khoảng cách từ mình tới xe: ô tô tính tới thân xe chứ không phải tới tâm
 const distTo = c => {
   const a = Math.abs(c.L?.ax ? c.y - me.y : c.x - me.x), b = Math.abs(c.L?.ax ? c.x - me.x : c.y - me.y);
@@ -1482,12 +1492,12 @@ function canFlip(c, L) {
 // Đang quay đầu mà có xe ngay trước mũi
 const noseHit = c => { const [x, y] = step(c.h, 1.1); return cars.some(o => { const a = Math.abs(o.L.ax ? o.y - c.y - y : o.x - c.x - x), b = Math.abs(o.L.ax ? o.x - c.x - x : o.y - c.y - y); return o !== c && !(o.fall > 0) && a < (o.auto ? 1.7 : .9) && b < (o.auto ? .9 : .5); }); };
 // Xe máy chọn chỗ trong làn (lệch vào phía tim đường bao nhiêu): chỗ nào phía trước trống xa nhất thì chen qua. Nhờ vậy xe vượt nhau trong làn, tới đèn đỏ thì dàn ngang lấp chỗ trống
-const CHO = [-.8, 0, .8], CHO_LON = [-.8, 0, .75, 1.5];
+const CHO = [-.85, 0, .8], CHO_LON = [-.8, 0, .75, 1.4];
 function chen(c, dt) {
   if (c.auto || c.ban || c.bend || c.turn || c.dodge != null) return;
   if ((c.neT = (c.neT || 0) - dt) > 0) return; c.neT = .25;
   const k = c.L.ax ? 'x' : 'y', m = c.L.ax ? 'y' : 'x', r = near(c.L.ax ? 0 : 1, c[k]), chieu = c.L.lane > 2.5 ? -1 : 1, giua = start(c.L.ax ? 0 : 1, r) + laneAt(c.L, wide(c.L.ax ? 0 : 1, r), 0), o0 = (c[k] - giua) * chieu;
-  const canh = [...cars, ...(playing ? [me] : [])].filter(o => o !== c && !(o.fall > 0)).map(o => ({ d: (o[m] - c[m]) * c.L.s, n: (o[k] - giua) * chieu, r: o.auto ? .78 : .6, a: o.auto ? 1.3 * long(o) : 0 })).filter(o => o.d > -3 && o.d < 7 && Math.abs(o.n) < 3.5);
+  const canh = [...cars, ...(playing ? [me] : [])].filter(o => o !== c && !(o.fall > 0)).map(o => ({ d: (o[m] - c[m]) * c.L.s, n: (o[k] - giua) * chieu, r: o.auto ? 1 : .6, a: o.auto ? 1.3 * long(o) : 0 })).filter(o => o.d > -3 && o.d < 7 && Math.abs(o.n) < 3.5);
   const xa = q => { let d = 6; for (const o of canh) if (o.d > 0 && Math.abs(o.n - q) < o.r) d = Math.min(d, o.d - o.a); return d; };
   const lot = q => !canh.some(o => o.d > -1.3 - o.a && o.d < 1.3 + o.a && (Math.abs(o.n - q) < o.r || (o.n - o0) * (o.n - q) < 0)); // sát bên có xe thì không cắt ngang
   const ds = big(c.L.ax ? 0 : 1, r) ? CHO_LON : CHO, nha = ds[c.id % ds.length], nay = xa(c.ne || 0);
@@ -1622,7 +1632,7 @@ function update(dt) {
   for (const p of peds) if (!lying(p, dt) && !stays(p)) { walk(p, dt); if (!p.pet) grudge(p, 1.3, dt); }
   const front = (c, o) => {                                      // o nằm ngay trước mũi xe c
     const d = ((c.L.ax ? o.y - c.y : o.x - c.x)) * c.L.s, side = Math.abs(c.L.ax ? o.x - c.x : o.y - c.y);
-    if (o.L ? o.L.ax === c.L.ax : o === me && Math.abs(Math.cos(o.h - c.L.h)) > .7) return d > 0 && d < 1.6 + .3 * c.v + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 2.1 : c.auto || o.auto ? .78 : .5); // cùng chiều đường: bám sát đuôi, lệch nhau nửa ô là lọt
+    if (o.L ? o.L.ax === c.L.ax : o === me && Math.abs(Math.cos(o.h - c.L.h)) > .7) return d > 0 && d < 1.6 + .3 * c.v + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 1.6 : c.auto || o.auto ? .95 : .5); // cùng chiều đường: bám sát đuôi, lệch nhau nửa ô là lọt
     return d > 0 && d < 2.6 + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 2.1 : c.auto || o.auto ? 1.3 : 1); // hai ô tô: tính đủ bề ngang, để xe đang lách không chui vào xe trước
   };
   for (const c of cars) {
@@ -1669,7 +1679,7 @@ function update(dt) {
       if (Math.abs(e) < .5 && Math.cos(c.h - c.L.h) > .92) c.bend = 0;
     } else {                                                      // lách sang bên rồi về lại làn; đầu xe chếch theo cho dễ nhìn
       const e = (c.dodge ?? c.slip ?? across(c)) - c[k], most = Math.max(.9 * c.v, c.slip != null ? .7 : c.ne ? .45 : 0) * dt;
-      const ke = !c.auto && Math.abs(e) > .02 && cars.some(o => { const n = (o[k] - c[k]) * Math.sign(e), d = Math.abs(c.L.ax ? o.y - c.y : o.x - c.x); return o !== c && o !== c.ban && !(o.fall > 0) && o.L.ax === c.L.ax && n > 0 && n < (o.auto ? .74 : .55) && d < (o.auto ? 1.3 * long(o) + .7 : 1.1); }); // sát hông có xe thì khoan tấp qua
+      const ke = !c.auto && Math.abs(e) > .02 && cars.some(o => { const n = (o[k] - c[k]) * Math.sign(e), d = Math.abs(c.L.ax ? o.y - c.y : o.x - c.x); return o !== c && o !== c.ban && !(o.fall > 0) && o.L.ax === c.L.ax && n > 0 && n < (o.auto ? .98 : .55) && d < (o.auto ? 1.3 * long(o) + .7 : 1.1); }); // sát hông có xe thì khoan tấp qua
       if (!ke) c[k] += Math.max(-most, Math.min(most, e));
       c.h = turn(c.h, c.L.h + (Math.abs(e) > .2 && c.v > .2 ? .6 * Math.sign(e) * (c.L.ax ? -f : f) : 0), 5 * dt);
     }
@@ -2272,12 +2282,13 @@ const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
     g.lineWidth = 5; g.strokeStyle = `rgb(${c})`; g.beginPath(); g.ellipse(x, y, r, r / 2, 0, 0, 7); g.stroke();
     g.fillStyle = `rgba(${c},.28)`; g.fill();
   }
+  const lop = lopXe();
   for (const c of cars) {
-    list.push({ d: c.x + c.y, c }); if (!(c.fall > 0)) continue;
+    list.push({ d: lop.get(c) ?? c.x + c.y, c }); if (!(c.fall > 0)) continue;
     const flip = Math.cos(c.fh) < 0; list.push({ d: c.fx + c.fy + .01, fell: c, pic: c.cop ? [falls2, 4, 1] : [c.dye ? dyed.falls2 : falls2, c.k < 12 ? c.k : c.k + 1, 0], flip });
     if (!c.cop && (c.k === 1 || c.k === 4 || c.k === 11 || c.k === 15)) list.push({ d: c.x + c.y + .8, fell: { fx: c.x + .9, fy: c.y - .1, fall: c.fall }, pic: c.k === 15 ? [falls2, 14, 1] : c.k === 11 ? [falls2, 12, 0] : [falls2, c.k === 1 ? 6 : 7, 1], flip: !flip }); // cô ngồi sau của xe xanh lá và xanh dương
   }
-  if (me.down) list.push({ d: me.x + me.y, pose: 1 }, { d: me.rx + me.ry + .01, rider: 1 }, ...(order.on && order.ride ? [{ d: me.px + me.py + .02, guest: 1 }] : [])); else list.push({ d: me.x + me.y, c: me });
+  if (me.down) list.push({ d: me.x + me.y, pose: 1 }, { d: me.rx + me.ry + .01, rider: 1 }, ...(order.on && order.ride ? [{ d: me.px + me.py + .02, guest: 1 }] : [])); else list.push({ d: lop.get(me) ?? me.x + me.y, c: me });
   for (const b of bits) list.push({ d: b.x + b.y + (b.k === BURST ? 3 : 0), bit: b });
   const stand = (n, e) => { const [x, y] = proj(n.cx, n.cy); if (vis(x, y, 60, 150)) list.push({ d: n.cx + n.cy, stand: n, x, y, e }); };
   for (const n of npcs) stand(n, n.t > 0 && n.e);
