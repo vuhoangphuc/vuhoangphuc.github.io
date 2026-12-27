@@ -1840,23 +1840,25 @@ function veSoi(posts) {
   for (const o of posts) if (o.on >= 0) { const m = o.flip ? -1 : 1, c = GLOW[['do', 'vang', 'la'][o.on]]; g.drawImage(c, o.sx + 10 * m - 13, o.sy - 6, 26, 74); }
   g.restore();
 }
-// Kính ướt: sương mỏng ở rìa, vài giọt đọng rồi tuột xuống, giữa màn hình để trống cho dễ nhìn đường
+// Kính ướt: sương mỏng sát rìa, nhiều giọt đọng rồi tuột xuống, giữa màn hình để trống cho dễ nhìn đường
 function veKinh() {
   if (fogArt) { g.globalAlpha = wet * (.45 - .2 * dark()); g.drawImage(fogArt, 0, 0, W, H); }
-  if (dropArt) for (let n = 0; n < 20; n++) {
+  if (dropArt) for (let n = 0; n < 110; n++) {
     const T = 5 + hash(n, 0, 161) % 60 / 10, c = calm ? n * 7 : clock / T + hash(n, 1, 161) % 97 / 97, v = Math.floor(c), t = calm ? .4 : c - v;
-    const x = hash(n, v, 162) % 1000 / 1000 * W, y0 = hash(n, v, 163) % 1000 / 1000 * H, xa = Math.min(1, Math.hypot(x / W - .5, y0 / H - .5) * 2.2), r = 6 + hash(n, v, 164) % 9, chay = n % 3 ? 0 : Math.max(0, t - .55) / .45;
-    if (xa < 1) continue;
-    const k = chay ? 3 : hash(n, v, 165) % 3, s = r * 2 * Math.min(1, t * 8), y = y0 + chay * chay * H * .3; g.globalAlpha = wet * Math.min(1, (1 - t) * 6) * .6;
+    const x = hash(n, v, 162) % 1000 / 1000 * W, y0 = hash(n, v, 163) % 1000 / 1000 * H, xa = Math.min(1, Math.hypot(x / W - .5, y0 / H - .5) * 2.2), r = ((n % 4 ? 5 : 11) + hash(n, v, 164) % 9) * xa, chay = n % 3 ? 0 : Math.max(0, t - .55) / .45;
+    if (xa < .6) continue;
+    const k = chay ? 3 : hash(n, v, 165) % 3, s = r * 2 * Math.min(1, t * 8), y = y0 + chay * chay * H * .3; g.globalAlpha = wet * Math.min(1, (1 - t) * 6);
     g.drawImage(dropArt, k * 96, 0, 96, 96, x - s / 2, y - s / 2, s, s);
   }
   g.globalAlpha = 1;
 }
+// Bóng đổ viền mềm: chồng sáu lớp mỏng, lớp ngoài rộng hơn
+function bongMem(mau, hinh) { g.fillStyle = mau; for (let k = .7; k < 1.25; k += .1) { g.beginPath(); hinh(k); g.fill(); } }
 function drawAuto(b, x, y) {
   g.save(); g.translate(x, y); g.scale(long(b), long(b));
-  g.fillStyle = 'rgba(25,20,35,.42)'; g.beginPath();
-  for (const [a, c] of [[-1.7, -.8], [1.7, -.8], [1.7, .8], [-1.7, .8]]) { const [p, q] = b.L.ax ? proj(c, a) : proj(a, c); g.lineTo(p + 4, q + 3); }
-  g.fill(); if (b.L.ax ? b.L.s > 0 : b.L.s < 0) g.scale(-1, 1);
+  const nho = b.auto === 2 ? .8 : 1; // xe nhỏ (mẫu 2) gầm ngắn hơn
+  bongMem('rgba(25,20,35,.06)', k => { for (const [a, c] of [[-1.7, -.8], [1.7, -.8], [1.7, .8], [-1.7, .8]]) { const [p, q] = b.L.ax ? proj(c, a) : proj(a, c); g.lineTo(p * nho * k, q * nho * k + 3); } });
+  if (b.L.ax ? b.L.s > 0 : b.L.s < 0) g.scale(-1, 1);
   // o_to.webp: ô 400x335 xếp 10 cột; mỗi xe 12 ô: chạy về phía mình (4 bánh quay, bẻ lái trái, phải) rồi chạy ra xa (như trên)
   const f = (b.L.ax ? b.L.s > 0 : b.L.s < 0) ? 1 : 0, sau = b.L.s > 0 ? 0 : 1, d = (b.steer || 0) * (f ? -1 : 1), n = (b.auto - 1) * 12 + sau * 6 + (Math.abs(d) > .15 ? d > 0 ? 5 : 4 : (b.roll || 0) / (Math.PI / 2) & 3), m = b.auto - 10;
   const ve = (t, q) => g.drawImage(t, q % 10 * ACELL, (q / 10 | 0) * 335, ACELL, 335, -ACELL / 4, 3 - ACELL * .31, ACELL / 2, 167.5); // tâm xe ở (.5, .62) của ô 400x400 gốc, đã cắt 6 điểm trên cùng
@@ -1881,8 +1883,7 @@ function drawBike(b, x, y) {
     glow.addColorStop(0, red ? 'rgba(255,50,40,.6)' : 'rgba(50,120,255,.65)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow; g.beginPath(); g.ellipse(x, y, 62, 34, 0, 0, 7); g.fill();
   }
-  g.fillStyle = 'rgba(25,20,35,.42)'; g.beginPath();
-  g.ellipse(x + 5, y + 2, row === 0 || row === 4 ? 18 : 36, row === 0 || row === 4 ? 20 : 11, row === 2 || row === 0 || row === 4 ? 0 : flip ? -.46 : .46, 0, 7); g.fill();
+  bongMem('rgba(25,20,35,.07)', k => g.ellipse(x + 3, y + 2, (row === 0 || row === 4 ? 18 : 36) * k, (row === 0 || row === 4 ? 20 : 11) * k, row === 2 || row === 0 || row === 4 ? 0 : flip ? -.46 : .46, 0, 7));
   g.save(); g.translate(x, y + ha); if (flip) g.scale(-1, 1);
   if (!b.down && b.hurt && (b.hurt * 10 | 0) % 2) g.globalAlpha = .35;
   if (b === me) { g.translate(0, -(me.lift || 0)); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); drawMe(g, row, order, row > 0 && row < 4 ? wheelCol(me, row, flip) : undefined); }

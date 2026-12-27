@@ -1840,23 +1840,25 @@ function veSoi(posts) {
   for (const o of posts) if (o.on >= 0) { const m = o.flip ? -1 : 1, c = GLOW[['do', 'vang', 'la'][o.on]]; g.drawImage(c, o.sx + 10 * m - 13, o.sy - 6, 26, 74); }
   g.restore();
 }
-// Kính ướt: sương mỏng ở rìa, vài giọt đọng rồi tuột xuống, giữa màn hình để trống cho dễ nhìn đường
+// Kính ướt: sương mỏng sát rìa, nhiều giọt đọng rồi tuột xuống, giữa màn hình để trống cho dễ nhìn đường
 function veKinh() {
   if (fogArt) { g.globalAlpha = wet * (.45 - .2 * dark()); g.drawImage(fogArt, 0, 0, W, H); }
-  if (dropArt) for (let n = 0; n < 20; n++) {
+  if (dropArt) for (let n = 0; n < 110; n++) {
     const T = 5 + hash(n, 0, 161) % 60 / 10, c = calm ? n * 7 : clock / T + hash(n, 1, 161) % 97 / 97, v = Math.floor(c), t = calm ? .4 : c - v;
-    const x = hash(n, v, 162) % 1000 / 1000 * W, y0 = hash(n, v, 163) % 1000 / 1000 * H, xa = Math.min(1, Math.hypot(x / W - .5, y0 / H - .5) * 2.2), r = 6 + hash(n, v, 164) % 9, chay = n % 3 ? 0 : Math.max(0, t - .55) / .45;
-    if (xa < 1) continue;
-    const k = chay ? 3 : hash(n, v, 165) % 3, s = r * 2 * Math.min(1, t * 8), y = y0 + chay * chay * H * .3; g.globalAlpha = wet * Math.min(1, (1 - t) * 6) * .6;
+    const x = hash(n, v, 162) % 1000 / 1000 * W, y0 = hash(n, v, 163) % 1000 / 1000 * H, xa = Math.min(1, Math.hypot(x / W - .5, y0 / H - .5) * 2.2), r = ((n % 4 ? 5 : 11) + hash(n, v, 164) % 9) * xa, chay = n % 3 ? 0 : Math.max(0, t - .55) / .45;
+    if (xa < .6) continue;
+    const k = chay ? 3 : hash(n, v, 165) % 3, s = r * 2 * Math.min(1, t * 8), y = y0 + chay * chay * H * .3; g.globalAlpha = wet * Math.min(1, (1 - t) * 6);
     g.drawImage(dropArt, k * 96, 0, 96, 96, x - s / 2, y - s / 2, s, s);
   }
   g.globalAlpha = 1;
 }
+// Bóng đổ viền mềm: chồng sáu lớp mỏng, lớp ngoài rộng hơn
+function bongMem(mau, hinh) { g.fillStyle = mau; for (let k = .7; k < 1.25; k += .1) { g.beginPath(); hinh(k); g.fill(); } }
 function drawAuto(b, x, y) {
   g.save(); g.translate(x, y); g.scale(long(b), long(b));
-  g.fillStyle = 'rgba(25,20,35,.42)'; g.beginPath();
-  for (const [a, c] of [[-1.7, -.8], [1.7, -.8], [1.7, .8], [-1.7, .8]]) { const [p, q] = b.L.ax ? proj(c, a) : proj(a, c); g.lineTo(p + 4, q + 3); }
-  g.fill(); if (b.L.ax ? b.L.s > 0 : b.L.s < 0) g.scale(-1, 1);
+  const nho = b.auto === 2 ? .8 : 1; // xe nhỏ (mẫu 2) gầm ngắn hơn
+  bongMem('rgba(25,20,35,.06)', k => { for (const [a, c] of [[-1.7, -.8], [1.7, -.8], [1.7, .8], [-1.7, .8]]) { const [p, q] = b.L.ax ? proj(c, a) : proj(a, c); g.lineTo(p * nho * k, q * nho * k + 3); } });
+  if (b.L.ax ? b.L.s > 0 : b.L.s < 0) g.scale(-1, 1);
   // o_to.webp: ô 400x335 xếp 10 cột; mỗi xe 12 ô: chạy về phía mình (4 bánh quay, bẻ lái trái, phải) rồi chạy ra xa (như trên)
   const f = (b.L.ax ? b.L.s > 0 : b.L.s < 0) ? 1 : 0, sau = b.L.s > 0 ? 0 : 1, d = (b.steer || 0) * (f ? -1 : 1), n = (b.auto - 1) * 12 + sau * 6 + (Math.abs(d) > .15 ? d > 0 ? 5 : 4 : (b.roll || 0) / (Math.PI / 2) & 3), m = b.auto - 10;
   const ve = (t, q) => g.drawImage(t, q % 10 * ACELL, (q / 10 | 0) * 335, ACELL, 335, -ACELL / 4, 3 - ACELL * .31, ACELL / 2, 167.5); // tâm xe ở (.5, .62) của ô 400x400 gốc, đã cắt 6 điểm trên cùng
@@ -1881,8 +1883,7 @@ function drawBike(b, x, y) {
     glow.addColorStop(0, red ? 'rgba(255,50,40,.6)' : 'rgba(50,120,255,.65)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow; g.beginPath(); g.ellipse(x, y, 62, 34, 0, 0, 7); g.fill();
   }
-  g.fillStyle = 'rgba(25,20,35,.42)'; g.beginPath();
-  g.ellipse(x + 5, y + 2, row === 0 || row === 4 ? 18 : 36, row === 0 || row === 4 ? 20 : 11, row === 2 || row === 0 || row === 4 ? 0 : flip ? -.46 : .46, 0, 7); g.fill();
+  bongMem('rgba(25,20,35,.07)', k => g.ellipse(x + 3, y + 2, (row === 0 || row === 4 ? 18 : 36) * k, (row === 0 || row === 4 ? 20 : 11) * k, row === 2 || row === 0 || row === 4 ? 0 : flip ? -.46 : .46, 0, 7));
   g.save(); g.translate(x, y + ha); if (flip) g.scale(-1, 1);
   if (!b.down && b.hurt && (b.hurt * 10 | 0) % 2) g.globalAlpha = .35;
   if (b === me) { g.translate(0, -(me.lift || 0)); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); drawMe(g, row, order, row > 0 && row < 4 ? wheelCol(me, row, flip) : undefined); }
@@ -2819,7 +2820,7 @@ batDich(); meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'o_to_2'].map(n => load(n + '.webp?1798351764'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'o_to_2'].map(n => load(n + '.webp?1798357586'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3, autos2] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = await nenLai(dye(ng, CELL, a => DYE.xe[a], CELL), ng); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
@@ -2827,7 +2828,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798351764'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798357586'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
