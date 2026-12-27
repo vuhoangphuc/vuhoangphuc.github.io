@@ -1726,9 +1726,9 @@ function update(dt) {
 
 // ---- Vẽ
 // Người chơi trên xe, trong ô CELL x CELL có gốc ở góc trái trên
-// xe16_*.webp: mỗi xe ba hàng 18 cột, ô = góc * 4 + nhịp bánh xe; từ ô 36 là bẻ lái: góc 0-5, mỗi góc một ô quẹo phải, một ô quẹo trái theo chiều hình
+// xe16_<xế>_<xe>.webp: ba hàng 18 cột, ô = góc * 4 + nhịp bánh xe; từ ô 36 là bẻ lái: góc 0-5, mỗi góc một ô quẹo phải, một ô quẹo trái theo chiều hình
 function drawMe(ctx, j, o, f = 0, who_ = who, pick_ = pick, hat_ = hat) {
-  if (!people[who_]) return;                                       // ảnh nhân vật đang tải
+  const anh = people[who_ * 8 + pick_]; if (!anh) return;                                       // ảnh nhân vật đang tải
   const [x, y, w] = DAU16[who_][j][pick_], cx = x + w / 2, row = HANG16[j], xuoi = row === 3 ? -1 : 1, cot = f < 0 ? 35 + j * 2 - f : j * 4 + f; // hàng 3 của khách, thùng, mũ quay mũi sang trái nên phải soi gương
   const soi = (x0, ve) => { ctx.save(); ctx.translate(x0, 0); ctx.scale(xuoi, 1); ve(); ctx.restore(); };
   const load = () => {
@@ -1748,7 +1748,7 @@ function drawMe(ctx, j, o, f = 0, who_ = who, pick_ = pick, hat_ = hat) {
   if (behind) load();
   const body = l => {                                             // đội mũ khác thì bỏ chỏm mũ gốc để mũ mới không phải phình ra che
     const t = hat_ ? y + Math.round(HEAD16[j] * (hat_ === 1 ? .54 : .42)) : 0;
-    ctx.drawImage(people[who_], cot % 18 * CELL + l, (pick_ * 3 + (cot / 18 | 0)) * CELL + t, CELL - l, CELL - t, l, t, CELL - l, CELL - t);
+    ctx.drawImage(anh, cot % 18 * CELL + l, (cot / 18 | 0) * CELL + t, CELL - l, CELL - t, l, t, CELL - l, CELL - t);
     if (hat_) soi(cx, () => drawHat(ctx, row, -w / 2, y, w, hat_));
   };
   body(0);
@@ -2565,11 +2565,11 @@ addEventListener('blur', () => { keys.clear(); release(); });
 addEventListener('resize', resize);
 
 // ---- Màn hình chọn người và xe
-// Ảnh nhân vật chỉ tải khi được chọn
+// Ảnh nhân vật trên từng chiếc xe chỉ tải khi được chọn
 const fetching = {};
-function meet(n) {
-  if (people[n] || fetching[n]) return;
-  fetching[n] = load(`xe16_${WHO[n].lai}.webp`).then(i => { people[n] = i; if (who === n && bikes) choose(0, 0, 0); if ($('info').textContent === tr('Đang tải hình…')) $('info').textContent = ''; }, e => { $('info').textContent = 'Mạng yếu, không tải được nhân vật.'; if (who === n) thuLai(() => { choose(0, 0, 0); }); }).finally(() => { delete fetching[n]; });
+function meet(ai, xe = pick) {
+  const n = ai * 8 + xe, dung = () => who === ai && pick === xe; if (people[n] || fetching[n]) return;
+  fetching[n] = load(`xe16_${WHO[ai].lai}_${xe}.webp`).then(i => { people[n] = i; if (dung() && bikes) choose(0, 0, 0); if ($('info').textContent === tr('Đang tải hình…')) $('info').textContent = ''; }, e => { $('info').textContent = 'Mạng yếu, không tải được nhân vật.'; if (dung()) thuLai(() => { choose(0, 0, 0); }); }).finally(() => { delete fetching[n]; });
 }
 function choose(dWho, dBike, dHat) {
   $('go').thu = null; who = mod(who + dWho, WHO.length); me.k = pick = mod(pick + dBike, RIDES.length); hat = mod(hat + dHat, HATS.length); meet(who);
@@ -2583,8 +2583,8 @@ function choose(dWho, dBike, dHat) {
   const r = rank(), up = RANKS[r + 1];
   $('rank').textContent = `${RANKS[r][0]}${save.stars.length ? ` · ${score().toFixed(1)}★` : ''} · Ví ${purse(save.wallet)}`;
   $('next').textContent = up ? `Lên ${up[0]}: ${Math.min(save.trips, up[1])}/${up[1]} chuyến, từ ${up[2]}★` : 'Bạn đã ở cấp cao nhất';
-  $('go').disabled = !people[who] || !own && save.wallet < price;
-  $('go').textContent = !people[who] ? 'Đang tải…' : own ? caDo() ? 'Chạy tiếp ca dở' : doXe(pick).hao >= HONG ? 'Xe hỏng, sửa đã' : 'Chạy' : save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`;
+  const co = people[who * 8 + pick]; $('go').disabled = !co || !own && save.wallet < price;
+  $('go').textContent = !co ? 'Đang tải…' : own ? caDo() ? 'Chạy tiếp ca dở' : doXe(pick).hao >= HONG ? 'Xe hỏng, sửa đã' : 'Chạy' : save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`;
   try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
 // Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT đứng gần hay xa tuỳ cảnh, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
@@ -2638,7 +2638,7 @@ function xetTT() {
 const THI = 5, homNay = () => new Date().toLocaleDateString('sv', { timeZone: 'Asia/Ho_Chi_Minh' }); // ai cũng tính theo giờ Việt Nam
 const gieo = chu => { let h = 2166136261; for (const c of chu) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 function vaoThi() {
-  if (playing || !people[who]) return; cat(); paused = false;
+  if (playing || !people[who * 8 + pick]) return; cat(); paused = false;
   thi = { luu: JSON.stringify(save), xe: pick, ngay: homNay(), tong: 0, xong: false };
   const thu = (new Date(thi.ngay).getUTCDay() + 6) % 7; Object.assign(save, { sky: 0, thu: 0, met: .05 }); Object.assign(save, { sky: wake(SANG()).sky, thu, met: .05, trips: 0, stars: [], xe: {}, hoc: 1, moc: MOC[0], day: { d: thu, q: [] }, dang: {} }); pick = me.k = START; order = goal = undefined;
   const ngau = Math.random, co = [W, H, Z]; [W, H, Z] = [390, 844, .63]; Math.random = gieo(thi.ngay); // cỡ màn cố định lúc ra đề, máy nào cũng ra cùng đề
@@ -2848,7 +2848,7 @@ $('go').onclick = () => {
   vaoCa(tiep);
 };
 function vaoCa(tiep) {
-  people = people.map((p, i) => i === who ? p : null);            // nhả bộ nhớ các nhân vật chỉ xem qua
+  people = people.map((p, i) => i === who * 8 + pick ? p : null);            // nhả bộ nhớ các nhân vật chỉ xem qua
   tiep ? chayTiep() : reset(); playing = true; tasks(); $('menu').hidden = true; $('hud').hidden = $('order').hidden = false; $('go').blur(); snd('start'); meet(who); ghiCa(); if (tiep) say('Chạy tiếp ca dở nào!'); else if (save.hoc || shift) say(save.met < .3 && night() && !shift ? THU[save.thu] + ' rồi, khoẻ re!' : night() && !shift ? 'Ca đêm! Giờ ngon, cước +25%' : ['Vào ca thôi!', 'Trời mưa, đường trơn! Giờ ngon +25%', 'Cao điểm, đông xe! Giờ ngon +25%'][shift]); }
 
 batDich(); meet(who);
