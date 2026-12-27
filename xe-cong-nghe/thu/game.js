@@ -560,7 +560,7 @@ const LANES = [{ h: Math.PI / 4, ax: 0, s: 1, lane: 3.75 }, { h: -3 * Math.PI / 
 const laneAt = (L, w, auto) => L.lane > 2.5 ? (auto ? w / 2 + 1.25 : w - 1.25) : auto ? w / 2 - 1.25 : 1.25;
 const across = c => {
   const k = c.L.ax ? 0 : 1, i = near(k, c.L.ax ? c.x : c.y), w = wide(k, i), v = c.L.ax ? c.y : c.x, j = near(1 - k, v);
-  return start(k, i) + laneAt(c.L, w, c.auto) + ((c.trong || 0) + (c.lang > clock ? Math.sin(clock * 3) * .35 : 0)) * (c.L.lane > 2.5 ? -1 : 1); // trong: lệch vào phía tim đường khi đi hàng đôi; lang: đang lạng qua lạng lại
+  return start(k, i) + laneAt(c.L, w, c.auto) + ((c.trong || 0) + (c.ne || 0) + (c.lang > clock ? Math.sin(clock * 3) * .35 : 0)) * (c.L.lane > 2.5 ? -1 : 1); // trong: lệch vào phía tim đường khi đi hàng đôi; lang: đang lạng qua lạng lại; ne: chỗ đang chen trong làn
 };
 // Chọn mẫu (0 đến n-1) đang vắng nhất quanh (x, y), để ít khi có hai NPC giống hệt nhau trong một khung hình
 function fresh(n, x, y, group, look, ok = () => true) {
@@ -580,7 +580,7 @@ const inView = (x, y) => { const [px, py] = proj(x - me.x, y - me.y), [ox, oy] =
 const reach = () => Math.max(27, Math.min(W / 2 / HX, H / 2 / HY) / Z + 9); // bán kính giữ xe và người quanh mình, màn hình lớn thì rộng ra
 const gone = o => Math.hypot(o.x - me.x, o.y - me.y) > reach() && !inView(o.x, o.y);
 function spawn(car, first) {
-  const away = { auto: 0, turn: null, dodge: null, bend: 0, x: me.x + 999, y: me.y, h: 0, L: LANES[0], v: 0, top: 0, k: 0, dye: 0, wait: 0, ban: null, phu: false, hang: false, ru: false, trong: 0, lang: 0, vuot: false }; // cất xe đi, khung sau thử lại
+  const away = { auto: 0, turn: null, dodge: null, bend: 0, x: me.x + 999, y: me.y, h: 0, L: LANES[0], v: 0, top: 0, k: 0, dye: 0, wait: 0, ban: null, phu: false, hang: false, ru: false, trong: 0, lang: 0, vuot: false, ne: 0, neT: 0 }; // cất xe đi, khung sau thử lại
   if (car.id && cars.filter(o => o !== car && Math.hypot(o.x - me.x, o.y - me.y) < 40).length >= Math.round(cars.length * (1 - .45 * dark()))) return Object.assign(car, away); // đêm khuya đường vắng gần một nửa
   car.cop = !car.id && Math.random() < .15 + .3 * (1 - luck);                        // chỉ xe số 0, và thỉnh thoảng mới là CSGT tuần tra
   // học sinh rủ bạn: xe mới vào chạy sóng đôi với bạn đang đi một mình ngoài khung hình
@@ -1249,7 +1249,7 @@ function reset(d) {
   luckT = 4; cops.clear();                // may mắn: xui thì hay bị bom, gặp khách khó tính và CSGT; đổi dần trong ca
   shift = Math.random() < .5 ? 0 : night() && save.sky < DAWN || Math.random() < .5 ? 1 : 2;  // 0 thường, 1 mưa, 2 giờ cao điểm (chỉ ban ngày, tính từ 5 giờ sáng)
   rainT = 40 + Math.random() * 80; wet = shift === 1 ? 1 : 0;   // mưa tạnh giữa ca sau 40-120 giây
-  cars = []; for (let i = 0; i < (shift === 2 ? 24 : 16); i++) { const c = { id: i }; cars.push(c); spawn(c, true); }
+  cars = []; for (let i = 0; i < (shift === 2 ? 32 : 22); i++) { const c = { id: i }; cars.push(c); spawn(c, true); }
   peds = []; for (let i = 0; i < (shift === 2 ? 18 : 14); i++) peds.push(spawnPed({}, true)); for (let i = 0; i < 5; i++) peds.push(spawnPed({ pet: 1 }, true)); caught = guard = null;
   if (!d) sangNgay(); npcs = []; money = gross = trips = loiCa = 0; fans = doDang(); rated = streak = boQua = 0; newOrder(); order.wait = Math.min(idle(), 6); /* vào ca phải chờ vài giây mới có đơn */ stick.on = false; keys.clear();
   tasks();
@@ -1317,9 +1317,9 @@ const distTo = c => {
 };
 // Chạm thật: mình là hai chấm trước sau dọc thân xe, nên lách ngang sát sườn thì qua, đâm đầu mới dính
 const cham = c => [-.22, .22].some(d => {
-  const [dx, dy] = step(me.h, d), a = c.x - me.x - dx, b = c.y - me.y - dy; if (!c.L) return Math.hypot(a, b) < .38;       // người đi bộ, chó mèo
-  if (c.auto) { const u = Math.abs(c.L.ax ? b : a), v = Math.abs(c.L.ax ? a : b); return Math.hypot(Math.max(0, u - 1.3 * long(c)), Math.max(0, v - .35 * long(c))) < .3; }
-  return [-.22, .22].some(e => { const [ex, ey] = step(c.h, e); return Math.hypot(a + ex, b + ey) < .4; });
+  const [dx, dy] = step(me.h, d), a = c.x - me.x - dx, b = c.y - me.y - dy; if (!c.L) return Math.hypot(a, b) < .32;       // người đi bộ, chó mèo
+  if (c.auto) { const u = Math.abs(c.L.ax ? b : a), v = Math.abs(c.L.ax ? a : b); return Math.hypot(Math.max(0, u - 1.3 * long(c)), Math.max(0, v - .35 * long(c))) < .22; }
+  return [-.22, .22].some(e => { const [ex, ey] = step(c.h, e); return Math.hypot(a + ex, b + ey) < .32; });
 });
 // Tranh ngã xe: tranh_nga.webp, 6 ô một hàng, mỗi ô 420x350. Thứ tự: 4 chó mèo, 8 người đi bộ, 12 xe máy (cùng số với hình trong game), CSGT, 9 loại ô tô, rồi 3 tranh bị người khác tông
 const NW = 420, NH = 350, NGA = [
@@ -1454,7 +1454,7 @@ function grudge(b, r, dt) {
   b.mad = Math.max(-4, (b.mad ?? -4) - dt); glare(b);
   const close = distTo(b) < r;
   if (me.hurt || caught) b.near = false;                          // đã va thật, hoặc đang bị phạt
-  else if (close && me.v > 4) b.near = true;
+  else if (close && me.v > 4 && me.v > b.v + 1) b.near = true; // xe khác vượt sát mình thì không ai chửi mình
   else if (!close && b.near) { b.near = false; swear(b, 'suýt'); }
 }
 // Xe sắp rẽ phải: làn sắp nhập vào có xe tới, hoặc có người đang băng qua đường trước mặt thì chờ; không nhường xe đứng chờ đèn và người trên vỉa hè
@@ -1481,6 +1481,19 @@ function canFlip(c, L) {
 }
 // Đang quay đầu mà có xe ngay trước mũi
 const noseHit = c => { const [x, y] = step(c.h, 1.1); return cars.some(o => { const a = Math.abs(o.L.ax ? o.y - c.y - y : o.x - c.x - x), b = Math.abs(o.L.ax ? o.x - c.x - x : o.y - c.y - y); return o !== c && !(o.fall > 0) && a < (o.auto ? 1.7 : .9) && b < (o.auto ? .9 : .5); }); };
+// Xe máy chọn chỗ trong làn (lệch vào phía tim đường bao nhiêu): chỗ nào phía trước trống xa nhất thì chen qua. Nhờ vậy xe vượt nhau trong làn, tới đèn đỏ thì dàn ngang lấp chỗ trống
+const CHO = [-.8, 0, .8], CHO_LON = [-.8, 0, .75, 1.5];
+function chen(c, dt) {
+  if (c.auto || c.ban || c.bend || c.turn || c.dodge != null) return;
+  if ((c.neT = (c.neT || 0) - dt) > 0) return; c.neT = .25;
+  const k = c.L.ax ? 'x' : 'y', m = c.L.ax ? 'y' : 'x', r = near(c.L.ax ? 0 : 1, c[k]), chieu = c.L.lane > 2.5 ? -1 : 1, giua = start(c.L.ax ? 0 : 1, r) + laneAt(c.L, wide(c.L.ax ? 0 : 1, r), 0), o0 = (c[k] - giua) * chieu;
+  const canh = [...cars, ...(playing ? [me] : [])].filter(o => o !== c && !(o.fall > 0)).map(o => ({ d: (o[m] - c[m]) * c.L.s, n: (o[k] - giua) * chieu, r: o.auto ? .78 : .6, a: o.auto ? 1.3 * long(o) : 0 })).filter(o => o.d > -3 && o.d < 7 && Math.abs(o.n) < 3.5);
+  const xa = q => { let d = 6; for (const o of canh) if (o.d > 0 && Math.abs(o.n - q) < o.r) d = Math.min(d, o.d - o.a); return d; };
+  const lot = q => !canh.some(o => o.d > -1.3 - o.a && o.d < 1.3 + o.a && (Math.abs(o.n - q) < o.r || (o.n - o0) * (o.n - q) < 0)); // sát bên có xe thì không cắt ngang
+  const ds = big(c.L.ax ? 0 : 1, r) ? CHO_LON : CHO, nha = ds[c.id % ds.length], nay = xa(c.ne || 0);
+  let hay = c.ne || 0, diem = nay + .8; for (const q of ds) { const d = xa(q) + (q === nha ? .9 : 0); if (q !== c.ne && d > diem && lot(q)) { diem = d; hay = q; } }
+  if (hay !== c.ne) { c.ne = hay; c.neT = 1.2; }
+}
 // Người chơi chắn đường: tìm chỗ lách bên trái hoặc phải, ưu tiên bên gần làn đang chạy; bên nào có xe tới thì bỏ. Không có chỗ thì trả về null
 function gapPast(c) {
   const ax = c.L.ax, k = ax ? 'y' : 'x', m = ax ? 'x' : 'y', r = near(ax ? 0 : 1, c[m]), base = start(ax ? 0 : 1, r), w = wide(ax ? 0 : 1, r), haiBen = doi(ax ? 0 : 1, r), room = c.auto ? 1.5 : 1.3, edge = c.auto ? .9 : .4;
@@ -1609,6 +1622,7 @@ function update(dt) {
   for (const p of peds) if (!lying(p, dt) && !stays(p)) { walk(p, dt); if (!p.pet) grudge(p, 1.3, dt); }
   const front = (c, o) => {                                      // o nằm ngay trước mũi xe c
     const d = ((c.L.ax ? o.y - c.y : o.x - c.x)) * c.L.s, side = Math.abs(c.L.ax ? o.x - c.x : o.y - c.y);
+    if (o.L ? o.L.ax === c.L.ax : o === me && Math.abs(Math.cos(o.h - c.L.h)) > .7) return d > 0 && d < 1.6 + .3 * c.v + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 2.1 : c.auto || o.auto ? .78 : .5); // cùng chiều đường: bám sát đuôi, lệch nhau nửa ô là lọt
     return d > 0 && d < 2.6 + (c.auto ? 1.2 : 0) + (o.auto ? 1.2 : 0) && side < (c.auto && o.auto ? 2.1 : c.auto || o.auto ? 1.3 : 1); // hai ô tô: tính đủ bề ngang, để xe đang lách không chui vào xe trước
   };
   for (const c of cars) {
@@ -1625,7 +1639,8 @@ function update(dt) {
       c.vuot = laHS(c) && !c.phu && Math.random() < .15; c.turn = (cut || !c.auto && !c.ban && Math.random() < .35) && nganh(R.ax, R.s, n.i, n.j) ? { R, to: start(k, road) + laneAt(R, wide(k, road), c.auto) } : null; // ô tô chỉ đi thẳng, tới ngã ba cụt mới rẽ
     }
     const red = stop && (c.turn ? !clear(c) : lit(n.i, n.j) ? sig(c.L.ax, n.i, n.j) < 2 && !((c.phu ? c.ban.vuot : c.vuot) && !busy(c, n)) : busy(c, n)); // xe máy rẽ phải thì không cần chờ đèn, chỉ nhường đường
-    if (c.turn && !stop && (c.turn.to - (c.L.ax ? c.y : c.x)) * f < .9) { c.L = c.turn.R; c.turn = null; c.dodge = null; c.bend = 6; c.side = 1; }
+    if (c.turn && !stop && (c.turn.to - (c.L.ax ? c.y : c.x)) * f < .9) { c.ne = 0; c.L = c.turn.R; c.turn = null; c.dodge = null; c.bend = 6; c.side = 1; }
+    chen(c, dt);
     const k = c.L.ax ? 'x' : 'y', m = next(me.x, me.y, c.L.ax, f), excused = m.gap < 4 && sig(c.L.ax, m.i, m.j) < 2; // mình đang chờ đèn đỏ thì không ai trách
     const lon = big(c.L.ax ? 0 : 1, near(c.L.ax ? 0 : 1, c[k]));
     if (c.dodge != null && (!playing || me.v > 3 || (c.L.ax ? me.y - c.y : me.x - c.x) * f < (c.auto ? -2.6 : -1.5))) c.dodge = null; // đã vượt qua, hoặc mình đã đi
@@ -1637,10 +1652,10 @@ function update(dt) {
     const queue = red || c.bend && c.side < 0 && noseHit(c) || cars.some(o => o !== c && o.L === c.L && ahead(o));
     const cross = !queue && c.wait < 8 && cars.some(o => o !== c && o.L !== c.L && ahead(o) && !(front(o, c) && (c.dodge != null || o.dodge == null && c.id < o.id))); // chắn nhau: xe đang lách đi trước
     c.wait = cross ? c.wait + dt : c.wait >= 8 && c.wait < 9 ? c.wait + dt : 0;
-    c.stuck = queue && !red && c.v < .3 ? (c.stuck || 0) + dt : 0;
+    c.stuck = queue && !red && c.v < .3 && !(n.gap < 16 && lit(n.i, n.j) && sig(c.L.ax, n.i, n.j) < 2) ? (c.stuck || 0) + dt : 0;
     if (c.stuck > 5 && !c.bend && !c.turn) {
       const L = LANES.find(l => l.ax === c.L.ax && l.s === -f);
-      if (!c.auto && canFlip(c, L)) { c.L = L; c.bend = 6; c.side = -1; c.at = null; c.dodge = null; c.stuck = 0; }   // xe máy quay đầu đi đường vòng
+      if (!c.auto && canFlip(c, L)) { c.ne = 0; c.L = L; c.bend = 6; c.side = -1; c.at = null; c.dodge = null; c.stuck = 0; }   // xe máy quay đầu đi đường vòng
       else if (c.auto && c.auto !== BAGAC && c.slip == null && lon && !cars.some(o => o !== c && o.auto && o.L === c.L && ahead(o))) { c.slip = across(c) + (c.L.lane > 2.5 ? 1.5 : -1.5); c.slipT = 5; c.stuck = 0; } // ô tô lách nhẹ ra phía lề; đường nhỏ thì sát lề sẵn rồi
       else c.stuck = 2;
     }
@@ -1653,13 +1668,14 @@ function update(dt) {
       c.h = turn(c.h, to, 3.2 * Math.min(1, c.v / 2) * dt); c.bend = Math.max(0, c.bend - dt);
       if (Math.abs(e) < .5 && Math.cos(c.h - c.L.h) > .92) c.bend = 0;
     } else {                                                      // lách sang bên rồi về lại làn; đầu xe chếch theo cho dễ nhìn
-      const e = (c.dodge ?? c.slip ?? across(c)) - c[k], most = Math.max(.9 * c.v, c.slip != null ? .7 : 0) * dt;
-      c[k] += Math.max(-most, Math.min(most, e));
+      const e = (c.dodge ?? c.slip ?? across(c)) - c[k], most = Math.max(.9 * c.v, c.slip != null ? .7 : c.ne ? .45 : 0) * dt;
+      const ke = !c.auto && Math.abs(e) > .02 && cars.some(o => { const n = (o[k] - c[k]) * Math.sign(e), d = Math.abs(c.L.ax ? o.y - c.y : o.x - c.x); return o !== c && o !== c.ban && !(o.fall > 0) && o.L.ax === c.L.ax && n > 0 && n < (o.auto ? .74 : .55) && d < (o.auto ? 1.3 * long(o) + .7 : 1.1); }); // sát hông có xe thì khoan tấp qua
+      if (!ke) c[k] += Math.max(-most, Math.min(most, e));
       c.h = turn(c.h, c.L.h + (Math.abs(e) > .2 && c.v > .2 ? .6 * Math.sign(e) * (c.L.ax ? -f : f) : 0), 5 * dt);
     }
     const [dx, dy] = step(c.bend ? c.h : c.L.h, c.v * dt); c.x += dx; c.y += dy; trail(c, dt);
     if (playing && !caught && !me.hurt && cham(c)) crash(c);
-    grudge(c, c.auto ? 1.2 : 1.6, dt);
+    grudge(c, c.auto ? .7 : .9, dt);
     c.jam = playing && !me.down && !caught && me.v < 1 && !red && !excused && c.dodge == null && ahead(me) ? (c.jam || 0) + dt : 0;
     if (!(laHS(c) && c.k < HS + 2) && c.jam > .8 && (c.honk = (c.honk || 0) - dt) <= 0) { snd('horn', c.auto ? -1 - c.id : c.id); c.honk = 1.4 + Math.random() * 1.8; } // chắn đường thì bấm còi liên hồi
     if (c.jam > 1.8) swear(c, 'kẹt');
@@ -2788,7 +2804,7 @@ meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'o_to_2'].map(n => load(n + '.webp?1798294650'))).then(async r => {
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'o_to_2'].map(n => load(n + '.webp?1798342452'))).then(async r => {
   let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3, autos2] = r;
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = await nenLai(dye(ng, CELL, a => DYE.xe[a], CELL), ng); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
@@ -2796,7 +2812,7 @@ const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_de
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798294650'))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798342452'))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
