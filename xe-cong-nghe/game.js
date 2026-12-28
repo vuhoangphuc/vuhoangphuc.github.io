@@ -6,7 +6,7 @@ const PX = 31, PY = 20, ROAD = 5, HX = 40, HY = 20;
 const WHO = [{ name: 'Boy phố', lai: 'boypho' }, { name: 'Anh shipper', lai: 'shipper' }, { name: 'Dân văn phòng', lai: 'vanphong' }, { name: 'Chị ninja', lai: 'ninja', nu: true }];
 const RIDES = ['Quẩy', 'Súp Cua', 'Giò Nóng', 'Phở Cuốn Xịn', 'Ếch Xào', 'Quên Nợ', 'Mì Tôm', 'Cục Cưng']; // cột trong xe.webp
 // START: xe có sẵn là Cục Cưng. SPEC theo thứ tự RIDES: [giá mở khoá (nghìn), tốc độ tối đa, độ bốc, độ bẻ lái, phần tiền cuốc được cộng]
-const START = 7, SPEC = [[100, 8.6, 7, 6, .03], [150, 8.8, 6.5, 6, .05], [300, 9.2, 8, 6.3, .08], [3000, 11, 9.5, 7, .3], [1200, 10.2, 8.5, 6, .16], [900, 10, 7.5, 6.2, .12], [1800, 11, 9, 6, .2], [0, 8.2, 6, 6.5, 0]];
+const START = 7, SPEC = [[100, 8.6, 5.5, 6, .03], [150, 8.8, 5.2, 6, .05], [300, 9.2, 6.5, 6.3, .08], [3000, 11, 8.9, 7, .3], [1200, 10.2, 7.4, 6, .16], [900, 10, 6.4, 6.2, .12], [1800, 11, 8.1, 6, .2], [0, 8.2, 4.7, 6.5, 0]];
 // cấp bậc: [tên, số chuyến, điểm trung bình tối thiểu, thưởng thêm trên mỗi đơn]
 const RANKS = [['Xế mới', 0, 0, 0, 1.3], ['Xế cứng', 10, 3.5, .1, 1.15], ['Xế ruột', 25, 4, .2, 1], ['Xế cao thủ', 50, 4.5, .35, .8], ['Xế 5 sao', 100, 4.8, .5, .6]]; // số cuối: thời gian chờ cuốc nhân lên
 const RECENT = 20, WARN = 3.2, BAN = 2.5;                         // điểm tính trên 20 chuyến gần nhất; từ 5 chuyến trở lên mới xét cảnh cáo, khoá
@@ -1542,7 +1542,8 @@ function update(dt) {
     const truoc = calm ? 0 : nhun(luc / .5) * 9 + Math.abs(Math.sin(me.trek * 4.5)) * gach, sau = calm ? 0 : nhun((luc - .42) / .58) * 7 + Math.abs(Math.sin(me.trek * 4.5 - 1.3)) * gach;
     me.lift = (truoc + sau) / 2; me.chui = (truoc - sau) / 60;      // hai bánh cách nhau chừng 60 điểm ảnh
     const top = (m > .15 ? so(me.k)[1] * m : 0) * (pave ? .35 : hem ? .75 : 1) * (shift === 1 ? .85 : 1);
-    const v0 = me.v; me.v += Math.max(-13 * dt, Math.min(so(me.k)[2] * dt, top - me.v));
+    const v0 = me.v; if (top >= v0) { me.ham = 0; me.v += Math.min(so(me.k)[2] * dt, top - v0); }
+    else { me.ham = Math.min((me.ham || 0) + 35 * dt, m > .15 ? 6 : 11); me.v = Math.max(top, v0 - me.ham * dt); } // quán tính: bớt ga thì trôi chậm dần, thả hẳn cần là phanh; lực hãm tăng từ từ
     if (monNuoc(order) && v0 > 4.5 && v0 - me.v > 9 * dt) matHang((v0 - 3.5) * 9 * dt); if (monMong(order) && pave && me.v > 1) matHang(12 * dt); if (playing) tinhKhach(dt);
     const [dx, dy] = step(me.h, me.v * dt), ox = me.x, oy = me.y;
     const a = blocked(me.x + dx, me.y), b = blocked(me.x, me.y + dy);
@@ -2068,6 +2069,7 @@ function veDai(k, v, a, b, list, vis) {
   for (let n = 0; n < N; n++) { const o = a + 1 + (n + .5) * (b - a - 2) / N; them(o, n % 4 === 3 ? 5 : (h + (n >> 2)) % 3); if (n % 4 === 1) them(o + .01, 3); }
 }
 // Vừa nhận đơn, lấy hàng hay đón khách: có thêm một mũi tên nằm trên đường ngay trước xe, chỉ phía phải chạy, cùng kiểu với mũi tên ở giao lộ; chạy qua khỏi thì thôi
+let thangO = null;                                                  // mũi tên đi thẳng nằm trong giao lộ, qua khỏi vạch một chút cho kịp thấy trên màn hình dọc, giữ tới khi xe chạy qua khỏi nó
 let huongO = null, huong = null;                                    // huongO: điểm tới đã chỉ rồi; huong: chỗ đặt, chiều chỉ
 function muiTen(now) {
   if (dan && huongO !== dan.toi) { huongO = dan.toi; huong = {}; }
@@ -2076,8 +2078,11 @@ function muiTen(now) {
   const A = dan.ds[0], thang = !quay && (c.nga > 0 || c.re === 'thang'), n = thang && A.lo === undefined && next(me.x, me.y, A.k ? 0 : 1, dan.s[0]); // thang: giao lộ sắp tới cứ chạy qua
   const truc = (L, s) => L.k ? [s, 0] : [0, s], lan = (L, s, r) => L.lo !== undefined ? L.v : L.v + (L.k ? 1 : -1) * s * r;
   const xaQua = thang ? !n || n.gap > 18 || (dan.m[0] - (A.k ? me.x : me.y)) * dan.s[0] < n.gap + 3 : c.xa > 18; // chưa tới lúc hiện mũi tên giao lộ
-  const tai = A.k ? me.x : me.y, cach = quay ? c.cho === undefined ? 0 : Math.abs(c.cho - tai) : thang ? n ? n.gap : 99 : Math.abs(dan.m[0] - tai) - dan.ds[1].w / 2;
-  if (!xaQua && cach < 5) huong = null;                           // mỗi lúc chỉ một mũi tên: mũi tên giao lộ đã ở ngay trước mắt thì thôi, còn xa thì chưa thấy nên vẫn chỉ ở đây
+  const tai = A.k ? me.x : me.y, conCach = () => (thangO.O[A.k ? 0 : 1] - tai) * dan.s[0];
+  if (thangO && (quay || !thang && !xaQua || thangO.id !== A.id || thangO.s !== dan.s[0] || conCach() < -.5 || conCach() > 26)) thangO = null;
+  if (!thangO && thang && !xaQua) { const s = dan.s[0], a = lan(A, s, A.w / 2 - 1.25), b = tai + s * (n.gap + Math.min(2.5, wide(1 - A.k, A.k ? n.i : n.j) / 2)); thangO = { id: A.id, s, O: A.k ? [b, a] : [a, b] }; }
+  const cach = thangO ? conCach() : quay ? c.cho === undefined ? 0 : Math.abs(c.cho - tai) : thang ? 99 : Math.abs(dan.m[0] - tai) - dan.ds[1].w / 2;
+  if ((thangO || !xaQua) && cach < 5) huong = null;                           // mỗi lúc chỉ một mũi tên: mũi tên giao lộ đã ở ngay trước mắt thì thôi, còn xa thì chưa thấy nên vẫn chỉ ở đây
   if (huong) {
     const s = c.cho === undefined ? dan.s[0] : Math.sign(c.cho - (A.k ? me.x : me.y)) || 1, w = truc(A, s); // đường đôi phải chạy tới chỗ hở mới quay nên chỉ tới trước
     if (huong.s !== s || huong.id !== A.id) { if (huong.O && huong.id !== A.id) huong = null; else { const a = lan(A, s, A.w / 2 - 1.25), b = (A.k ? me.x : me.y) + s * 2.7; huong = { s, id: A.id, O: A.k ? [b, a] : [a, b] }; } }
@@ -2085,6 +2090,7 @@ function muiTen(now) {
     if (huong && (xa < -.5 || xa > 6)) huong = null;
     if (huong) { muiO = huong.O; return veMui(0, 0, 2 / 160, 0, w, [w[1], -w[0]], muiO, now); }
   }
+  if (thangO) { const u = truc(A, thangO.s); muiO = thangO.O; return veMui(0, 0, 2 / 160, 0, u, [u[1], -u[0]], muiO, now); }
   if (xaQua) return;
   let u, v, O;
   if (quay && c.cho !== undefined) {                              // đường đôi: chữ U nằm ngay chỗ hở của dải phân cách
@@ -2096,11 +2102,9 @@ function muiTen(now) {
       choU = { u: truc(A, s), O: A.k ? [me.x + s * d, l] : [l, me.y + s * d] };
     }
     ({ u, O } = choU); v = [u[1], -u[0]];                           // vòng về bên trái người lái
-  } else if (thang) {
-    const s = dan.s[0], a = lan(A, s, A.w / 2 - 1.25), b = (A.k ? me.x : me.y) + s * (n.gap + 1.2); u = truc(A, s); v = [u[1], -u[0]]; O = A.k ? [b, a] : [a, b];
   } else { const B = dan.ds[1], a = lan(A, dan.s[0], A.w / 2 - 1.25), b = B.v - dan.s[0] * (B.w / 2 - (c.re === 'trái' ? 2.2 : 1.25)); u = truc(A, dan.s[0]); v = truc(B, dan.s[1]); O = A.k ? [b, a] : [a, b]; }
   muiO = O;                                                       // nhà nào che mũi tên thì cũng mờ đi
-  return veMui(quay ? 2 : thang ? 0 : 1, quay || !thang && !c.xa ? 2 : 0, (quay ? A.lo !== undefined ? 2.1 : 3.1 : thang ? 2 : 2.25) / 160, quay ? (A.lo !== undefined ? .5 : 1.25) : thang ? 0 : .3, u, v, O, now);
+  return veMui(quay ? 2 : 1, quay || !c.xa ? 2 : 0, (quay ? A.lo !== undefined ? 2.1 : 3.1 : 2.25) / 160, quay ? (A.lo !== undefined ? .5 : 1.25) : .3, u, v, O, now);
 }
 // k: hình trong mui_ten.webp (0 thẳng, 1 rẽ, 2 quay đầu); hang: 0 xanh, 2 cam; co: cỡ; lech: dời theo v; u, v: chiều chạy vào, chiều ra
 function veMui(k, hang, co, lech, u, v, O, now) {
@@ -2519,7 +2523,7 @@ function choose(dWho, dBike, dHat) {
   const [price, ...spec] = so(pick), own = save.owned.includes(pick), bar = (id, v, lo, hi) => { const n = Math.max(5, Math.round(20 + (v - lo) / (hi - lo) * 80)); $(id).firstChild.style.width = n + '%'; $(id).setAttribute('aria-valuenow', n); };;
   $('bike').classList.toggle('locked', !own);
   $('ride').textContent = RIDES[pick] + (own ? '' : ` · ${vnd(price)}`);
-  bar('sTop', spec[0], 8.2, 11); bar('sAcc', spec[1], 6, 11.8); bar('sTurn', spec[2], 5.3, 7.9); $('sCuoc').textContent = spec[3] ? `+${Math.round(spec[3] * 100)}% mỗi cuốc` : 'giá thường';
+  bar('sTop', spec[0], 8.2, 11); bar('sAcc', spec[1], 4.7, 11); bar('sTurn', spec[2], 5.3, 7.9); $('sCuoc').textContent = spec[3] ? `+${Math.round(spec[3] * 100)}% mỗi cuốc` : 'giá thường';
   $('tiemMo').hidden = !own; { const { hao } = doXe(pick); $('tiemMo').textContent = `Tiệm xe: hao mòn ${Math.round(hao * 100)}%`; $('tiemMo').classList.toggle('mat', hao > .5); $('caTiem').textContent = `Tiệm xe: hao mòn ${Math.round(hao * 100)}%`; $('caTiem').classList.toggle('mat', hao > .5); }
   const r = rank(), up = RANKS[r + 1];
   $('rank').textContent = `${RANKS[r][0]}${save.stars.length ? ` · ${score().toFixed(1)}★` : ''} · Ví ${purse(save.wallet)}`;

@@ -217,7 +217,7 @@
     if (on0 !== on1) { const nax = on0 ? 1 : 0, hx = Math.cos(me.h - Math.PI / 4), hy = Math.sin(me.h - Math.PI / 4), hm = nax ? hy : hx;
       if (flipT <= 0) { if (nax !== ax) { ax = nax; s = sgn(hm); } else if (Math.abs(hm) > .7) s = sgn(hm); done = ''; } }
     flipT -= .05; uT -= .05;
-    const roll = me.v * me.v / 26 + me.v * .05;               // quãng trôi thêm từ lúc nhả ga tới khi đứng hẳn
+    const roll = me.v * me.v / 22 + me.v * .17;               // quãng trôi thêm từ lúc nhả ga tới khi đứng hẳn
     const k = ax ? 0 : 1;                                    // loại đường đang đi (0: đường dọc y)
     const road = T.near(k, p[k]);
     // đích: đường gần đích nhất
@@ -252,7 +252,7 @@
     if (wantS !== s) {
       if (Math.abs(me.v) >= 1) { drive(me.h, 0); info = 'phanh để quay đầu'; return; }
       if (nguocToi(wantS, 7) && choQuay < 5) { choQuay += .05; drive(me.h, 0); info = 'chờ trống để quay đầu'; return; }
-      s = wantS; flipT = uT = 5; choQuay = 0; window.__turn = (window.__turn || []).concat([['quay', ax, s, +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-8);
+      s = wantS; flipT = uT = 5; choQuay = 0; done = ''; /* quay lại giao lộ vừa rẽ thì được rẽ lần nữa */ window.__turn = (window.__turn || []).concat([['quay', ax, s, +me.x.toFixed(1), +me.y.toFixed(1)]]).slice(-8);
     } // quay đầu khi đi ngược
     // ngã tư phía trước: đường cắt ngang loại 1-k
     const ck = 1 - k, c = T.cell(ck, along), ahead = s > 0 ? c.i + 1 : c.i, inX = c.a < c.w;
@@ -287,6 +287,7 @@
     const cap = uT > 0 ? 3 : 1.2, lat = Math.max(-cap, Math.min(cap, (lane - side) * (uT > 0 ? 1.2 : flipT > 0 ? .55 : .8))); // quay đầu: cắt gần ngang đường cho ngắn; // vừa rẽ: kéo về làn nhẹ hơn để thành đường cong
     const vx = ax ? lat : s, vy = ax ? s : lat, h = Math.atan2(vy, vx) + Math.PI / 4;
     let m = P.speed / 100;
+    { const q = T.dan?.chi?.cho, d = (q - along) * s; if (!wait && uT <= 0 && T.doi?.(k, road) && d > 0 && d < 2.5 + roll) { m = Math.min(m, .3); info = 'tới chỗ hở quay đầu'; } } // giảm ga từ xa, không thì phanh lố qua chỗ hở
     const ii = ax ? r2 : ci, jj = ax ? ci : r2;
     const rePhai = turnTo?.s === (ax ? -s : s);              // đèn đỏ vẫn được rẽ phải, chỉ nhường người đi bộ với xe đang chạy ngang
     const den = rePhai ? 2 : T.sig(ax, ii, jj), stopAt = 2.2; redAhead = !inX && edge > 0 && edge < 12 && den < 2 && bad?.kind !== 'đèn';            // dừng trước vạch (vạch ở 1,25-1,45) như NPC xe máy
@@ -294,11 +295,11 @@
     else if (!inX && edge < 3) m = .5;
     if (!inX && edge < 2.2 && m) for (const q of T.cars) if (q.L.ax !== ax && Math.hypot(q.x - me.x, q.y - me.y) < 6 && q.v > .3 && (ax ? me.x - q.x : me.y - q.y) * q.L.s > -1) /* xe đã qua khỏi làn mình thì thôi */ { m = 0; info = 'nhường xe ngang'; }
     for (const q of T.cars) if (!(q.fall > 0)) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > 0 && f < (dodge ? 1.2 : 2.4 + me.v * .3 + (q.auto ? 1.2 : 0)) && l < (dodge ? .7 : q.auto ? 1.5 : 1.1)) { m = 0; info = 'nhường xe'; } }
-    for (const q of T.peds) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > -.3 && f < 4 && l < 1.8 && T.onRoad(q.x, q.y)) { m = 0; info = 'nhường người đi bộ'; } }
+    for (const q of T.peds) { const f = (ax ? q.y - me.y : q.x - me.x) * s, l = Math.abs(ax ? q.x - me.x : q.y - me.y); if (f > -.3 && f < Math.max(4, 1.5 + roll) && l < 1.8 && T.onRoad(q.x, q.y)) { m = 0; info = 'nhường người đi bộ'; } }
     if (m) { /* đoán trước 1,2 giây: xe hay người nào sắp chạm mình thì phanh, sắp tới gần thì chạy chậm */
       const st = (h, v) => [Math.cos(h - Math.PI / 4) * v, Math.sin(h - Math.PI / 4) * v], [mx, my] = st(h, Math.max(me.v, 3));
       for (const q of [...T.cars, ...T.peds]) { if (q.fall > 0 || Math.hypot(q.x - me.x, q.y - me.y) > 9 || (q.x - me.x) * mx + (q.y - me.y) * my < -.5 * Math.hypot(mx, my)) continue; /* xe phía sau thì mặc, phanh lại còn bị tông */ const [qx, qy] = q.L ? st(q.h ?? q.L.h, q.v) : [0, 0], L = 1.3 * (q.auto === 7 ? .65 : 1), N = L * .35 / 1.3; // 7: xe ba gác, ngắn hơn ô tô
-        for (let tt = .2; tt <= 1.2; tt += .2) { const a = Math.abs(q.x + qx * tt - me.x - mx * tt), b = Math.abs(q.y + qy * tt - me.y - my * tt); if (q.auto ? Math.hypot(Math.max(0, (q.L.ax ? b : a) - L), Math.max(0, (q.L.ax ? a : b) - N)) < .42 : Math.hypot(a, b) < (q.L ? .9 : 1.3)) { /* ô tô dài: tính tới thân xe */ m = tt < .7 ? 0 : Math.min(m, .3); info = 'tránh va chạm'; break; } } }
+        for (let tt = .2; tt <= 1.2; tt += .2) { const a = Math.abs(q.x + qx * tt - me.x - mx * tt), b = Math.abs(q.y + qy * tt - me.y - my * tt); if (q.auto ? Math.hypot(Math.max(0, (q.L.ax ? b : a) - L), Math.max(0, (q.L.ax ? a : b) - N)) < .42 : Math.hypot(a, b) < (q.L ? .9 : 1.3)) { /* ô tô dài: tính tới thân xe */ m = tt < 1 ? 0 : Math.min(m, .3); info = 'tránh va chạm'; break; } } }
     }
     if (m === 0 && /nhường xe$|người đi bộ|tránh va chạm/.test(info)) stuck += .05; else stuck = 0;
     const oncoming = T.cars.some(q => q.L.ax === ax && q.L.s !== s && q.v > .4 && Math.abs(ax ? q.x - me.x : q.y - me.y) < 5 && ((ax ? q.y - me.y : q.x - me.x) * s) > -1 && ((ax ? q.y - me.y : q.x - me.x) * s) < 7);
