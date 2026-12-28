@@ -46,8 +46,8 @@ const CELL = 192, FEET = 28;                    // ô trong xe.webp; tâm chạm
 const PCELL = { w: 470, h: 780, ax: 280, ay: 770 }, HOUSES = 18, TEA = 10, TABLE = HOUSES + 2, NOODLE = HOUSES + 4;
 // nha_2.webp: nhà mới 24-35, ô 31 là số 37; 44-46 văn phòng; nha_lon.webp: 31 chung cư, 36 đại học, 47 công ty, công trình lớn rộng hai ô nhà
 const BIG = { 31: 0, 36: 1, 47: 2, 48: 3 }, LCELL = { w: 760, h: 1160, ax: 500, ay: 1145 }, PCELL2 = { ...PCELL, h: 800 }, isHouse = k => k < HOUSES || k > 23; // nha_2 cao hơn 20 điểm vì có bàn ghế bày trước hiên
-//               // o_to.webp: 6 mẫu ô tô, xe ba gác, rồi sedan thể thao cánh gió trắng và đen, vẽ thu nhỏ một nửa
-const AUTOS = 12, BAGAC = 7, ACELL = 400, long = c => c.auto === BAGAC ? .65 : 1; // long: cỡ xe so với ô tô
+//               // oto16: 6 mẫu ô tô, xe ba gác, rồi sedan thể thao cánh gió trắng và đen, vẽ thu nhỏ một nửa
+const AUTOS = 12, BAGAC = 7, long = c => c.auto === BAGAC ? .65 : 1; // long: cỡ xe so với ô tô
 
 const mod = (a, n) => ((a % n) + n) % n;
 const proj = (x, y) => [(x - y) * HX, (x + y) * HY];
@@ -226,7 +226,7 @@ const load = (src, left = 3) => new Promise((ok, no) => {          // mạng ch�
   i.onerror = () => { clearTimeout(cho); i.onerror = null; left ? setTimeout(() => load(src, left - 1).then(ok, no), 600) : no(new Error(src)); };
 });
 let puddles = null, dropArt = null, fogArt = null; // đồ đi mưa, tải sau
-let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, autos2, faces, props, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco, wrecks, roads, ground;
+let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, mam, faces, props, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco, wrecks, roads, ground;
 
 let sharp = Math.min(devicePixelRatio || 1, 2);                   // độ nét: số điểm ảnh thật cho mỗi điểm trên màn hình
 // Chữ trên biển nằm nghiêng: để trình duyệt tự viết thì nhích camera là dựng lại từng con chữ, gây khựng. Viết mỗi dòng một lần ra canvas rồi dán lại
@@ -394,15 +394,15 @@ const BULB_MOVE = [
   {2:[125,107],3:[116,106],6:[136,126],8:[95,102],9:[129,104],10:[129,104],11:[120,105],12:[133,86],13:[24,114],17:[124,100],18:[124,100],19:[115,100],26:[134,129],27:[131,127],33:[128,106],34:[129,105],35:[118,107],36:[133,96],37:[31,114],38:[138,125],40:[94,104],42:[129,105],44:[135,96],48:[95,118],50:[135,119],51:[116,122],52:[144,107],56:[96,98],57:[116,100],58:[142,91],59:[109,101],60:[136,89],62:[134,135],63:[95,125]},
   {2:[126,107],6:[127,127],8:[96,100],9:[128,104],10:[142,106],11:[126,103],12:[141,86],16:[95,93],17:[124,99],18:[125,100],19:[120,103],25:[135,128],26:[148,129],27:[128,132],30:[144,117],33:[128,106],34:[130,106],35:[113,108],36:[144,95],41:[128,106],42:[133,107],43:[119,107],46:[137,110],48:[95,117],50:[135,120],51:[117,121],54:[138,112],56:[96,98],57:[121,101],58:[133,96],59:[111,102],60:[137,89],62:[135,135],63:[95,126]},
   {1:[126,106],2:[126,106],3:[121,108],6:[134,127],8:[97,101],9:[131,103],10:[127,104],11:[124,106],12:[134,86],13:[24,114],14:[141,133],17:[123,97],18:[125,99],19:[122,100],20:[133,83],25:[136,128],26:[136,128],32:[95,103],33:[128,105],34:[130,106],35:[119,104],36:[138,95],38:[139,125],41:[128,105],42:[130,105],43:[116,105],46:[138,111],47:[95,112],48:[95,118],49:[133,119],50:[136,119],51:[118,120],55:[96,111],56:[96,97],57:[121,98],58:[133,96],59:[113,99],60:[137,88],62:[136,133],63:[95,125]}];
-// Hai đèn trong ô 400x335 của từng ô tô: [đèn pha khi chạy về phía mình, đèn hậu khi chạy ra xa]
-// Đèn ưu tiên của SUV CSGT, sedan CSGT, xe tải trật tự phường trong ô 400x335: [nhìn trước, nhìn sau], mỗi góc là tâm nửa đỏ rồi nửa xanh. Ba xe này chỉ chạy như xe thường, không bắt lỗi
-const NOC = [[[224, 81, 166, 90], [160, 69, 209, 85]], [[165, 121, 215, 111], [210, 126, 167, 113]], [[285, 121, 250, 131], [292, 66, 264, 54]]];
-const BULBS_AUTO = [[[267, 250, 351, 229], [49, 222, 138, 250]], [[240, 232, 320, 205], [80, 190, 164, 224]], [[270, 248, 361, 220], [48, 208, 135, 238]], [[280, 243, 366, 215], [29, 217, 132, 260]], [[272, 245, 363, 215], [38, 195, 138, 235]], [[280, 267, 357, 236], [50, 260, 135, 295]], [[317, 207], [53, 257, 118, 287]], [[254, 253, 346, 238], [61, 232, 159, 244]]];
-BULBS_AUTO.push(BULBS_AUTO[7], ...[[[250, 229, 370, 209], [28, 187, 155, 221]], [[263, 247, 350, 230], [48, 219, 140, 246]], [[272, 262, 362, 238], [38, 245, 127, 285]]]);                                  // sedan đen là sedan trắng đổi màu
+// Ô tô 9 góc như xe mình (goc16), toạ độ theo điểm màn hình so với tâm xe trên mặt đường. DEN_OTO: [đèn trái, phải của hình], góc ngang (4) là đèn pha rồi đèn hậu.
+// NOC: tâm nửa đỏ rồi nửa xanh của đèn ưu tiên trên SUV CSGT, sedan CSGT, xe tải trật tự phường; ba xe này chỉ chạy như xe thường, không bắt lỗi
+const DEN_OTO = [[[-29,-12,31,-12],[17,-3,66,-17],[21,-4,75,-19],[50,-5,83,-17],[79,-24,-89,-24],[-86,-12,-35,-4],[-73,-6,-7,2],[-56,-3,7,8],[-36,-14,37,-14]],[[-26,-13,25,-13],[7,-9,49,-18],[15,-8,62,-20],[35,-9,64,-22],[65,-21,-71,-32],[-70,-20,-32,-11],[-60,-15,-6,-7],[-49,-16,7,-7],[-31,-15,32,-15]],[[-34,-18,33,-18],[17,-10,65,-21],[21,-10,75,-23],[53,-16,86,-28],[81,-28,-88,-40],[-90,-18,-44,-8],[-78,-19,-14,-10],[-57,-10,8,-9],[-38,-22,38,-22]],[[-30,-10,30,-10],[14,-8,69,-20],[23,-7,83,-23],[50,-9,89,-22],[92,-32,-95,-31],[-92,-23,-45,-9],[-80,-12,-14,-3],[-56,0,15,6],[-44,-8,42,-8]],[[-30,-16,29,-16],[10,-14,65,-27],[17,-12,74,-28],[49,-15,86,-28],[89,-29,-95,-31],[-79,-15,-23,-7],[-74,-14,-9,-4],[-56,-8,11,2],[-42,-19,41,-19]],[[-29,-4,32,-4],[15,0,64,-12],[25,0,76,-14],[52,-2,86,-14],[87,-13,-87,-10],[-79,-13,-50,0],[-70,4,-17,15],[-58,12,5,17],[-30,8,29,8]],[[1,-32,1,-32],[44,-41,44,-41],[50,-50,50,-50],[66,-51,66,-51],[68,-52,-93,-23],[-72,4,-33,16],[-65,17,-19,27],[-52,5,5,7],[-31,-1,29,-1]],[[-29,-9,29,-9],[14,-4,59,-14],[21,-1,77,-12],[49,-2,81,-12],[82,-12,-85,-22],[-78,-17,-35,-1],[-61,-8,-3,0],[-49,-1,15,1],[-33,-11,31,-11]],[[-29,-9,31,-9],[13,1,63,-13],[19,2,78,-13],[48,-1,82,-13],[85,-14,-87,-24],[-78,-27,-38,-12],[-70,-6,-14,-2],[-53,-3,16,-1],[-36,-13,35,-13]],[[-32,-19,33,-19],[-5,-13,68,-23],[22,-16,82,-28],[46,-17,92,-34],[89,-34,-92,-39],[-81,-24,-18,-13],[-79,-25,-2,-14],[-64,-21,23,-15],[-47,-27,47,-27]],[[-36,-11,36,-11],[-3,-1,64,-9],[18,-3,76,-13],[41,-5,79,-17],[80,-21,-78,-34],[-77,-19,-29,-7],[-69,-15,-2,-6],[-57,-10,17,-6],[-39,-14,40,-14]],[[-30,-13,31,-13],[11,-9,64,-23],[19,-8,72,-23],[47,-11,82,-23],[84,-26,-87,-21],[-84,-16,-47,-2],[-73,-4,-16,6],[-60,1,6,6],[-39,2,36,2]]];
+const NOC = [[[16,-98,-15,-98],[15,-101,-17,-97],[13,-100,-17,-94],[14,-95,-9,-87],[-9,-95,-9,-85],[-15,-89,7,-84],[-15,-99,13,-93],[-12,-95,15,-91],[-16,-102,15,-103]],[[-14,-94,14,-94],[-18,-86,7,-89],[-20,-85,4,-89],[-15,-75,6,-81],[-10,-69,-10,-76],[3,-67,-19,-71],[13,-73,-13,-76],[15,-74,-11,-76],[14,-83,-14,-83]],[[12,-99,-12,-99],[25,-94,-1,-90],[31,-97,5,-93],[41,-98,17,-92],[37,-112,36,-102],[41,-104,19,-110],[37,-114,18,-116],[-3,-115,29,-112],[-16,-115,17,-115]]];
+// Mâm: mỗi xe, mỗi góc, bánh sau rồi bánh trước [x, y, rx, ry] theo điểm của tờ hình (gấp đôi điểm màn hình). oto16.py in ra cùng lượt với hình
+const MAM = [[[],[-121,-64,8,25,-41,23,10,31],[-130,-46,14,25,-3,32,15,28],[-122,-20,22,23,48,26,20,28],[-112,1,29,29,116,2,29,29],[-3,36,22,27,145,-28,20,22],[31,43,16,26,140,-50,14,23],[68,39,8,23],[]],[[],[-102,-52,10,23,-30,17,13,25],[-114,-39,12,23,-5,25,16,25],[-113,-23,17,24,29,22,20,25],[-104,1,25,25,92,2,24,24],[-17,25,19,27,120,-29,18,25],[26,27,14,27,112,-44,13,24],[57,22,10,29],[]],[[],[-124,-62,12,28,-35,17,16,31],[-137,-45,15,28,-4,26,19,31],[-131,-25,24,29,54,23,28,31],[-118,1,31,31,118,1,30,30],[-20,34,22,31,156,-36,20,28],[37,39,17,31,147,-53,13,24],[78,41,8,23],[]],[[],[-131,-82,13,38,-36,17,16,39],[-141,-61,18,33,5,27,22,41],[-130,-40,26,36,56,24,30,37],[-116,-4,36,36,133,-3,32,36],[-15,26,28,38,163,-40,24,34],[35,38,19,36,155,-62,17,30],[78,38,9,28],[]],[[],[-128,-69,12,32,-34,16,16,35],[-139,-56,19,35,0,32,24,30],[-127,-35,24,34,57,20,30,36],[-114,-6,33,36,127,-5,33,36],[24,46,21,29,150,-38,17,24],[49,37,18,33,148,-56,15,27],[86,38,9,26],[]],[[],[-108,-58,9,26,-32,16,12,28],[-119,-41,14,26,-7,18,16,29],[-119,-24,18,24,28,18,20,28],[-94,-2,28,28,104,-5,28,31],[-10,21,20,28,129,-31,20,28],[28,32,15,24,124,-49,14,26],[54,28,9,24],[]],[[],[-101,-58,13,35,115,9,14,30],[-118,-36,18,33,142,22,14,26],[-107,-11,36,36,135,3,34,34],[-107,-1,36,36,154,0,33,33],[-6,50,33,33,136,-46,24,27],[32,55,28,35,130,-70,14,25],[68,27,15,40],[]],[[],[-117,-67,10,30,-36,16,11,33],[-131,-39,14,21,-11,35,18,24],[-126,-13,21,23,31,28,14,20],[-114,12,18,20,110,12,18,20],[-16,37,20,23,139,-23,18,20],[38,47,16,21,135,-49,12,22],[69,35,10,25],[]],[[],[-123,-72,11,32,-40,28,13,25],[-134,-45,14,22,-15,40,17,23],[-128,-22,21,22,39,33,24,24],[-110,5,24,25,113,5,24,25],[-26,39,24,24,142,-27,20,21],[34,45,18,24,142,-47,14,19],[79,42,6,19],[]],[[],[-129,-70,8,29,-48,24,11,32],[-132,-46,14,25,6,39,14,26],[-132,-37,26,36,62,37,18,25],[-110,-5,36,36,137,-5,36,36],[14,38,24,34,149,-34,17,23],[39,47,19,28,153,-54,12,23],[79,31,7,33],[]],[[],[-118,-63,8,25,-40,24,10,28],[-127,-51,16,30,-8,23,20,33],[-120,-29,22,30,38,21,24,30],[-103,-1,30,30,115,0,28,28],[-9,28,24,29,141,-30,18,26],[32,32,17,31,130,-46,11,20],[64,29,7,28],[]],[[],[-113,-66,9,27,-43,16,14,32],[-118,-44,16,29,-16,11,18,33],[-120,-32,21,29,15,20,27,27],[-109,-12,34,34,81,-10,34,34],[-16,12,25,34,128,-30,23,26],[28,13,18,34,126,-46,15,28],[60,22,10,27],[]]];
 function lampsOf(b) {                                             // [lệch x, lệch y so với tâm xe, có phải đèn hậu]
   const out = []; if (xeDap(b)) return out;
-  if (b.auto) { const back = +(b.L.s < 0), f = (b.L.ax ? b.L.s > 0 : b.L.s < 0) ? -1 : 1, l = b.auto === BAGAC && !back && (b.steer || 0) * f > .15 ? [286, 212] : BULBS_AUTO[b.auto - 1][back], z = long(b); // ba gác bẻ lái thì đèn xoay theo ghi đông
-    for (let i = 0; i < l.length; i += 2) out.push([(l[i] / 2 - ACELL / 4) * f * z, (3 - ACELL * .31 + l[i + 1] / 2) * z, back]); return out; }
+  if (b.auto) { const [j, lat] = goc16(b.h), l = DEN_OTO[b.auto - 1][j], f = lat ? -1 : 1, z = long(b); return [0, 1].map(i => [l[i * 2] * f * z, l[i * 2 + 1] * z, j > 4 || j === 4 && i > 0]); }
   if (b === me) { const [j, lat] = goc16(b.hv ?? b.h), s = 108 / CELL; for (const i of j < 4 ? [j] : j > 4 ? [j + 1] : [4, 5]) out.push([(DEN16[b.k][i * 2] - CELL / 2) * s * (lat ? -1 : 1), (DEN16[b.k][i * 2 + 1] - CELL + FEET) * s - (me.lift || 0), i > 4]); return out; }
   const [row, flip] = dirOf(b.h), k = b.cop ? BIKES : b.k, [s, ha] = coXe(b, row), c = row === 1 ? wheelCol(b, row, flip) : 0;
   for (const i of [[0], [c > 3 ? c - 2 : 1], [4, 5], [6], [7]][row]) { const [p, q] = BULBS[k].slice(i * 2, i * 2 + 2); out.push([(p - CELL / 2) * s * (flip ? -1 : 1), (q - CELL + FEET) * s + ha, i > 4]); }
@@ -429,7 +429,7 @@ const BLINK = [
   [88, 104, 106, 104, 118, 104, 134, 108, 122, 104, 137, 107, 107, 108, 124, 108, 127, 90, 34, 128, 126, 138, 138, 142, 86, 137, 106, 137],
   [88, 108, 108, 108, 122, 112, 138, 116, 134, 114, 150, 118, 117, 112, 134, 113, 128, 98, 36, 139, 134, 155, 145, 160, 86, 139, 106, 139],
   [74, 109, 118, 109, 125, 102, 167, 106, 140, 104, 175, 107, 106, 102, 149, 102, 157, 91, 14, 94, 123, 127, 157, 121, 75, 130, 118, 130]];
-console.assert(BULBS_AUTO.length === AUTOS && BULBS.every(l => l.length === 16) && BULBS.length === BIKES + 1 && BLINK.length === BIKES + 1 && BLINK.every(l => l.length === 28) && DYE.xe.length === BIKES && DYE.nguoi.length === WALKERS && BULB_MOVE.length === WHO.length, 'xe nào cũng phải có đèn');
+console.assert(DEN_OTO.length === AUTOS && BULBS.every(l => l.length === 16) && BULBS.length === BIKES + 1 && BLINK.length === BIKES + 1 && BLINK.every(l => l.length === 28) && DYE.xe.length === BIKES && DYE.nguoi.length === WALKERS && BULB_MOVE.length === WHO.length, 'xe nào cũng phải có đèn');
 // Chỗ từng bộ hình vẽ xê dịch so với BLINK (thứ tự WHO, cuối là NPC liền khối xe_quay/xe): { xe * 28 + cột: toạ độ }
 const BLINK_MOVE = [{},
   {0:86,1:98,2:106,3:98,12:103,13:105,14:129,15:104,18:36,19:105,28:80,29:100,30:112,31:101,38:139,39:97,40:100,41:106,42:134,43:96,44:125,45:87,46:24,47:114,56:81,57:124,58:109,59:124,64:116,65:133,66:141,67:130,68:107,69:131,70:134,71:129,84:78,85:117,86:115,87:116,92:115,93:115,94:154,95:129,98:144,99:120,112:87,113:100,114:105,115:100,120:110,121:98,124:104,125:103,126:130,127:102,128:127,129:93,130:30,131:115,140:87,141:100,142:105,143:100,152:102,153:101,154:128,155:100,156:130,157:93,158:35,159:102,164:84,165:114,166:107,167:114,168:82,169:112,170:112,171:112,180:102,181:116,182:130,183:115,184:132,185:105,192:86,193:113,194:107,195:113,200:100,201:100,202:136,203:96,204:126,205:94,206:150,207:84,208:92,209:101,210:126,211:98},
@@ -438,11 +438,7 @@ const BLINK_MOVE = [{},
   {0:87,1:98,2:106,3:98,8:128,9:96,10:144,11:97,12:109,13:105,14:135,15:102,28:83,29:100,30:115,31:100,32:113,33:108,34:142,35:101,36:118,37:107,38:147,39:96,40:111,41:110,42:143,43:98,44:135,45:89,46:19,47:115,58:111,59:124,66:142,67:130,70:135,71:130,84:78,85:116,86:115,87:116,94:158,95:130,96:108,97:121,98:146,99:122,112:88,113:99,114:106,115:99,116:116,117:97,118:139,119:97,120:138,121:100,122:151,123:100,124:107,125:104,126:132,127:102,128:138,129:90,130:23,131:113,140:87,141:99,142:106,143:99,148:124,149:98,150:144,151:97,152:104,153:101,154:129,155:98,164:84,165:115,166:106,167:115,168:82,169:112,170:112,171:112,176:126,177:117,178:148,179:113,180:106,181:114,182:135,183:113,192:85,193:114,194:107,195:114,196:83,197:101,198:110,199:100,200:121,201:107,202:147,203:100,204:116,205:105,206:146,207:103,208:112,209:112,210:137,211:104,212:141,213:89,216:123,217:143,218:150,219:135,220:80,221:145,222:112,223:145}];
 function blinkers(b, m) {                                         // m: 1 phải, -1 trái. Bóng ở phía bị thân xe che thì không có
   if (xeDap(b)) return [];
-  if (b.auto) {
-    const back = b.L.s < 0, f = (b.L.ax ? b.L.s > 0 : b.L.s < 0) ? -1 : 1, z = long(b), d = (b.steer || 0) * f;
-    const l = b.auto === BAGAC && !back ? d < -.15 ? [292, 214, 328, 196] : d > .15 ? [261, 217, 311, 205] : [292, 216, 336, 202] : BULBS_AUTO[b.auto - 1][+back], i = back === (m * f > 0) ? 2 : 0;
-    return [[((l[i] - (!back && !i && b.auto !== BAGAC ? 13 : 0)) / 2 - ACELL / 4) * f * z, (3 - ACELL * .31 + l[i + 1] / 2) * z]];
-  }
+  if (b.auto) { const [j, lat] = goc16(b.h), l = DEN_OTO[b.auto - 1][j], f = lat ? -1 : 1, z = long(b), phai = m * f > 0; return (j === 4 ? phai ? [0, 1] : [] : [+((j > 4) === phai)]).map(i => [l[i * 2] * f * z, l[i * 2 + 1] * z]); }
   if (b === me) { const [j, lat] = goc16(b.hv ?? b.h), f = lat ? -1 : 1, s = 108 / CELL, phai = m * f > 0; return (j === 4 ? phai ? [0, 2] : [] : [(j > 4) === phai ? 2 : 0]).map(q => [(NHAY16[b.k][j * 4 + q] - CELL / 2) * s * f, (NHAY16[b.k][j * 4 + q + 1] - CELL + FEET) * s - (me.lift || 0)]); }
   const [row, flip] = dirOf(b.h), f = flip ? -1 : 1, l = BLINK[b.cop ? BIKES : b.k] || BLINK[0], [s, ha] = coXe(b, row), c = row === 1 ? wheelCol(b, row, flip) : 0;
   const i = row === 2 ? 16 : [0, c === 4 ? 8 : c === 5 ? 12 : 4, 0, 20, 24][row] + (row > 2 === (m * f > 0) ? 2 : 0);
@@ -463,7 +459,7 @@ const GAP = 12, NOSE = [[0, 7], [26, 14], [45, 3], [-35, -12], [0, -58]]; // bá
 // Đèn xe ban đêm: chấm sáng vẽ ngay sau thân xe để nhà che được, còn quầng sáng và vệt trên đường gom vào bản đồ sáng. dim: xe đang bị nhà che
 function drawLights(b, x, y, dim) {
   const d = dark(); if (!d || xeDap(b)) return;
-  const h = b.auto ? b.L.h : Math.round(b.h / (Math.PI / 4)) * Math.PI / 4; // hình xe chỉ có vài hướng: đèn đi theo hướng của hình, không theo góc lái, kẻo lệch khỏi mũi xe
+  const buoc = Math.PI / (b.auto ? 8 : 4), h = Math.round(b.h / buoc) * buoc; // hình xe chỉ có vài hướng: đèn đi theo hướng của hình, không theo góc lái, kẻo lệch khỏi mũi xe
   const dx = Math.cos(h), dy = Math.sin(h) * .5, L = b.auto ? 1.3 * long(b) : 1, k = dim ? .3 : 1;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const [p, q, tail] of lampsOf(b)) {
@@ -473,7 +469,7 @@ function drawLights(b, x, y, dim) {
   }
   g.restore();
   // vệt đèn cách mũi xe GAP điểm ảnh ở mọi góc; mũi xe đo trên hình vì mỗi góc vẽ dài ngắn khác nhau
-  const [row, flip] = dirOf(b.h), n = Math.hypot(dx, dy), up = b.auto && b.L.s < 0, [nx, ny] = b.auto ? [dx * (up ? 98 : 82) * long(b), dy * (up ? 98 : 82) * long(b) + (up ? b.auto === BAGAC ? 9 : -8 : 0)] : [NOSE[row][0] * (flip ? -1 : 1), NOSE[row][1]];
+  const [row, flip] = dirOf(b.h), n = Math.hypot(dx, dy), up = b.auto && goc16(b.h)[0] > 4, [nx, ny] = b.auto ? [dx * (up ? 98 : 82) * long(b), dy * (up ? 98 : 82) * long(b) + (up ? b.auto === BAGAC ? 9 : -8 : 0)] : [NOSE[row][0] * (flip ? -1 : 1), NOSE[row][1]];
   const two = b.auto && b.auto !== BAGAC;                          // ô tô hai vệt, mỗi vệt thẳng một đèn pha; xe máy và ba gác một vệt
   for (const e of two ? [-29, 29] : [0]) beams.push([x + nx + dx / n * GAP - Math.sin(h) * e, y + ny + dy / n * GAP + Math.cos(h) * .5 * e, h, 190 * L, (two ? 110 : 82) * L, k * (two ? .8 : 1)]);
   const e = b.auto ? 82 : 40;                                     // ô tô dài hơn, để gần thì ánh đỏ hắt lên cửa xe
@@ -1694,7 +1690,7 @@ function update(dt) {
      
       const ke = !c.auto && Math.abs(e) > .02 && cars.some(o => { const n = (o[k] - c[k]) * Math.sign(e), d = Math.abs(c.L.ax ? o.y - c.y : o.x - c.x); return o !== c && o !== c.ban && !(o.fall > 0) && o.L.ax === c.L.ax && n > 0 && n < (o.auto ? .98 : .55) && d < (o.auto ? 1.3 * long(o) + .7 : 1.1); }); // sát hông có xe thì khoan tấp qua
       if (!ke) c[k] += Math.max(-most, Math.min(most, e));
-      c.h = turn(c.h, c.L.h + (Math.abs(e) > .2 && c.v > .2 ? .6 * Math.sign(e) * (c.L.ax ? -f : f) : 0), 5 * dt);
+      c.h = turn(c.h, c.L.h + (Math.abs(e) > .2 && c.v > .2 ? (c.auto ? .25 : .6) * Math.sign(e) * (c.L.ax ? -f : f) : 0), 5 * dt);
     }
     const [dx, dy] = step(c.bend ? c.h : c.L.h, c.v * dt); c.x += dx; c.y += dy; trail(c, dt);
     if (playing && !caught && !me.hurt && cham(c)) crash(c);
@@ -1866,16 +1862,15 @@ function bongMem(mau, hinh) { g.fillStyle = mau; for (let k = .7; k < 1.25; k +=
 function drawAuto(b, x, y) {
   g.save(); g.translate(x, y); g.scale(long(b), long(b));
   const nho = b.auto === 2 ? .8 : 1; // xe nhỏ (mẫu 2) gầm ngắn hơn
-  bongMem('rgba(25,20,35,.06)', k => { for (const [a, c] of [[-1.7, -.8], [1.7, -.8], [1.7, .8], [-1.7, .8]]) { const [p, q] = b.L.ax ? proj(c, a) : proj(a, c); g.lineTo(p * nho * k, q * nho * k + 3); } });
-  if (b.L.ax ? b.L.s > 0 : b.L.s < 0) g.scale(-1, 1);
-  // o_to.webp: ô 400x335 xếp 10 cột; mỗi xe 12 ô: chạy về phía mình (4 bánh quay, bẻ lái trái, phải) rồi chạy ra xa (như trên)
-  const f = (b.L.ax ? b.L.s > 0 : b.L.s < 0) ? 1 : 0, sau = b.L.s > 0 ? 0 : 1, d = (b.steer || 0) * (f ? -1 : 1), n = (b.auto - 1) * 12 + sau * 6 + (Math.abs(d) > .15 ? d > 0 ? 5 : 4 : (b.roll || 0) / (Math.PI / 2) & 3), m = b.auto - 10;
-  const ve = (t, q) => g.drawImage(t, q % 10 * ACELL, (q / 10 | 0) * 335, ACELL, 335, -ACELL / 4, 3 - ACELL * .31, ACELL / 2, 167.5); // tâm xe ở (.5, .62) của ô 400x400 gốc, đã cắt 6 điểm trên cùng
-  if (m < 0) ve(autos, n);
-  else {                                                          // o_to_2.webp: ba xe công vụ, xếp ô như o_to.webp
-    ve(autos2, n - 108);
-    const l = NOC[m][sau]; g.globalCompositeOperation = 'lighter'; g.globalAlpha = .85; // đèn ưu tiên chớp đỏ, xanh cả ngày lẫn đêm
-    for (const q of calm ? [0, 1] : [clock * 5 % 2 | 0]) g.drawImage(GLOW[q ? 'xanh' : 'do'], l[q * 2] / 2 - 120, l[q * 2 + 1] / 2 - 141, 40, 40);
+  const [j, lat] = goc16(b.h), c = b.auto - 1, [dx, dy] = step(b.h, 1);
+  bongMem('rgba(25,20,35,.06)', k => { for (const [a, n] of [[-1.7, -.8], [1.7, -.8], [1.7, .8], [-1.7, .8]]) { const [p, q] = proj(dx * a - dy * n, dy * a + dx * n); g.lineTo(p * nho * k, q * nho * k + 3); } });
+  if (lat) g.scale(-1, 1);
+  g.drawImage(autos[c / 6 | 0], j * 440, c % 6 * 400, 440, 400, -110, -145, 220, 200); // oto16_0, oto16_1: ô 440x400, 9 góc x 6 xe, tâm xe ở (220, 290)
+  const l = MAM[c][j];                                             // mâm cắt riêng, xoay trong vành bầu dục
+  for (let i = 0; i < l.length; i += 4) { if (c === BAGAC - 1 && i) break; g.save(); g.translate(l[i] / 2, l[i + 1] / 2); g.scale(l[i + 2] / 2, l[i + 3] / 2); g.rotate(b.roll || 0); g.drawImage(mam, ((j - 1) * 2 + i / 4) * 64, c * 64, 64, 64, -1, -1, 2, 2); g.restore(); } // bánh trước ba gác có càng che nên đứng yên
+  if (c > 8) {                                                    // đèn ưu tiên chớp đỏ, xanh cả ngày lẫn đêm
+    const t = NOC[c - 9][j]; g.globalCompositeOperation = 'lighter'; g.globalAlpha = .85;
+    for (const q of calm ? [0, 1] : [clock * 5 % 2 | 0]) g.drawImage(GLOW[q ? 'xanh' : 'do'], t[q * 2] - 20, t[q * 2 + 1] - 20, 40, 40);
   }
   g.restore();
 }
@@ -2868,15 +2863,15 @@ meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'o_to', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'o_to_2'].map(n => load(n + '.webp?1798387079'))).then(async r => {
-  let quay, ng, ng2; [quay, ng, ng2, ticket, panes, autos, props2, panes2, large, panes3, autos2] = r;
+const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798417732'))).then(async r => {
+  let quay, ng, ng2; let oto0, oto1; [quay, ng, ng2, ticket, panes, oto0, props2, panes2, large, panes3, oto1, mam] = r; autos = [oto0, oto1];
   dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
   dyed.falls = await nenLai(dye(ng, CELL, a => DYE.xe[a], CELL), ng); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
   load('duong.webp').then(i => roads = i, () => {}); load('khach_mat.webp').then(i => faces = i, () => {}); load('tranh_nga.webp').then(i => wrecks = i, () => {}); // chỉ hộp đánh giá, hộp ngã cần
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { choXong(true); $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798387079').then(choMot))).then(r => {
+Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798417732').then(choMot))).then(r => {
   [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
