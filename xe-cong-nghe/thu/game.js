@@ -14,8 +14,8 @@ const RECENT = 20, WARN = 3.2, BAN = 2.5;                         // điểm tí
 const HATS = ['Mũ của nhân vật', 'Mũ lưỡi trai', 'Mũ 3/4'];
 const FIT = [[[0, -.06, 1.36], [.05, -.03, 1.29], [.07, -.03, 1.29], [-.06, -.03, 1.29], [0, -.06, 1.38]], [[0, -.04, 1.24], [.03, 0, 1.13], [.02, 0, 1.13], [-.02, 0, 1.13], [0, -.04, 1.22]]];
 const NGUOI = 1.2;                                              // người đứng dưới đường: hình gốc thấp hơn cả người đang ngồi trên xe
-// Hình nhìn thẳng (trước, sau) vẽ đầu nhỏ hơn hình chéo 1/5 nên phóng lên và hạ bánh trước xuống; học sinh thấp hơn người lớn
-const coXe = (b, row) => { const thang = !row || row === 4; return [108 / CELL * (thang ? 1.18 : 1) * (b.k > 11 && !b.cop ? .92 : 1), thang ? 6 : 0]; };
+// Học sinh thấp hơn người lớn
+const coXe = b => 108 / CELL * (b.k > 11 && !b.cop && b !== me ? .92 : 1);
 const HEAD = [32, 40, 40, 40, 33];                               // bề rộng đầu chuẩn theo hướng: số đo từng hình có khi dính cả vành mũ, tóc
 // khách: hàng trong khach.webp (cột 0-4 ngồi sau xe theo hướng, 5 văng, 6 choáng, 7 đứng, 8 ôm hàng); đồ chở hàng: thung.webp (0-4 theo hướng, 5 đổ)
 // 4 khách đầu gửi và nhận hàng được; từ REGULAR trở đi là khách khó đoán, chỉ đi xe, đôi khi chấm sao thấp dù chạy tốt
@@ -111,9 +111,6 @@ const choQuay = (L, v, s) => { let r = 1e9; for (let c = near(1 - L.k, v), n = c
 // Vỉa hè rộng 1 ô vẫn chạy được (chậm); phần trong là nhà.
 const blocked = (x, y) => quaBo(y) || trenDai(x, y) || !inAlley(x, y) && ([cell(0, x), cell(1, y)].every(c => c.a > c.w + .8 && c.a < c.q - .8) || trongCV(x, y));
 
-// Hàng trong xe.webp: 0 xuống(S) 1 SE 2 phải(E) 3 NW 4 lên(N). Hướng còn lại lật gương. Thứ tự: E,SE,S,SW,W,NW,N,NE
-const DIRS = [[2, 0], [1, 0], [0, 0], [1, 1], [2, 1], [3, 0], [4, 0], [3, 1]];
-const dirOf = h => DIRS[mod(Math.round(h / (Math.PI / 4)), 8)];
 // Xế mình có 16 hướng: [góc 0-8 từ thẳng trước tới thẳng sau, lật gương]. HANG16: khách, thùng, mũ mới có 5 hướng nên lấy hướng gần nhất
 const goc16 = h => { const d = mod(4 - Math.round(h / (Math.PI / 8)), 16); return [d > 8 ? 16 - d : d, d > 8 ? 1 : 0]; }, HANG16 = [0, 1, 1, 2, 2, 3, 3, 3, 4];
 // Góc h tính theo màn hình đã "trải phẳng": đẩy joystick chéo 45° là chạy đúng dọc theo phố.
@@ -204,7 +201,6 @@ console.assert(huongRe({ ds: [{ k: 1 }, { k: 0 }], s: [1, 1] }, 0) === 'phải' 
 
 // Tự kiểm tra nhanh các công thức dễ sai
 console.assert(proj(1, 0)[0] === 40 && proj(1, 0)[1] === 20, 'proj');
-console.assert(dirOf(Math.PI / 4)[0] === 1 && dirOf(-3 * Math.PI / 4)[0] === 3, 'dirOf');
 console.assert(Math.abs(step(Math.PI / 4, 1)[0] - 1) < 1e-9, 'step: SE phải là +x');
 console.assert(!blocked(2, 9) && !blocked(2 - PX, 9) && blocked(9, 9) && blocked(PX - 4, -4), 'blocked');
 
@@ -226,7 +222,7 @@ const load = (src, left = 3) => new Promise((ok, no) => {          // mạng ch�
   i.onerror = () => { clearTimeout(cho); i.onerror = null; left ? setTimeout(() => load(src, left - 1).then(ok, no), 600) : no(new Error(src)); };
 });
 let puddles = null, dropArt = null, fogArt = null; // đồ đi mưa, tải sau
-let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, patrol, falls2, ticket, guests, parcel, emoji, autos, goods, pets, spins, mam, faces, props, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco, wrecks, roads, ground;
+let W, H, Z, bikes, people = [], falls, fx, hats, walkers, police, falls2, ticket, guests, parcel, emoji, autos, goods, pets, mam, faces, props, panes, props2, panes2, large, panes3, lampPost, flags, bags, plants, grid, deco, wrecks, roads, ground;
 
 let sharp = Math.min(devicePixelRatio || 1, 2);                   // độ nét: số điểm ảnh thật cho mỗi điểm trên màn hình
 // Chữ trên biển nằm nghiêng: để trình duyệt tự viết thì nhích camera là dựng lại từng con chữ, gây khựng. Viết mỗi dòng một lần ra canvas rồi dán lại
@@ -369,31 +365,6 @@ const CONE = document.createElement('canvas');                    // luồng đ�
 { const w = CONE.width = 128, h = CONE.height = 64, x = CONE.getContext('2d'), p = x.createImageData(w, h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const t = i / w, v = Math.abs(j - 31.5) / 32 / (.16 + .84 * t), e = Math.max(0, 1 - v * v); p.data.set([255, 246, 218, 255 * Math.min(1, t * 12) * (1 - t) ** 1.1 * e], (j * w + i) * 4); }
   x.putImageData(p, 0, 0); }
-// Tâm đèn trong ô 192, đo trên hình xe_quay/xe, mỗi hàng một xe, hàng cuối là xe CSGT: đèn pha nhìn từ trước, chéo trước, bẻ lái (khung 4, 5), ngang; đèn hậu nhìn ngang, chéo sau, từ sau
-const BULBS = [
-  [95, 101, 126, 108, 141, 96, 122, 106, 140, 91, 33, 107, 139, 125, 96, 135],
-  [99, 102, 132, 108, 136, 104, 129, 107, 143, 87, 18, 114, 143, 133, 96, 136],
-  [96, 95, 122, 99, 120, 100, 116, 103, 131, 83, 23, 120, 138, 141, 96, 140],
-  [95, 123, 136, 130, 141, 130, 133, 126, 158, 113, 26, 101, 143, 119, 95, 135],
-  [97, 103, 131, 105, 147, 104, 120, 108, 144, 93, 23, 111, 136, 124, 96, 138],
-  [96, 103, 126, 106, 136, 103, 117, 108, 142, 95, 29, 100, 135, 111, 95, 114],
-  [100, 118, 132, 121, 142, 119, 120, 121, 148, 107, 30, 101, 136, 113, 95, 113],
-  [96, 102, 138, 106, 134, 106, 126, 111, 149, 87, 29, 114, 137, 131, 95, 138],
-  [100, 98, 128, 101, 126, 101, 111, 109, 134, 87, 20, 102, 151, 123, 97, 119],
-  [96, 94, 119, 95, 128, 92, 118, 96, 130, 85, 24, 119, 135, 124, 97, 134],
-  [96, 115, 133, 119, 132, 119, 116, 123, 141, 108, 35, 102, 134, 112, 95, 107],
-  [97, 115, 133, 121, 132, 122, 127, 120, 140, 109, 35, 108, 143, 121, 96, 126],
-  [96, 100, 128, 100, 130, 100, 116, 100, 130, 90, 35, 125, 134, 130, 96, 130], // 12, 13 là xe đạp, không có đèn; hàng này giữ chỗ
-  [96, 100, 128, 100, 130, 100, 116, 100, 130, 90, 35, 125, 134, 130, 96, 130],
-  [99, 99, 128, 103, 131, 103, 116, 108, 127, 85, 35, 125, 132, 139, 96, 135],
-  [99, 104, 132, 111, 145, 115, 126, 111, 127, 94, 35, 137, 140, 157, 96, 136],
-  [95, 117, 149, 110, 159, 109, 130, 109, 162, 96, 14, 101, 136, 106, 95, 115]];
-// Chỗ hình từng nhân vật (thứ tự WHO) xê dịch so với BULBS: { xe * 8 + góc: [x, y] }
-const BULB_MOVE = [
-  {0:[95,99],2:[125,107],3:[120,105],6:[137,124],8:[98,99],9:[130,104],10:[131,104],11:[126,104],12:[141,86],16:[96,93],18:[125,100],19:[120,99],23:[96,138],27:[129,125],32:[95,101],33:[128,105],34:[128,105],35:[124,108],36:[144,95],40:[95,101],41:[128,106],42:[128,106],43:[119,109],47:[95,112],48:[95,116],50:[134,120],51:[118,123],55:[95,111],56:[96,97],57:[122,100],58:[123,97],59:[115,98],60:[137,89],62:[135,133],63:[96,125]},
-  {2:[125,107],3:[116,106],6:[136,126],8:[95,102],9:[129,104],10:[129,104],11:[120,105],12:[133,86],13:[24,114],17:[124,100],18:[124,100],19:[115,100],26:[134,129],27:[131,127],33:[128,106],34:[129,105],35:[118,107],36:[133,96],37:[31,114],38:[138,125],40:[94,104],42:[129,105],44:[135,96],48:[95,118],50:[135,119],51:[116,122],52:[144,107],56:[96,98],57:[116,100],58:[142,91],59:[109,101],60:[136,89],62:[134,135],63:[95,125]},
-  {2:[126,107],6:[127,127],8:[96,100],9:[128,104],10:[142,106],11:[126,103],12:[141,86],16:[95,93],17:[124,99],18:[125,100],19:[120,103],25:[135,128],26:[148,129],27:[128,132],30:[144,117],33:[128,106],34:[130,106],35:[113,108],36:[144,95],41:[128,106],42:[133,107],43:[119,107],46:[137,110],48:[95,117],50:[135,120],51:[117,121],54:[138,112],56:[96,98],57:[121,101],58:[133,96],59:[111,102],60:[137,89],62:[135,135],63:[95,126]},
-  {1:[126,106],2:[126,106],3:[121,108],6:[134,127],8:[97,101],9:[131,103],10:[127,104],11:[124,106],12:[134,86],13:[24,114],14:[141,133],17:[123,97],18:[125,99],19:[122,100],20:[133,83],25:[136,128],26:[136,128],32:[95,103],33:[128,105],34:[130,106],35:[119,104],36:[138,95],38:[139,125],41:[128,105],42:[130,105],43:[116,105],46:[138,111],47:[95,112],48:[95,118],49:[133,119],50:[136,119],51:[118,120],55:[96,111],56:[96,97],57:[121,98],58:[133,96],59:[113,99],60:[137,88],62:[136,133],63:[95,125]}];
 // Ô tô 9 góc như xe mình (goc16), toạ độ theo điểm màn hình so với tâm xe trên mặt đường. DEN_OTO: [đèn trái, phải của hình], góc ngang (4) là đèn pha rồi đèn hậu.
 // NOC: tâm nửa đỏ rồi nửa xanh của đèn ưu tiên trên SUV CSGT, sedan CSGT, xe tải trật tự phường; ba xe này chỉ chạy như xe thường, không bắt lỗi
 const DEN_OTO = [[[-29,-12,31,-12],[17,-3,66,-17],[21,-4,75,-19],[50,-5,83,-17],[79,-24,-89,-24],[-86,-12,-35,-4],[-73,-6,-7,2],[-56,-3,7,8],[-36,-14,37,-14]],[[-26,-13,25,-13],[7,-9,49,-18],[15,-8,62,-20],[35,-9,64,-22],[65,-21,-71,-32],[-70,-20,-32,-11],[-60,-15,-6,-7],[-49,-16,7,-7],[-31,-15,32,-15]],[[-34,-18,33,-18],[17,-10,65,-21],[21,-10,75,-23],[53,-16,86,-28],[81,-28,-88,-40],[-90,-18,-44,-8],[-78,-19,-14,-10],[-57,-10,8,-9],[-38,-22,38,-22]],[[-30,-10,30,-10],[14,-8,69,-20],[23,-7,83,-23],[50,-9,89,-22],[92,-32,-95,-31],[-92,-23,-45,-9],[-80,-12,-14,-3],[-56,0,15,6],[-44,-8,42,-8]],[[-30,-16,29,-16],[10,-14,65,-27],[17,-12,74,-28],[49,-15,86,-28],[89,-29,-95,-31],[-79,-15,-23,-7],[-74,-14,-9,-4],[-56,-8,11,2],[-42,-19,41,-19]],[[-29,-4,32,-4],[15,0,64,-12],[25,0,76,-14],[52,-2,86,-14],[87,-13,-87,-10],[-79,-13,-50,0],[-70,4,-17,15],[-58,12,5,17],[-30,8,29,8]],[[1,-32,1,-32],[44,-41,44,-41],[50,-50,50,-50],[66,-51,66,-51],[68,-52,-93,-23],[-72,4,-33,16],[-65,17,-19,27],[-52,5,5,7],[-31,-1,29,-1]],[[-29,-9,29,-9],[14,-4,59,-14],[21,-1,77,-12],[49,-2,81,-12],[82,-12,-85,-22],[-78,-17,-35,-1],[-61,-8,-3,0],[-49,-1,15,1],[-33,-11,31,-11]],[[-29,-9,31,-9],[13,1,63,-13],[19,2,78,-13],[48,-1,82,-13],[85,-14,-87,-24],[-78,-27,-38,-12],[-70,-6,-14,-2],[-53,-3,16,-1],[-36,-13,35,-13]],[[-32,-19,33,-19],[-5,-13,68,-23],[22,-16,82,-28],[46,-17,92,-34],[89,-34,-92,-39],[-81,-24,-18,-13],[-79,-25,-2,-14],[-64,-21,23,-15],[-47,-27,47,-27]],[[-36,-11,36,-11],[-3,-1,64,-9],[18,-3,76,-13],[41,-5,79,-17],[80,-21,-78,-34],[-77,-19,-29,-7],[-69,-15,-2,-6],[-57,-10,17,-6],[-39,-14,40,-14]],[[-30,-13,31,-13],[11,-9,64,-23],[19,-8,72,-23],[47,-11,82,-23],[84,-26,-87,-21],[-84,-16,-47,-2],[-73,-4,-16,6],[-60,1,6,6],[-39,2,36,2]]];
@@ -403,47 +374,18 @@ const MAM = [[[],[-121,-64,8,25,-41,23,10,31],[-130,-46,14,25,-3,32,15,28],[-122
 function lampsOf(b) {                                             // [lệch x, lệch y so với tâm xe, có phải đèn hậu]
   const out = []; if (xeDap(b)) return out;
   if (b.auto) { const [j, lat] = goc16(b.h), l = DEN_OTO[b.auto - 1][j], f = lat ? -1 : 1, z = long(b); return [0, 1].map(i => [l[i * 2] * f * z, l[i * 2 + 1] * z, j > 4 || j === 4 && i > 0]); }
-  if (b === me) { const [j, lat] = goc16(b.hv ?? b.h), s = 108 / CELL; for (const i of j < 4 ? [j] : j > 4 ? [j + 1] : [4, 5]) out.push([(DEN16[b.k][i * 2] - CELL / 2) * s * (lat ? -1 : 1), (DEN16[b.k][i * 2 + 1] - CELL + FEET) * s - (me.lift || 0), i > 4]); return out; }
-  const [row, flip] = dirOf(b.h), k = b.cop ? BIKES : b.k, [s, ha] = coXe(b, row), c = row === 1 ? wheelCol(b, row, flip) : 0;
-  for (const i of [[0], [c > 3 ? c - 2 : 1], [4, 5], [6], [7]][row]) { const [p, q] = BULBS[k].slice(i * 2, i * 2 + 2); out.push([(p - CELL / 2) * s * (flip ? -1 : 1), (q - CELL + FEET) * s + ha, i > 4]); }
+  const [j, lat] = goc16(b.hv ?? b.h), s = coXe(b), l = b === me ? DEN16[b.k] : DENX[b.cop ? BIKES : b.k];
+  for (const i of j < 4 ? [j] : j > 4 ? [j + 1] : [4, 5]) out.push([(l[i * 2] - CELL / 2) * s * (lat ? -1 : 1), (l[i * 2 + 1] - CELL + FEET) * s - (b.lift || 0), i > 4]);
   return out;
 }
 // Xi nhan: xe trên phố nháy khi sắp rẽ và đang rẽ (rẽ thì sang phải, quay đầu tránh kẹt thì sang trái), xe mình nháy theo phía đang bẻ lái và thêm một nhịp cho rõ. 1 phải, -1 trái, 0 tắt
 const signal = b => b === me ? b.signT > 0 ? b.sign : 0 : b.turn ? 1 : b.bend ? b.side : 0;
-// Bóng xi nhan trong ô 192, đo trên hình: [trái, phải của hình] khi nhìn trước, chéo trước, bẻ lái (khung 4, 5), [đầu, đuôi] khi nhìn ngang, rồi chéo sau, sau. Hàng cuối: xe CSGT
-const BLINK = [
-  [86, 95, 106, 95, 112, 104, 134, 103, 111, 104, 135, 103, 106, 103, 133, 102, 132, 88, 35, 103, 122, 143, 150, 137, 79, 142, 113, 142],
-  [82, 97, 114, 97, 111, 105, 140, 97, 111, 105, 143, 97, 107, 105, 139, 96, 133, 87, 17, 114, 128, 144, 156, 137, 80, 145, 113, 145],
-  [81, 122, 111, 122, 117, 133, 143, 128, 118, 134, 146, 131, 113, 133, 142, 130, 134, 115, 25, 120, 123, 147, 150, 141, 80, 145, 113, 145],
-  [77, 114, 115, 114, 117, 115, 152, 129, 120, 115, 160, 129, 106, 119, 143, 122, 145, 106, 25, 102, 127, 136, 159, 129, 79, 142, 113, 142],
-  [87, 97, 105, 97, 113, 97, 136, 97, 112, 98, 137, 97, 111, 104, 135, 103, 138, 92, 22, 115, 125, 139, 154, 134, 79, 145, 114, 144],
-  [87, 97, 106, 97, 116, 100, 137, 100, 115, 100, 136, 100, 106, 102, 130, 101, 137, 93, 32, 102, 124, 128, 154, 122, 84, 112, 107, 112],
-  [81, 110, 112, 110, 116, 115, 143, 115, 116, 116, 142, 115, 104, 117, 132, 116, 135, 104, 30, 101, 126, 130, 154, 124, 85, 111, 107, 111],
-  [82, 96, 110, 96, 105, 100, 138, 95, 110, 100, 132, 93, 101, 98, 132, 97, 130, 90, 33, 114, 115, 140, 137, 133, 82, 128, 110, 128],
-  [84, 96, 115, 96, 113, 101, 137, 101, 111, 103, 137, 100, 98, 110, 124, 108, 127, 88, 20, 102, 136, 127, 158, 124, 83, 122, 111, 122],
-  [82, 121, 111, 121, 115, 125, 137, 124, 122, 119, 140, 116, 111, 119, 132, 119, 129, 114, 24, 119, 122, 129, 146, 128, 80, 142, 113, 142],
-  [80, 131, 112, 131, 122, 121, 143, 121, 124, 115, 150, 118, 106, 125, 126, 124, 141, 109, 35, 102, 124, 129, 151, 123, 78, 119, 112, 119],
-  [86, 112, 110, 112, 123, 116, 145, 124, 125, 118, 142, 125, 120, 118, 134, 118, 138, 107, 35, 108, 133, 121, 149, 120, 79, 137, 112, 137],
-  [88, 104, 106, 104, 118, 104, 134, 108, 122, 104, 137, 107, 107, 108, 124, 108, 127, 90, 34, 128, 126, 138, 138, 142, 86, 137, 106, 137],
-  [88, 104, 106, 104, 118, 104, 134, 108, 122, 104, 137, 107, 107, 108, 124, 108, 127, 90, 34, 128, 126, 138, 138, 142, 86, 137, 106, 137],
-  [88, 104, 106, 104, 118, 104, 134, 108, 122, 104, 137, 107, 107, 108, 124, 108, 127, 90, 34, 128, 126, 138, 138, 142, 86, 137, 106, 137],
-  [88, 108, 108, 108, 122, 112, 138, 116, 134, 114, 150, 118, 117, 112, 134, 113, 128, 98, 36, 139, 134, 155, 145, 160, 86, 139, 106, 139],
-  [74, 109, 118, 109, 125, 102, 167, 106, 140, 104, 175, 107, 106, 102, 149, 102, 157, 91, 14, 94, 123, 127, 157, 121, 75, 130, 118, 130]];
-console.assert(DEN_OTO.length === AUTOS && BULBS.every(l => l.length === 16) && BULBS.length === BIKES + 1 && BLINK.length === BIKES + 1 && BLINK.every(l => l.length === 28) && DYE.xe.length === BIKES && DYE.nguoi.length === WALKERS && BULB_MOVE.length === WHO.length, 'xe nào cũng phải có đèn');
-// Chỗ từng bộ hình vẽ xê dịch so với BLINK (thứ tự WHO, cuối là NPC liền khối xe_quay/xe): { xe * 28 + cột: toạ độ }
-const BLINK_MOVE = [{},
-  {0:86,1:98,2:106,3:98,12:103,13:105,14:129,15:104,18:36,19:105,28:80,29:100,30:112,31:101,38:139,39:97,40:100,41:106,42:134,43:96,44:125,45:87,46:24,47:114,56:81,57:124,58:109,59:124,64:116,65:133,66:141,67:130,68:107,69:131,70:134,71:129,84:78,85:117,86:115,87:116,92:115,93:115,94:154,95:129,98:144,99:120,112:87,113:100,114:105,115:100,120:110,121:98,124:104,125:103,126:130,127:102,128:127,129:93,130:30,131:115,140:87,141:100,142:105,143:100,152:102,153:101,154:128,155:100,156:130,157:93,158:35,159:102,164:84,165:114,166:107,167:114,168:82,169:112,170:112,171:112,180:102,181:116,182:130,183:115,184:132,185:105,192:86,193:113,194:107,195:113,200:100,201:100,202:136,203:96,204:126,205:94,206:150,207:84,208:92,209:101,210:126,211:98},
-  {10:138,11:103,12:108,13:105,14:135,15:103,28:80,29:98,30:112,31:98,36:124,37:107,38:153,39:98,64:119,65:132,66:145,67:129,68:116,69:131,70:139,71:128,92:126,93:117,94:167,95:130,96:112,97:120,98:150,99:123,120:111,121:100,122:139,123:97,124:101,125:104,126:125,127:103,148:119,149:101,150:141,151:100,152:105,153:100,154:130,155:99,176:118,177:116,178:144,179:114,180:102,181:114,182:131,183:113,202:140,203:97,204:119,205:99,206:144,207:94,208:96,209:102,210:126,211:101},
-  {0:87,1:97,2:106,3:97,4:113,5:102,6:135,7:101,8:111,9:102,10:137,11:102,12:109,13:106,14:134,15:104,18:33,19:103,28:82,29:99,30:113,31:100,38:138,39:97,42:137,43:98,44:126,45:87,46:23,47:114,64:116,65:132,66:141,67:129,68:113,69:130,70:136,71:127,84:78,85:116,86:114,87:116,92:116,93:115,94:155,95:128,98:146,99:123,112:87,113:99,114:105,115:99,122:139,123:98,124:107,125:100,126:130,127:99,128:132,129:92,140:87,141:99,142:105,143:99,150:138,151:99,152:105,153:99,154:127,155:97,168:82,169:112,170:112,171:112,176:118,177:116,178:145,179:114,180:102,181:113,182:132,183:113,200:105,201:98,202:139,203:93,204:119,205:99,206:145,207:93,208:98,209:99,210:130,211:98},
-  {0:87,1:98,2:106,3:98,8:128,9:96,10:144,11:97,12:109,13:105,14:135,15:102,28:83,29:100,30:115,31:100,32:113,33:108,34:142,35:101,36:118,37:107,38:147,39:96,40:111,41:110,42:143,43:98,44:135,45:89,46:19,47:115,58:111,59:124,66:142,67:130,70:135,71:130,84:78,85:116,86:115,87:116,94:158,95:130,96:108,97:121,98:146,99:122,112:88,113:99,114:106,115:99,116:116,117:97,118:139,119:97,120:138,121:100,122:151,123:100,124:107,125:104,126:132,127:102,128:138,129:90,130:23,131:113,140:87,141:99,142:106,143:99,148:124,149:98,150:144,151:97,152:104,153:101,154:129,155:98,164:84,165:115,166:106,167:115,168:82,169:112,170:112,171:112,176:126,177:117,178:148,179:113,180:106,181:114,182:135,183:113,192:85,193:114,194:107,195:114,196:83,197:101,198:110,199:100,200:121,201:107,202:147,203:100,204:116,205:105,206:146,207:103,208:112,209:112,210:137,211:104,212:141,213:89,216:123,217:143,218:150,219:135,220:80,221:145,222:112,223:145}];
+console.assert(DEN_OTO.length === AUTOS && BANH.length === BIKES + 1 && DENX.every(l => l.length === 20) && NHAYX.every(l => l.length === 36) && DYE.xe.length === BIKES && DYE.nguoi.length === WALKERS, 'xe nào cũng phải có đèn');
 function blinkers(b, m) {                                         // m: 1 phải, -1 trái. Bóng ở phía bị thân xe che thì không có
   if (xeDap(b)) return [];
   if (b.auto) { const [j, lat] = goc16(b.h), l = DEN_OTO[b.auto - 1][j], f = lat ? -1 : 1, z = long(b), phai = m * f > 0; return (j === 4 ? phai ? [0, 1] : [] : [+((j > 4) === phai)]).map(i => [l[i * 2] * f * z, l[i * 2 + 1] * z]); }
-  if (b === me) { const [j, lat] = goc16(b.hv ?? b.h), f = lat ? -1 : 1, s = 108 / CELL, phai = m * f > 0; return (j === 4 ? phai ? [0, 2] : [] : [(j > 4) === phai ? 2 : 0]).map(q => [(NHAY16[b.k][j * 4 + q] - CELL / 2) * s * f, (NHAY16[b.k][j * 4 + q + 1] - CELL + FEET) * s - (me.lift || 0)]); }
-  const [row, flip] = dirOf(b.h), f = flip ? -1 : 1, l = BLINK[b.cop ? BIKES : b.k] || BLINK[0], [s, ha] = coXe(b, row), c = row === 1 ? wheelCol(b, row, flip) : 0;
-  const i = row === 2 ? 16 : [0, c === 4 ? 8 : c === 5 ? 12 : 4, 0, 20, 24][row] + (row > 2 === (m * f > 0) ? 2 : 0);
-  const w = b.cop ? 0 : WHO.length, at = j => BLINK_MOVE[w][b.k * 28 + j] ?? l[j];
-  return (row === 2 ? m * f > 0 ? [i, i + 2] : [] : [i]).map(j => [(at(j) - CELL / 2) * s * f, (at(j + 1) - CELL + FEET) * s + ha]);
+  const [j, lat] = goc16(b.hv ?? b.h), f = lat ? -1 : 1, s = coXe(b), phai = m * f > 0, l = b === me ? NHAY16[b.k] : NHAYX[b.cop ? BIKES : b.k];
+  return (j === 4 ? phai ? [0, 2] : [] : [(j > 4) === phai ? 2 : 0]).map(q => [(l[j * 4 + q] - CELL / 2) * s * f, (l[j * 4 + q + 1] - CELL + FEET) * s - (b.lift || 0)]);
 }
 function drawSignal(b, x, y) {
   const m = signal(b); if (!m || ((clock + (b.id || 0) * .13) * 3.2 | 0) % 2) return;
@@ -455,11 +397,11 @@ function drawSignal(b, x, y) {
     if (d) { glow(X, Y, 10, 'trang', .9); glow(X, Y, 28, 'cam', .8, 1, .55); }
   }
 }
-const GAP = 12, NOSE = [[0, 7], [26, 14], [45, 3], [-35, -12], [0, -58]]; // bánh trước chạm đất so với tâm xe, theo hàng của dirOf; nhìn từ sau thì bị người che nên đẩy lên
+const GAP = 12, NOSE = [[0, 7], [15, 12], [26, 14], [38, 10], [45, 3], [42, -5], [35, -12], [18, -35], [0, -58]]; // bánh trước chạm đất so với tâm xe, theo góc của goc16; nhìn từ sau thì bị người che nên đẩy lên
 // Đèn xe ban đêm: chấm sáng vẽ ngay sau thân xe để nhà che được, còn quầng sáng và vệt trên đường gom vào bản đồ sáng. dim: xe đang bị nhà che
 function drawLights(b, x, y, dim) {
   const d = dark(); if (!d || xeDap(b)) return;
-  const buoc = Math.PI / (b.auto ? 8 : 4), h = Math.round(b.h / buoc) * buoc; // hình xe chỉ có vài hướng: đèn đi theo hướng của hình, không theo góc lái, kẻo lệch khỏi mũi xe
+  const buoc = Math.PI / 8, h = Math.round((b.hv ?? b.h) / buoc) * buoc; // hình xe chỉ có vài hướng: đèn đi theo hướng của hình, không theo góc lái, kẻo lệch khỏi mũi xe
   const dx = Math.cos(h), dy = Math.sin(h) * .5, L = b.auto ? 1.3 * long(b) : 1, k = dim ? .3 : 1;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const [p, q, tail] of lampsOf(b)) {
@@ -469,7 +411,7 @@ function drawLights(b, x, y, dim) {
   }
   g.restore();
   // vệt đèn cách mũi xe GAP điểm ảnh ở mọi góc; mũi xe đo trên hình vì mỗi góc vẽ dài ngắn khác nhau
-  const [row, flip] = dirOf(b.h), n = Math.hypot(dx, dy), up = b.auto && goc16(b.h)[0] > 4, [nx, ny] = b.auto ? [dx * (up ? 98 : 82) * long(b), dy * (up ? 98 : 82) * long(b) + (up ? b.auto === BAGAC ? 9 : -8 : 0)] : [NOSE[row][0] * (flip ? -1 : 1), NOSE[row][1]];
+  const [j, flip] = goc16(b.hv ?? b.h), n = Math.hypot(dx, dy), up = j > 4, [nx, ny] = b.auto ? [dx * (up ? 98 : 82) * long(b), dy * (up ? 98 : 82) * long(b) + (up ? b.auto === BAGAC ? 9 : -8 : 0)] : [NOSE[j][0] * (flip ? -1 : 1), NOSE[j][1]];
   const two = b.auto && b.auto !== BAGAC;                          // ô tô hai vệt, mỗi vệt thẳng một đèn pha; xe máy và ba gác một vệt
   for (const e of two ? [-29, 29] : [0]) beams.push([x + nx + dx / n * GAP - Math.sin(h) * e, y + ny + dy / n * GAP + Math.cos(h) * .5 * e, h, 190 * L, (two ? 110 : 82) * L, k * (two ? .8 : 1)]);
   const e = b.auto ? 82 : 40;                                     // ô tô dài hơn, để gần thì ánh đỏ hắt lên cửa xe
@@ -1265,7 +1207,7 @@ function toss(k, x, y, h, v, vz, life, size) {
 }
 // Khói bụi sau xe: càng nhanh càng dày, lên vỉa hè thì mù hơn
 function trail(b, dt) {
-  b.roll = ((b.roll || 0) + Math.min(b.v * 4.6, 40) * dt) % (Math.PI * 2);  // bánh quay theo tốc độ
+  b.roll = ((b.roll || 0) + Math.min(b.v * 2, 6) * dt) % (Math.PI * 2);  // bánh quay theo tốc độ; trần 6 để ở 30 hình/giây nan không nhích quá nửa khoảng (mâm 14 nan) mà nhìn thành quay ngược
   if (b === me) { const lech = Math.atan2(Math.sin(b.h - (b.hv ?? b.h)), Math.cos(b.h - (b.hv ?? b.h))); b.hv = b.h - lech * Math.exp(-8 * dt); } // hv: hướng của hình, xoay theo tay lái từ từ để thấy đủ các góc giữa
   const dh = Math.atan2(Math.sin(b.h - (b.oh ?? b.h)), Math.cos(b.h - (b.oh ?? b.h))) / Math.max(dt, .001); b.oh = b.h; // đang rẽ thì bánh trước bẻ theo
   b.steer = (b.steer || 0) + (Math.max(-.6, Math.min(.6, dh * .3 + (b.auto ? Math.sin(b.h - b.L.h) * .8 : 0))) - (b.steer || 0)) * Math.min(1, 9 * dt);
@@ -1722,10 +1664,10 @@ function update(dt) {
 
 // ---- Vẽ
 // Người chơi trên xe, trong ô CELL x CELL có gốc ở góc trái trên
-// xe16_<xế>_<xe>.webp: ba hàng 18 cột, ô = góc * 4 + nhịp bánh xe; từ ô 36 là bẻ lái: góc 0-5, mỗi góc một ô quẹo phải, một ô quẹo trái theo chiều hình
-function drawMe(ctx, j, o, f = 0, who_ = who, pick_ = pick, hat_ = hat) {
+// xe21_<xế>_<xe>.webp: 7 cột x 3 hàng: 9 góc, rồi góc 0-5 mỗi góc một ô quẹo phải, một ô quẹo trái theo chiều hình. be: 0 thẳng, 1 phải, 2 trái
+function drawMe(ctx, j, o, be = 0, roll = 0, who_ = who, pick_ = pick, hat_ = hat) {
   const anh = people[who_ * 8 + pick_]; if (!anh) return;                                       // ảnh nhân vật đang tải
-  const [x, y, w] = DAU16[who_][j][pick_], cx = x + w / 2, row = HANG16[j], xuoi = row === 3 ? -1 : 1, cot = f < 0 ? 35 + j * 2 - f : j * 4 + f; // hàng 3 của khách, thùng, mũ quay mũi sang trái nên phải soi gương
+  const [x, y, w] = DAU16[who_][j][pick_], cx = x + w / 2, row = HANG16[j], xuoi = row === 3 ? -1 : 1, cot = be ? 8 + j * 2 + be : j; // hàng 3 của khách, thùng, mũ quay mũi sang trái nên phải soi gương
   const soi = (x0, ve) => { ctx.save(); ctx.translate(x0, 0); ctx.scale(xuoi, 1); ve(); ctx.restore(); };
   const load = () => {
     if (!o || !o.on) return;
@@ -1744,10 +1686,10 @@ function drawMe(ctx, j, o, f = 0, who_ = who, pick_ = pick, hat_ = hat) {
   if (behind) load();
   const body = l => {                                             // đội mũ khác thì bỏ chỏm mũ gốc để mũ mới không phải phình ra che
     const t = hat_ ? y + Math.round(HEAD16[j] * (hat_ === 1 ? .54 : .42)) : 0;
-    ctx.drawImage(anh, cot % 18 * CELL + l, (cot / 18 | 0) * CELL + t, CELL - l, CELL - t, l, t, CELL - l, CELL - t);
+    ctx.drawImage(anh, cot % 7 * CELL + l, (cot / 7 | 0) * CELL + t, CELL - l, CELL - t, l, t, CELL - l, CELL - t);
     if (hat_) soi(cx, () => drawHat(ctx, row, -w / 2, y, w, hat_));
   };
-  body(0);
+  nanHoa(ctx, BANH21[who_ * 8 + pick_][cot], roll || 0, 0); body(0);
   if (!behind) load();
 }
 function drawHat(ctx, row, x, y, w, hat) {
@@ -1874,26 +1816,23 @@ function drawAuto(b, x, y) {
   }
   g.restore();
 }
-// xe_quay.webp: mỗi hàng một xe; cột 0-3 chéo trước, 4-5 bẻ lái trái/phải, 6-9 ngang, 10-13 chéo sau
-function wheelCol(b, row, flip) {
-  const d = (b.steer || 0) * (flip ? -1 : 1);
-  if (row === 1 && Math.abs(d) > .15) return d > 0 ? 5 : 4;
-  const f = (b.roll || 0) / (Math.PI / 2) & 3; return row === 1 ? f : (row === 2 ? 6 : 10) + f;                   // hướng 3 xe chạy sang trái, hình đã vẽ sẵn bánh quay ngược kim đồng hồ
+// npc16.webp: mỗi hàng một xe, 9 góc như xe mình; hàng cuối là nan hoa [xe máy, xe đạp, CSGT]. Vành trong hình khoét rỗng nên nan vẽ trước, thân xe đè lên
+function nanHoa(c, l, roll, loai) {
+  for (let i = 0; bikes && i < l.length; i += 4) { if (!l[i + 2]) continue; c.save(); c.translate(l[i], l[i + 1]); c.scale(l[i + 2], l[i + 3]); c.rotate(roll); c.drawImage(bikes, loai * 64, 17 * CELL, 64, 64, -1.06, -1.06, 2.12, 2.12); c.restore(); }
 }
 function drawBike(b, x, y) {
-  const minh = b === me, [j, lat16] = goc16(b.hv ?? b.h), [row, lat8] = dirOf(b.h), flip = minh ? lat16 : lat8, [s, ha] = minh ? [108 / CELL, 0] : coXe(b, row);
+  const minh = b === me, [j, flip] = goc16(b.hv ?? b.h), s = coXe(b);
   if (b.cop) {                                                    // quầng đèn đỏ, xanh luân phiên hắt xuống đường
     const red = calm || (clock * 4 | 0) % 2, glow = g.createRadialGradient(x, y - 10, 4, x, y - 10, 62);
     glow.addColorStop(0, red ? 'rgba(255,50,40,.6)' : 'rgba(50,120,255,.65)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow; g.beginPath(); g.ellipse(x, y, 62, 34, 0, 0, 7); g.fill();
   }
-  if (minh) { const c = Math.abs(4 - j), nga = [0, .23, .46, .8, 0][c] * Math.sign(4 - j) * (flip ? -1 : 1); bongMem('rgba(25,20,35,.07)', k => g.ellipse(x + 3, y + 2, [36, 36, 36, 27, 18][c] * k, [11, 11, 11, 15, 20][c] * k, nga, 0, 7)); }
-  else bongMem('rgba(25,20,35,.07)', k => g.ellipse(x + 3, y + 2, (row === 0 || row === 4 ? 18 : 36) * k, (row === 0 || row === 4 ? 20 : 11) * k, row === 2 || row === 0 || row === 4 ? 0 : flip ? -.46 : .46, 0, 7));
-  g.save(); g.translate(x, y + ha); if (flip) g.scale(-1, 1);
+  const c = Math.abs(4 - j), nga = [0, .23, .46, .8, 0][c] * Math.sign(4 - j) * (flip ? -1 : 1); bongMem('rgba(25,20,35,.07)', k => g.ellipse(x + 3, y + 2, [36, 36, 36, 27, 18][c] * k, [11, 11, 11, 15, 20][c] * k, nga, 0, 7));
+  g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
   if (!b.down && b.hurt && (b.hurt * 10 | 0) % 2) g.globalAlpha = .35;
-  if (b === me) { g.translate(0, -(me.lift || 0)); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); const be = (me.steer || 0) * (flip ? -1 : 1); drawMe(g, j, order, j < 6 && Math.abs(be) > .15 ? be > 0 ? -1 : -2 : (me.roll || 0) / (Math.PI / 2) & 3); }
-  else if (b.cop) g.drawImage(patrol, (row > 0 && row < 4 ? wheelCol(b, row, flip) : row ? 15 : 14) * CELL, 0, CELL, CELL, -CELL * s / 2, -(CELL - FEET) * s, CELL * s, CELL * s);
-  else { g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); if (spins && row > 0 && row < 4) g.drawImage(b.dye ? dyed.spins : spins, wheelCol(b, row, flip) * CELL, b.k * CELL, CELL, CELL, 0, 0, CELL, CELL); else g.drawImage(b.dye ? dyed.bikes : bikes, b.k * CELL, row * CELL, CELL, CELL, 0, 0, CELL, CELL); }
+  g.translate(0, -(b.lift || 0)); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL);
+  if (minh) { const be = (me.steer || 0) * (flip ? -1 : 1); drawMe(g, j, order, j < 6 && Math.abs(be) > .15 ? be > 0 ? 1 : 2 : 0, me.roll); }
+  else { const k = b.cop ? BIKES : b.k; nanHoa(g, BANH[k][j], b.roll || 0, b.cop ? 2 : k === 12 || k === 13 ? 1 : 0); g.drawImage(b.dye ? dyed.bikes : bikes, j * CELL, k * CELL, CELL, CELL, 0, 0, CELL, CELL); }
   g.restore();
 }
 // nga.webp: hàng 0 xe đổ, 1 người văng, 2 ngồi choáng
@@ -2569,7 +2508,7 @@ addEventListener('resize', resize);
 const fetching = {};
 function meet(ai, xe = pick) {
   const n = ai * 8 + xe, dung = () => who === ai && pick === xe; if (people[n] || fetching[n]) return;
-  fetching[n] = load(`xe16_${WHO[ai].lai}_${xe}.webp`).then(i => { people[n] = choMot(i); if (dung() && bikes) choose(0, 0, 0); if ($('info').textContent === tr('Đang tải hình…')) $('info').textContent = ''; }, e => { $('info').textContent = 'Mạng yếu, không tải được nhân vật.'; if (dung()) thuLai(() => { choose(0, 0, 0); }); }).finally(() => { delete fetching[n]; });
+  fetching[n] = load(`xe21_${WHO[ai].lai}_${xe}.webp`).then(i => { people[n] = choMot(i); if (dung() && bikes) choose(0, 0, 0); if ($('info').textContent === tr('Đang tải hình…')) $('info').textContent = ''; }, e => { $('info').textContent = 'Mạng yếu, không tải được nhân vật.'; if (dung()) thuLai(() => { choose(0, 0, 0); }); }).finally(() => { delete fetching[n]; });
 }
 function choose(dWho, dBike, dHat) {
   $('go').thu = null; who = mod(who + dWho, WHO.length); me.k = pick = mod(pick + dBike, RIDES.length); hat = mod(hat + dHat, HATS.length); meet(who);
@@ -2863,17 +2802,16 @@ meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['xe_quay', 'nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798417732'))).then(async r => {
-  let quay, ng, ng2; let oto0, oto1; [quay, ng, ng2, ticket, panes, oto0, props2, panes2, large, panes3, oto1, mam] = r; autos = [oto0, oto1];
-  dyed.spins = await dyeDan(quay, CELL, (a, b) => DYE.xe[b]); spins = quay;
+const dotHai = () => Promise.all(['nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798421945'))).then(async r => {
+  let ng, ng2; let oto0, oto1; [ng, ng2, ticket, panes, oto0, props2, panes2, large, panes3, oto1, mam] = r; autos = [oto0, oto1];
   dyed.falls = await nenLai(dye(ng, CELL, a => DYE.xe[a], CELL), ng); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
   load('duong.webp').then(i => roads = i, () => {}); load('khach_mat.webp').then(i => faces = i, () => {}); load('tranh_nga.webp').then(i => wrecks = i, () => {}); // chỉ hộp đánh giá, hộp ngã cần
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { choXong(true); $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['xe', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'csgt_xe', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798417732').then(choMot))).then(r => {
-  [bikes, props, fx, hats, walkers, police, patrol, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
-  dyed = { bikes: dye(bikes, CELL, a => DYE.xe[a]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
+Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798421945').then(choMot))).then(r => {
+  [bikes, props, fx, hats, walkers, police, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
+  dyed = { bikes: dye(bikes, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
   reset(caDo() ? save.dang : undefined); choose(0, 0, 0); if (caDo()) $('info').textContent = `Còn ca dở: ${purse(save.dang.money)} sau ${save.dang.trips} cuốc.`;
   requestAnimationFrame(t => { last = t; frame(t); }); dotHai();
