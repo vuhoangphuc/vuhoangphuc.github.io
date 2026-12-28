@@ -1898,7 +1898,8 @@ function drawLamp(o) {
   if (d) { g.globalAlpha = d; put(1); g.globalAlpha = 1; glow(hx, hy, 46, 'am', 1); glow(hx, y - s * 21, 150, 'am', .75, .55); glow(hx, y - s * 21 - 65, 90, 'am', .25, 1.2); }
 }
 // Cờ Tổ quốc cán xiên: đai kẹp ở (x, y), ngả về phía dir (-1 trái, 1 phải); seed cho độ xiên, cỡ cờ, nhịp bay khác nhau. co.webp: 6 khung bay
-const HOOK = { 4: 108, 10: 108, 16: 108, 24: 134, 25: 134, 26: 195, 34: 104, 35: 138, 37: 195, 40: 112 }; // độ cao gắn cờ ở nhà trệt và nhà có tầng dưới cao; còn lại 155, tường tầng hai
+const HOOK = { 4: 108, 10: 108, 16: 108, 24: 134, 25: 134, 26: 195, 34: 104, 35: 138, 37: 195, 40: 112, 48: 98 }; // độ cao gắn cờ ở nhà trệt và nhà có tầng dưới cao; còn lại 155, tường tầng hai
+const LUI = { 33: 6, 35: 4, 37: 4, 38: 15, 39: 7, 41: 16, 42: 15, 43: 8, 44: 9, 45: 7, 46: 8 }; // tường tầng trên thụt vô bao nhiêu điểm thì dời cờ vô bấy nhiêu, không thì cờ lơ lửng; đo bằng cong_cu_thu/do_moc_co.py
 function drawFlag(x, y, dir, seed, len, size = 1) {
   const a = .3 + seed % 7 * .075, z = (.75 + seed % 11 * .05) * size, L = len * (.55 + z / size * .45), tx = x + dir * Math.sin(a) * L, ty = y - Math.cos(a) * L, f = calm ? 0 : ((performance.now() / 150 | 0) + seed) % 6, d = .62 + seed % 3 * .1; // a: độ xiên 17-43 độ, z: cỡ cờ, d: độ rủ của lá cờ
   g.fillStyle = '#1d1a26'; g.fillRect(x - 3.5, y - 6, 7, 3); g.fillRect(x - 3, y - 1, 6, 3);
@@ -2222,13 +2223,13 @@ function draw(now) {
     for (const n of them) {
       const X = X0 + n.x, Y = Y0 + wy + n.y, nha = put(X, Y, n.k, n.on, { phai: n.phai, lung: n.lung, cao: n.lung !== undefined && CAO[n.lung] });
       if (n.chau >= 0) for (const [x, y] of n.phai ? [[.38, -.3], [.38, -2.75]] : [[-2.75, .38]]) if (n.chau % 3 || y > -1) { const [sx, sy] = proj(X + x, Y + y); if (vis(sx, sy, 50, 90)) list.push({ d: X + x + Y + y, sx, sy, nha, lat: n.phai, ...n.lung === undefined ? { pot: (n.chau + (y < -1 ? 2 : 0)) % 6 } : { do: (n.chau + (x < -1 ? 0 : 3)) % 6 } }); }
-      if (n.co) { const [sx, sy] = proj(X + .05, Y - 2.93); if (vis(sx, sy, 90, 260)) list.push({ d: X + Y - .1, sx, sy: sy - (HOOK[n.k] || 155), flag: n.co, dir: 1, nha }); }
+      if (n.co) { const [sx, sy] = proj(X + .05, Y - 2.93); if (vis(sx, sy, 90, 260)) list.push({ d: X + Y - .1, sx: sx - (LUI[n.k] || 0), sy: sy - (HOOK[n.k] || 155), flag: n.co, dir: 1, nha }); }
     }
     for (let X = wx + 4, q = 0; X <= qx - 1; X += 3, q++) {
       if (q === A) continue;
       const k = lotAt(i, j, q);
       let nha = null; if (k >= 0 && isHouse(k)) nha = put(X0 + X + (k in BIG ? 3 : 0), Y0 + qn, k, SHOP[k] || k !== 36 && k !== 46 && k !== TRUONG && hash(i * 8 + q, j, 90) % 5 < 3); else if (k >= 0) nha = put(X0 + X - 1.2, Y0 + qn - .3, k);
-      if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const hx = X + (k in BIG ? 3 : 0), [nx, ny] = proj(X0 + hx, Y0 + qn), [sx, sy] = proj(X0 + X - 2.93, Y0 + qn + .05); if (vis(sx, sy, 90, 260)) list.push({ d: X0 + X + Y0 + qn - 2.45, sx, sy: sy - (HOOK[k] || 155), flag: 1 + hash(i * 8 + q, j, 96) % 1000, nha: { k, d: X0 + hx + Y0 + qn - 2.5, sx: nx, sy: ny } }); }
+      if (k >= 0 && isHouse(k) && hash(i * 8 + q, j, 97) % 5 < 2) { const hx = X + (k in BIG ? 3 : 0), [nx, ny] = proj(X0 + hx, Y0 + qn), [sx, sy] = proj(X0 + X - 2.93, Y0 + qn + .05); if (vis(sx, sy, 90, 260)) list.push({ d: X0 + X + Y0 + qn - 2.45, sx: sx + (LUI[k] || 0), sy: sy - (HOOK[k] || 155), flag: 1 + hash(i * 8 + q, j, 96) % 1000, nha: { k, d: X0 + hx + Y0 + qn - 2.5, sx: nx, sy: ny } }); }
 const m = potAt(i, j, q, A); // bồn hoa, đồ trang trí ở mép nhà
       if (m && !(m < 0 && q && potAt(i, j, q - 1, A) > 0)) { const [sx, sy] = proj(X0 + X - (m < 0 ? 2.75 : .25), Y0 + qn + .38); if (vis(sx, sy, 50, 90)) list.push({ d: X0 + X + Y0 + qn + Math.max(m < 0 ? -2.37 : .13, k in BIG ? .52 : -2.44), sx, sy, nha, pot: Math.abs(m) - 1, dip: deco && hash(i * 8 + q, j, 88) % 5 < 4 ? 1 + (q + hash(i, j, 91)) % 4 : 0 }); }
       // quán trà đá và xe hủ tiếu luôn có bộ bàn ghế nhựa bên cạnh
@@ -2799,7 +2800,7 @@ function vaoCa(tiep) {
 batDich();
 // Màn hình chờ: câu tuyên truyền, xế hay NPC chạy trên thanh tải đều bốc ngẫu nhiên. Máy tải nhanh vẫn chạy đủ CHO_DU mili giây cho kịp đọc. Tải hỏng thì cất liền, kẻo che mất nút Thử lại
 const choTu = performance.now(), CHO_TAM = 19, CHO_DU = 3500; let choNap = 0; // CHO_TAM: số tấm đợt 1, thêm nhân vật
-$('choCau').textContent = tr(meo()); $('choXe').style.backgroundImage = `url(${Math.random() < .5 ? 'cho_xe_' + (Math.random() * 8 | 0) : 'cho_npc_' + (Math.random() * 7 | 0)}.webp)`;
+$('choCau').textContent = tr(meo()); { const x = Math.random() < .5 ? 'xe_' + (Math.random() * 8 | 0) : 'npc_' + (Math.random() * 7 | 0); $('choXe').style.backgroundImage = `url(cho_${x}.webp)`; $('choXe').classList.toggle('khoi', x !== 'npc_5' && x !== 'npc_6'); } // hai NPC cuối đi xe đạp, xe đạp điện: không có khói
 function choMot(i) { choNap++; return i; }
 function choXong(hong) { const c = $('cho'); if (!c || c.hen) return; c.hen = 1; choNap = CHO_TAM; setTimeout(() => { c.className = 'xong'; setTimeout(() => c.remove(), 400); }, hong ? 0 : Math.max(350, CHO_DU - performance.now() + choTu)); }
 (function choChay() { const c = $('cho'); if (!c) return; const cu = +c.style.getPropertyValue('--p'); c.style.setProperty('--p', cu + Math.max(0, Math.min(1, choNap / CHO_TAM, (performance.now() - choTu) / (CHO_DU - 300)) - cu) * .2); requestAnimationFrame(choChay); })();

@@ -159,11 +159,12 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 #choCau{margin:0;min-height:2.3em;display:grid;place-content:center;font-size:clamp(21px,5.8vw,28px);line-height:1.15;color:#fff;text-wrap:balance}
 #choThanh{position:relative;height:28px;margin-top:58px;border:3px solid var(--ink);border-radius:8px;background:repeating-linear-gradient(90deg,var(--yellow) 0 12px,transparent 12px 24px) 0 35%/100% 3px no-repeat,#3d3945} /* thanh tải là con đường nhựa: tải tới đâu xe chạy tới đó, bên phải vạch tim */
 #choXe{position:absolute;bottom:2px;left:calc(var(--p)*(100% - 76px));width:76px;height:76px;background:0 0/400% 100% no-repeat}
-@media(prefers-reduced-motion:no-preference){#choXe{animation:chay .4s steps(4) infinite}}@keyframes chay{to{background-position-x:133.333%}}
+#choXe i{display:none;position:absolute;left:-9px;top:42px;width:30px;height:30px;background:url(cho_khoi.webp) 0 0/100%;opacity:0}
+@media(prefers-reduced-motion:no-preference){#choXe{animation:chay .4s steps(4) infinite}#choXe.khoi i{display:block;animation:khoi .9s linear infinite}#choXe i:nth-child(2){animation-delay:-.3s}#choXe i:nth-child(3){animation-delay:-.6s}}@keyframes khoi{0%{transform:scale(.35);opacity:0}12%{opacity:.8}to{transform:translate(-34px,-14px);opacity:0}}@keyframes chay{to{background-position-x:133.333%}}
 </style>
 </head>
 <body>
-<div id="cho"><div id="choTen">Xế Công Nghệ</div><div id="choNen"></div><div id="choDuoi"><div id="choThanh" role="progressbar" aria-label="Đang tải hình…"><div id="choXe"></div></div><p id="choCau"></p></div></div>
+<div id="cho"><div id="choTen">Xế Công Nghệ</div><div id="choNen"></div><div id="choDuoi"><div id="choThanh" role="progressbar" aria-label="Đang tải hình…"><div id="choXe"><i></i><i></i><i></i></div></div><p id="choCau"></p></div></div>
 <canvas id="c" aria-label="Khu phố nhìn từ trên xuống"></canvas>
 <div id="hud" hidden>
   <time id="gio" title="Giờ trong game"></time>
