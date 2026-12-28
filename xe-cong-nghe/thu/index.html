@@ -43,7 +43,7 @@ button:disabled{opacity:.65;cursor:default}#go{line-height:1.15}
 #levelNext{flex-basis:100%}#gio{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);box-sizing:border-box;height:28px;font-size:17px;line-height:24px;white-space:nowrap;background:#ffe08a;color:var(--ink);border:2px solid var(--ink);border-radius:9px;padding:0 8px;font-weight:700;font-variant-numeric:tabular-nums}#gio.toi{background:#2b3170;color:#ffe9a8}#level i{width:72px;height:10px;border:2px solid var(--ink);border-radius:5px;background:linear-gradient(90deg,var(--red) calc(var(--up,0)*100%),#fff 0)}
 #purse{pointer-events:auto;text-align:left;color:#fff;background:var(--blue);display:block}#card{border:0;background:none;padding:2px 10px;min-height:0;font:inherit;line-height:1.3}#rank{text-decoration:underline dotted 2px;text-underline-offset:4px}
 #historyList li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 4px;font-size:18px;line-height:1.15}#historyList li+li{border-top:2px dashed #d8c69a}#historyList b{font-size:20px}#historyList .in{color:#1f7a3a}#historyList .out{color:var(--red)}#historyList span{grid-column:1/3}#historyList .stars{color:#a85f12}#historyList time{color:#6b5d63}
-#pause #wipe{width:auto;min-width:0;min-height:30px;margin:14px auto 0;padding:2px 10px;border-width:2px;font-size:15px;font-weight:600;text-transform:none;display:block}#pause #wipe.sure{background:var(--red);color:#fff}
+#pause .pb{margin:12px 0 0;text-align:center;font-size:15px}#pause #wipe{width:auto;min-width:0;min-height:30px;margin:14px auto 0;padding:2px 10px;border-width:2px;font-size:15px;font-weight:600;text-transform:none;display:block}#pause #wipe.sure{background:var(--red);color:#fff}
 #msg{position:fixed;left:0;right:0;top:max(30%,268px);text-align:center;pointer-events:none;padding:0 16px;font:700 30px/1.25 So0,Handjet,ui-monospace,monospace;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .25s}
 #msg.on{opacity:1}
 @keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}}
@@ -160,6 +160,7 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 #cho{--p:0;position:fixed;inset:0;z-index:50;overflow:hidden;background:linear-gradient(#fdb776 50%,#604b59 50%);text-align:center;transition:opacity .35s}#cho.xong{opacity:0;pointer-events:none}
 #choNen{position:absolute;inset:auto 0 27%;height:max(42vh,41.75vw);background:url(cho_nen.webp) 80% 100%/auto 100% no-repeat}
 #choTen{position:absolute;inset:0 16px auto;height:27%;display:grid;place-content:center;font-size:clamp(46px,14vw,76px);line-height:.95;color:var(--red);text-shadow:0 3px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff,0 -3px 0 #fff,0 6px 0 var(--ink)}
+#choTen small{margin-top:14px;font-size:18px;line-height:1;color:var(--ink);text-shadow:none}
 #choDuoi{position:absolute;inset:auto 0 0;height:27%;max-width:520px;margin:auto;padding:0 24px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
 #choCau{margin:0;min-height:2.3em;display:grid;place-content:center;font-size:clamp(21px,5.8vw,28px);line-height:1.15;color:#fff;text-wrap:balance}
 #choThanh{position:relative;height:28px;margin-top:58px;border:3px solid var(--ink);border-radius:8px;background:repeating-linear-gradient(90deg,var(--yellow) 0 12px,transparent 12px 24px) 0 35%/100% 3px no-repeat,#3d3945} /* thanh tải là con đường nhựa: tải tới đâu xe chạy tới đó, bên phải vạch tim */
@@ -169,7 +170,7 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 </style>
 </head>
 <body>
-<div id="cho"><div id="choTen">Xế Công Nghệ</div><div id="choNen"></div><div id="choDuoi"><div id="choThanh" role="progressbar" aria-label="Đang tải hình…"><div id="choXe"><i></i><i></i><i></i></div></div><p id="choCau"></p></div></div>
+<div id="cho"><div id="choTen">Xế Công Nghệ<small>Phiên bản 1.11.3</small></div><div id="choNen"></div><div id="choDuoi"><div id="choThanh" role="progressbar" aria-label="Đang tải hình…"><div id="choXe"><i></i><i></i><i></i></div></div><p id="choCau"></p></div></div>
 <canvas id="c" aria-label="Khu phố nhìn từ trên xuống"></canvas>
 <div id="hud" hidden>
   <time id="gio" title="Giờ trong game"></time>
@@ -234,7 +235,7 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 </dialog>
 <dialog id="pause" class="may" aria-labelledby="pauseTitle"><form method="dialog">
   <div class="dau"><h2 id="pauseTitle">Cài đặt</h2><p>Đã tạm dừng</p></div>
-  <div class="man"><button id="tieng" type="button" lang="vi">Ngôn ngữ · Language</button><button id="mix" type="button">Cài đặt âm thanh</button><button id="again">Chơi lại</button><button id="rest">Nghỉ, đổi xe</button><button id="wipe" type="button">Xoá dữ liệu</button></div>
+  <div class="man"><button id="tieng" type="button" lang="vi">Ngôn ngữ · Language</button><button id="mix" type="button">Cài đặt âm thanh</button><button id="again">Chơi lại</button><button id="rest">Nghỉ, đổi xe</button><button id="wipe" type="button">Xoá dữ liệu</button><p class="pb">Phiên bản 1.11.3</p></div>
 </form>
   <button class="cat" type="button" autofocus>Bấm để chơi tiếp</button></dialog>
 <dialog id="mixer" class="may" aria-labelledby="mixerTitle"><form method="dialog">
@@ -294,9 +295,9 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
   <p id="fineLeft"></p>
   <p class="tap" id="fineTap"></p>
 </dialog>
-<script src="dich.js?v=1798452614"></script>
-<script src="am_thanh.js?v=1798452614"></script>
-<script src="dau.js?v=1798452614"></script><script src="thu/game.js?v=1798452614"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
+<script src="dich.js?v=1798454728"></script>
+<script src="am_thanh.js?v=1798454728"></script>
+<script src="dau.js?v=1798454728"></script><script src="thu/game.js?v=1798454728"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
 if (!location.search.includes('tay')) { const t = setInterval(() => { const go = document.getElementById('go'); if (!window.T || !T.me || go.disabled || document.getElementById('cho')) return; clearInterval(t); go.click(); const j = document.createElement('script'); j.src = 'thu/lai.js?' + Date.now(); document.body.append(j); }, 300); }
 </script>
 </body>
