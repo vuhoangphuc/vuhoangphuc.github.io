@@ -1210,9 +1210,13 @@ function toss(k, x, y, h, v, vz, life, size) {
 // Khói bụi sau xe: càng nhanh càng dày, lên vỉa hè thì mù hơn
 function trail(b, dt) {
   b.roll = ((b.roll || 0) + Math.min(b.v * 2, 6) * dt) % (Math.PI * 2);  // bánh quay theo tốc độ; trần 6 để ở 30 hình/giây nan không nhích quá nửa khoảng (mâm 14 nan) mà nhìn thành quay ngược
-  if (b === me) { const lech = Math.atan2(Math.sin(b.h - (b.hv ?? b.h)), Math.cos(b.h - (b.hv ?? b.h))); b.hv = b.h - lech * Math.exp(-8 * dt); } // hv: hướng của hình, xoay theo tay lái từ từ để thấy đủ các góc giữa
-  const dh = Math.atan2(Math.sin(b.h - (b.oh ?? b.h)), Math.cos(b.h - (b.oh ?? b.h))) / Math.max(dt, .001); b.oh = b.h; // đang rẽ thì bánh trước bẻ theo
+  if (b === me) {                                                 // hm: hướng xoay theo tay lái từ từ để thấy đủ các góc giữa; hv: hướng của hình, lệch quá 15 độ mới sang góc kế nên tay rung không làm hình nhảy
+    const l = b.h - (b.hm ?? b.h), o = Math.PI / 8; b.hm = b.h - Math.atan2(Math.sin(l), Math.cos(l)) * Math.exp(-8 * dt);
+    if (b.hv === undefined || Math.cos(b.hm - b.hv) < Math.cos(.27)) b.hv = Math.round(b.hm / o) * o;
+  }
+  const hl = b === me ? b.hm : b.h, dh = Math.atan2(Math.sin(hl - (b.oh ?? hl)), Math.cos(hl - (b.oh ?? hl))) / Math.max(dt, .001); b.oh = hl; // đang rẽ thì bánh trước bẻ theo
   b.steer = (b.steer || 0) + (Math.max(-.6, Math.min(.6, dh * .3 + (b.auto ? Math.sin(b.h - b.L.h) * .8 : 0))) - (b.steer || 0)) * Math.min(1, 9 * dt);
+  if (b === me) b.be = Math.abs(b.steer) > .28 ? Math.sign(b.steer) : Math.abs(b.steer) < .1 ? 0 : b.be || 0; // hình bẻ lái: bật ở .28, tắt ở .1 cho khỏi nháy
   if (Math.abs(b.steer) > .25) { b.sign = Math.sign(b.steer); b.signT = .9; } else b.signT = (b.signT || 0) - dt;
   if (b.v < 2 || b.down || (b.puff = (b.puff || 0) - dt * b.v) > 0) return;
   b.puff = b === me ? .7 : 1.8;
@@ -1520,7 +1524,8 @@ function update(dt) {
     if (m > .15) {
       let want = Math.atan2(jy * HX / HY, jx);
       const axis = Math.round((want - Math.PI / 4) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 4;
-      if (Math.abs(want - axis) < .33) want = axis;                  // cần kéo dọc theo con đường thấy trên màn hình thì xe chạy đúng dọc đường; kéo chéo 45 độ cũng vậy
+      me.doc = Math.abs(want - axis) < (me.doc === axis ? .45 : .33) ? axis : undefined; if (me.doc !== undefined) want = axis; // đang chạy dọc đường thì lệch hẳn mới nhả, kẻo tay rung ngay mốc làm xe giật
+                                                                                     // cần kéo dọc theo con đường thấy trên màn hình thì xe chạy đúng dọc đường; kéo chéo 45 độ cũng vậy
       want += Math.sin(clock * 1.3) * .2 * tired();                 // buồn ngủ: tay lái lảo đảo, cua cũng chậm
       const h0 = me.h; me.h = turn(me.h, want, so(me.k)[3] * (shift === 1 ? .75 : 1) * (1 - .35 * tired()) * dt); if (me.v > 6 && Math.cos(me.h - h0) < Math.cos(2.5 * dt)) matHang(monNuoc(order) ? 16 * dt : 0); // mưa: cua chậm hơn
     }
@@ -1838,7 +1843,7 @@ function drawBike(b, x, y) {
   g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
   if (!b.down && b.hurt && (b.hurt * 10 | 0) % 2) g.globalAlpha = .35;
   g.translate(0, -(b.lift || 0)); if (b.chui) g.rotate(-b.chui * [0, .4, .75, .95, 1][4 - c]); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); // nhìn thẳng thì chỉ thấy nhún, nhìn ngang mới thấy ngóc đầu, chổng đuôi
-  if (minh) { const be = (me.steer || 0) * (flip ? -1 : 1); drawMe(g, j, order, j < 6 && Math.abs(be) > .15 ? be > 0 ? 1 : 2 : 0, me.roll); }
+  if (minh) { const be = (me.be || 0) * (flip ? -1 : 1); drawMe(g, j, order, j < 6 && be ? be > 0 ? 1 : 2 : 0, me.roll); }
   else { const k = b.cop ? BIKES : b.k; nanHoa(g, BANH[k][j], b.roll || 0, b.cop ? 3 : k === 12 || k === 13 ? 2 : k === 5 ? 1 : 0, j); g.drawImage(b.dye ? dyed.bikes : bikes, j * CELL, k * CELL, CELL, CELL, 0, 0, CELL, CELL); }
   g.restore();
 }

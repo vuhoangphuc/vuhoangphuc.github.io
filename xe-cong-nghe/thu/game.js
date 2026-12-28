@@ -1210,9 +1210,13 @@ function toss(k, x, y, h, v, vz, life, size) {
 // Khói bụi sau xe: càng nhanh càng dày, lên vỉa hè thì mù hơn
 function trail(b, dt) {
   b.roll = ((b.roll || 0) + Math.min(b.v * 2, 6) * dt) % (Math.PI * 2);  // bánh quay theo tốc độ; trần 6 để ở 30 hình/giây nan không nhích quá nửa khoảng (mâm 14 nan) mà nhìn thành quay ngược
-  if (b === me) { const lech = Math.atan2(Math.sin(b.h - (b.hv ?? b.h)), Math.cos(b.h - (b.hv ?? b.h))); b.hv = b.h - lech * Math.exp(-8 * dt); } // hv: hướng của hình, xoay theo tay lái từ từ để thấy đủ các góc giữa
-  const dh = Math.atan2(Math.sin(b.h - (b.oh ?? b.h)), Math.cos(b.h - (b.oh ?? b.h))) / Math.max(dt, .001); b.oh = b.h; // đang rẽ thì bánh trước bẻ theo
+  if (b === me) {                                                 // hm: hướng xoay theo tay lái từ từ để thấy đủ các góc giữa; hv: hướng của hình, lệch quá 15 độ mới sang góc kế nên tay rung không làm hình nhảy
+    const l = b.h - (b.hm ?? b.h), o = Math.PI / 8; b.hm = b.h - Math.atan2(Math.sin(l), Math.cos(l)) * Math.exp(-8 * dt);
+    if (b.hv === undefined || Math.cos(b.hm - b.hv) < Math.cos(.27)) b.hv = Math.round(b.hm / o) * o;
+  }
+  const hl = b === me ? b.hm : b.h, dh = Math.atan2(Math.sin(hl - (b.oh ?? hl)), Math.cos(hl - (b.oh ?? hl))) / Math.max(dt, .001); b.oh = hl; // đang rẽ thì bánh trước bẻ theo
   b.steer = (b.steer || 0) + (Math.max(-.6, Math.min(.6, dh * .3 + (b.auto ? Math.sin(b.h - b.L.h) * .8 : 0))) - (b.steer || 0)) * Math.min(1, 9 * dt);
+  if (b === me) b.be = Math.abs(b.steer) > .28 ? Math.sign(b.steer) : Math.abs(b.steer) < .1 ? 0 : b.be || 0; // hình bẻ lái: bật ở .28, tắt ở .1 cho khỏi nháy
   if (Math.abs(b.steer) > .25) { b.sign = Math.sign(b.steer); b.signT = .9; } else b.signT = (b.signT || 0) - dt;
   if (b.v < 2 || b.down || (b.puff = (b.puff || 0) - dt * b.v) > 0) return;
   b.puff = b === me ? .7 : 1.8;
@@ -1520,7 +1524,8 @@ function update(dt) {
     if (m > .15) {
       let want = Math.atan2(jy * HX / HY, jx);
       const axis = Math.round((want - Math.PI / 4) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 4;
-      if (Math.abs(want - axis) < .33) want = axis;                  // cần kéo dọc theo con đường thấy trên màn hình thì xe chạy đúng dọc đường; kéo chéo 45 độ cũng vậy
+      me.doc = Math.abs(want - axis) < (me.doc === axis ? .45 : .33) ? axis : undefined; if (me.doc !== undefined) want = axis; // đang chạy dọc đường thì lệch hẳn mới nhả, kẻo tay rung ngay mốc làm xe giật
+                                                                                     // cần kéo dọc theo con đường thấy trên màn hình thì xe chạy đúng dọc đường; kéo chéo 45 độ cũng vậy
       want += Math.sin(clock * 1.3) * .2 * tired();                 // buồn ngủ: tay lái lảo đảo, cua cũng chậm
       const h0 = me.h; me.h = turn(me.h, want, so(me.k)[3] * (shift === 1 ? .75 : 1) * (1 - .35 * tired()) * dt); if (me.v > 6 && Math.cos(me.h - h0) < Math.cos(2.5 * dt)) matHang(monNuoc(order) ? 16 * dt : 0); // mưa: cua chậm hơn
     }
@@ -1838,7 +1843,7 @@ function drawBike(b, x, y) {
   g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
   if (!b.down && b.hurt && (b.hurt * 10 | 0) % 2) g.globalAlpha = .35;
   g.translate(0, -(b.lift || 0)); if (b.chui) g.rotate(-b.chui * [0, .4, .75, .95, 1][4 - c]); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); // nhìn thẳng thì chỉ thấy nhún, nhìn ngang mới thấy ngóc đầu, chổng đuôi
-  if (minh) { const be = (me.steer || 0) * (flip ? -1 : 1); drawMe(g, j, order, j < 6 && Math.abs(be) > .15 ? be > 0 ? 1 : 2 : 0, me.roll); }
+  if (minh) { const be = (me.be || 0) * (flip ? -1 : 1); drawMe(g, j, order, j < 6 && be ? be > 0 ? 1 : 2 : 0, me.roll); }
   else { const k = b.cop ? BIKES : b.k; nanHoa(g, BANH[k][j], b.roll || 0, b.cop ? 3 : k === 12 || k === 13 ? 2 : k === 5 ? 1 : 0, j); g.drawImage(b.dye ? dyed.bikes : bikes, j * CELL, k * CELL, CELL, CELL, 0, 0, CELL, CELL); }
   g.restore();
 }
@@ -2814,14 +2819,14 @@ meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798438514'))).then(async r => {
+const dotHai = () => Promise.all(['nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798452614'))).then(async r => {
   let ng, ng2; let oto0, oto1; [ng, ng2, ticket, panes, oto0, props2, panes2, large, panes3, oto1, mam] = r; autos = [oto0, oto1];
   dyed.falls = await nenLai(dye(ng, CELL, a => DYE.xe[a], CELL), ng); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
   load('duong.webp').then(i => roads = i, () => {}); load('khach_mat.webp').then(i => faces = i, () => {}); load('tranh_nga.webp').then(i => wrecks = i, () => {}); // chỉ hộp đánh giá, hộp ngã cần
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { choXong(true); $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798438514').then(choMot))).then(r => {
+Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'thung', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798452614').then(choMot))).then(r => {
   [bikes, props, fx, hats, walkers, police, guests, parcel, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
