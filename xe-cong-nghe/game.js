@@ -2426,7 +2426,7 @@ function lesson() {
 $('nhan').onclick = () => { if (!moiDon()) return; $('nhan').blur(); nhanDon(); };
 $('bo').onclick = () => { if (!moiDon()) return; $('bo').blur(); boQua++; newOrder(); order.slow = (order.wait = idle() + PHAT_BO * boQua) > 10; snd('click'); say('Bỏ cuốc, chờ đơn khác!'); };
 $('gan').onclick = () => { if (!(order.wait > 0)) return; $('gan').blur(); order.near = true; order.tien = false; order.wait = order.moi = 0; newStop(); snd('pick'); say(order.ride ? 'Khách gần đây!' : 'Đơn gần đây!'); };
-// Máy nhỏ ở góc: đang chạy thì mũi tên ngã rẽ kế tiếp và khoảng cách tới đó, sắp rẽ thì màn hình vàng lên; số đỏ là tin chưa đọc, dấu ! là nên ngủ hoặc nên sửa xe
+// Máy nhỏ ở góc: đang chạy thì bản đồ quanh xe và khoảng cách tới ngã rẽ kế tiếp, sắp rẽ thì màn hình vàng lên; số đỏ là tin chưa đọc, dấu ! là nên ngủ hoặc nên sửa xe
 const BAY = ['', 'Xe {x} kêu lạch cạch rồi đó con. Bữa nào rảnh ghé chú coi cho.', 'Xe {x} của con kêu như nồi cám heo! Sửa lẹ đi, nằm đường bây giờ!'];
 const tenDon = () => order.ride ? 'Khách mới: ' + GUEST[order.g] : 'Đơn mới: ' + order.item;
 let dan = null, danT = 0;                                          // đường đang chỉ; tính lại 5 lần mỗi giây nên lỡ ngã rẽ là chỉ đường khác liền
@@ -2435,26 +2435,28 @@ function chiDuong(now) {
   if (!co) dan = null; else if (!dan || dan.toi !== goal || now - danT > 200) { danT = now; dan = Object.assign(timDuong(me.x, me.y, me.h, goal, dan?.toi === goal ? dan.ds.map(L => L.id) : []), { toi: goal }); }
   if (!dan) return;
   const c = dan.chi = chiDan(dan, me.x, me.y), [viec, ten] = cauChi(c);
-  if ($('nvRe').dataset.re !== c.re) $('nvRe').dataset.re = c.re;
   const cau = [c.xa ? quang(c.xa) : '', viec, ten].filter(Boolean).join(', '); if ($('nv').vn !== cau) $('nv').ariaLabel = $('nv').vn = cau;
 }
 const cauChi = c => c.re === 'toi' ? [`Dừng trong vòng ${order.on ? 'xanh' : 'vàng'}`, `Tới điểm ${order.on ? 'trả' : 'đón'} rồi`] : c.re === 'quay' ? c.cho === undefined ? ['Quay đầu xe', 'Điểm tới ở phía sau'] : ['Quay đầu ở chỗ hở', 'Điểm tới bên kia dải phân cách'] : c.re === 'thang' ? ['Chạy thẳng', `Tới điểm ${order.on ? 'trả' : 'đón'}`]
   : [c.nga ? `Qua ${c.nga} giao lộ, rẽ ${c.re}` : `Tới ngã ${c.ba ? 'ba' : 'tư'} rẽ ${c.re}`, `Vào ${c.ten}${c.roi ? `, rồi rẽ ${c.roi}` : ''}`];
 // Bản đồ nhỏ ở màn chính điện thoại: nhìn từ trên xuống, hướng xe chạy luôn quay lên trên nên rẽ trái là qua trái, tự thu phóng cho thấy cả xe lẫn điểm tới
-function banDo() {
-  $('dtMap').hidden = !dan; if (!dan) return;
-  const c = $('mapVe'), g = c.getContext('2d'), v = vachDan(dan, me.x, me.y, goal), a = -Math.PI / 4 - me.h, [co, si] = [Math.cos(a), Math.sin(a)], q = v.map(([x, y]) => [x * co - y * si, x * si + y * co]), [x0, y0] = [0, 1].map(k => Math.min(...q.map(p => p[k]))), [x1, y1] = [0, 1].map(k => Math.max(...q.map(p => p[k])));
-  const z = Math.min(13, (c.width - 90) / (x1 - x0 || 1), (c.height - 120) / (y1 - y0 || 1)), duong = (pts, w, mau) => { g.lineWidth = w; g.strokeStyle = mau; g.beginPath(); pts.forEach(p => g.lineTo(...p)); g.stroke(); };
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e9dfc6'; g.fillRect(0, 0, c.width, c.height); g.translate(c.width / 2 - (x0 + x1) / 2 * z, c.height / 2 - (y0 + y1) / 2 * z); g.scale(z, z); g.rotate(a);
-  const X = (goal.x + me.x) / 2, Y = (goal.y + me.y) / 2, R = 260, i0 = near(0, X), j0 = near(1, Y);
-  for (const [mau, them] of [['#b9ab8c', 1.2], ['#fff', 0]]) { for (let i = i0 - 8; i <= i0 + 8; i++) duong([[mid(0, i), Y - R], [mid(0, i), Y + R]], wide(0, i) + them, mau); for (let j = j0 - 18; j <= j0 + 18; j++) duong([[X - R, mid(1, j)], [X + R, mid(1, j)]], wide(1, j) + them, mau); }
+function veBanDo(c, gan) {                                        // gan: máy nhỏ ở góc, chỉ vẽ quanh xe, xe nằm phía dưới
+  const g = c.getContext('2d'), v = vachDan(dan, me.x, me.y, goal), a = -Math.PI / 4 - me.h, [co, si] = [Math.cos(a), Math.sin(a)], q = v.map(([x, y]) => [x * co - y * si, x * si + y * co]), [x0, y0] = [0, 1].map(k => Math.min(...q.map(p => p[k]))), [x1, y1] = [0, 1].map(k => Math.max(...q.map(p => p[k])));
+  const z = gan ? 3.2 : Math.min(13, (c.width - 90) / (x1 - x0 || 1), (c.height - 120) / (y1 - y0 || 1)), duong = (pts, w, mau) => { g.lineWidth = w; g.strokeStyle = mau; g.beginPath(); pts.forEach(p => g.lineTo(...p)); g.stroke(); };
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e9dfc6'; g.fillRect(0, 0, c.width, c.height); g.translate(c.width / 2 - (gan ? q[0][0] : (x0 + x1) / 2) * z, gan ? c.height * .72 - q[0][1] * z : c.height / 2 - (y0 + y1) / 2 * z); g.scale(z, z); g.rotate(a);
+  const X = gan ? me.x : (goal.x + me.x) / 2, Y = gan ? me.y : (goal.y + me.y) / 2, R = gan ? 70 : 260, I = gan ? 2 : 8, J = gan ? 4 : 18, i0 = near(0, X), j0 = near(1, Y);
+  for (const [mau, them] of [['#b9ab8c', 1.2], ['#fff', 0]]) { for (let i = i0 - I; i <= i0 + I; i++) duong([[mid(0, i), Y - R], [mid(0, i), Y + R]], wide(0, i) + them, mau); for (let j = j0 - J; j <= j0 + J; j++) duong([[X - R, mid(1, j)], [X + R, mid(1, j)]], wide(1, j) + them, mau); }
 
-  for (let i = i0 - 8; i <= i0 + 8; i++) for (let j = j0 - 18; j <= j0 + 18; j++) if (dong(i, j)) { const y = start(1, j) + wide(1, j), dai = start(1, j + 1) - y; g.fillStyle = '#b9ab8c'; g.fillRect(start(0, i), y, wide(0, i), dai); g.fillStyle = congVien(i, j) ? '#b5cf8f' : '#e9dfc6'; g.fillRect(start(0, i) - .8, y + .6, wide(0, i) + 1.6, dai - 1.2); } // đoạn đã đóng: công viên hay nhà, kẻ lại viền đường ở hai đầu
+  for (let i = i0 - I; i <= i0 + I; i++) for (let j = j0 - J; j <= j0 + J; j++) if (dong(i, j)) { const y = start(1, j) + wide(1, j), dai = start(1, j + 1) - y; g.fillStyle = '#b9ab8c'; g.fillRect(start(0, i), y, wide(0, i), dai); g.fillStyle = congVien(i, j) ? '#b5cf8f' : '#e9dfc6'; g.fillRect(start(0, i) - .8, y + .6, wide(0, i) + 1.6, dai - 1.2); } // đoạn đã đóng: công viên hay nhà, kẻ lại viền đường ở hai đầu
   for (const [y, mau] of [[0, '#b5cf8f'], [5, '#7fc4d6'], [20, '#b5cf8f']]) { g.fillStyle = mau; g.fillRect(X - R, BO_Y - y - 400, 2 * R, 400 - .6 * !y); } // sông, hết bản đồ
   g.lineJoin = g.lineCap = 'round'; duong(v, 13 / z, '#1d1a26'); duong(v, 8 / z, order.on ? '#2fae57' : '#f0a81c');
   const dau = (p, r, mau) => { g.fillStyle = mau; g.strokeStyle = '#1d1a26'; g.lineWidth = 4 / z; g.beginPath(); g.arc(...p, r / z, 0, 7); g.fill(); g.stroke(); };
   dau(v.at(-1), 13, order.on ? '#3ddc68' : '#ffc83d'); dau(v.at(-1), 4, '#fff');
   g.translate(...v[0]); g.rotate(me.h - Math.PI / 4); g.scale(1 / z, 1 / z); g.fillStyle = '#2f7de1'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(20, 0); g.lineTo(-13, -13); g.lineTo(-6, 0); g.lineTo(-13, 13); g.closePath(); g.stroke(); g.fill();
+}
+function banDo() {
+  $('dtMap').hidden = !dan; if (!dan) return;
+  veBanDo($('mapVe'));
   const [viec, ten] = cauChi(dan.chi); $('mapXa').textContent = dan.chi.xa ? quang(dan.chi.xa) : /^(phải|trái)$/.test(dan.chi.re) ? 'Rẽ!' : ''; $('mapViec').textContent = viec; $('mapTen').textContent = ten;
 }
 function mayNho() {
@@ -2466,6 +2468,7 @@ function mayNho() {
   if ($('nv').className !== lop) $('nv').className = lop;
   show('nvSum', o.tat ? 'Dạo' : cho ? 'Chờ' : moiDon() ? 'Mới!' : dan ? dan.chi.re === 'toi' ? 'Tới' : dan.chi.re === 'quay' && !dan.chi.xa ? 'Quay' : !dan.chi.xa && dan.chi.re !== 'thang' ? 'Rẽ!' : quang(dan.chi.xa) : !o.on ? quang(xaPho(goal)) : con > 0 ? `${con / 60 | 0}:${String(con % 60).padStart(2, '0')}` : 'Trễ!');
   const so = nhac ? '!' : '' + save.tinMoi; if ($('nv').dataset.so !== so) $('nv').dataset.so = so;
+  if (dan) veBanDo($('nvMap'), true);
 }
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); adapt(now - last); last = now;
