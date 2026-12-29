@@ -5,6 +5,31 @@
   const laneOf = (ax, s) => T.LANES.find(L => L.ax === ax && L.s === s);
   const laneC = (ax, s, i) => { const k = ax ? 0 : 1; return T.start(k, i) + T.laneAt(laneOf(ax, s), T.wide(k, i), 0); };
   let ax = 0, s = 1, done = '', info = '', stuck = 0, dodge = 0, dodgeT = 0, flipT = 0, uT = 0, choQuay = 0, dao = {}, bad = null, nextBad = 8, ram = null; const nextRam = { dPet: 3, dBo: 4, dMay: 5, dOto: 6 };   // bad: vi phạm cố ý để xem bị phạt
+  let tuHem = false, hemF = 1, choHem = 0;                    // vừa trong hẻm ra, chiều đang chạy trong hẻm, đã chờ xe ở cửa hẻm bao lâu
+  // Quẹo vô hẻm, chạy trong hẻm, ra khỏi hẻm, theo lời dẫn đường của game. Trả về true là đã kéo cần xong
+  function diHem(on1, hemToi) {
+    const me = T.me, g = T.goal, o = T.order, wait = o.tat || o.wait > 0 || o.moi > 0 && !o.on, dan = !wait && T.dan?.ds ? T.dan : null, A = dan?.ds[0], hem = A?.lo !== undefined, trong = !on1 && T.inAlley(me.x, me.y);
+    if (!wait && Math.hypot(g.x - me.x, g.y - me.y) < .9) return false;
+    const di = (x, y, ga, cau) => { const n = Math.max(Math.hypot(x - me.x, y - me.y), .01), dx = (x - me.x) / n, dy = (y - me.y) / n, vuong = [...T.cars, ...T.peds].some(q => { const a = q.x - me.x, b = q.y - me.y; return !(q.fall > 0) && Math.hypot(a, b) < 1.9 && a * dx + b * dy > .2; }); drive(Math.atan2(dy, dx) + Math.PI / 4, vuong ? 0 : ga); info = vuong ? 'chờ trống trong hẻm' : cau; return true; };
+    const coXe = chieu => T.cars.some(q => { const f = (me.x - q.x) * q.L.s; return !(q.fall > 0) && q.L.ax === 0 && (!chieu || q.L.s === chieu) && q.v > .4 && f > -1.5 && f < 7 && Math.abs(q.y - me.y) < 5; });
+    if (trong || hem && !(on1 && dan.ds.length > 1)) {
+      const i = T.cell(0, me.x).i, j = T.cell(1, me.y).i, v = hem ? A.v : T.start(0, i) + T.wide(0, i) + 2.5 + T.alley(i, j) * 3, hy = Math.sin(me.h - Math.PI / 4);
+      if (hem) hemF = dan.s[0] < 0 ? -1 : 1; else if (Math.abs(hy) > .3) hemF = sgn(hy);
+      tuHem = true; uT = flipT = 0; bad = ram = null;
+      if (hemToi && trong && dan?.ds.length === 1 && Math.abs(g.y - me.y) < 3.5) return di(g.x, g.y, .3, 'vào vòng');
+      const ra = hemF > 0 ? T.start(1, j + 1) - me.y : me.y - T.start(1, j) - T.wide(1, j);
+      if (trong && ra < 1.6 && coXe() && choHem < 5) { choHem += .05; drive(me.h, 0); info = 'chờ trống để ra hẻm'; return true; }
+      return di(v, me.y + hemF * 2, trong && ra > 3 ? Math.min(.5, P.speed / 100) : .3, 'chạy trong hẻm');
+    }
+    if (tuHem) { tuHem = false; choHem = 0; ax = 0; flipT = 2; uT = 0; done = ''; s = sgn(dan ? hem ? dan.s[1] : dan.s[0] : -hemF); } // vừa ló ra phố: quẹo theo lời chỉ, chưa có cuốc thì quẹo phải
+    if (!ax && on1 && dan?.ds[1]?.lo !== undefined && Math.abs(dan.ds[1].v - me.x) < 2) { // tới cửa hẻm: canh ngay cửa rồi mới quẹo vô, kẻo ủi vào góc tường
+      const d = dan.ds[1].v - me.x;
+      if (Math.abs(d) > .35) { drive(Math.atan2(0, d) + Math.PI / 4, .3); info = 'canh cửa hẻm'; return true; }
+      if (dan.s[1] !== s && coXe(-s) && choHem < 5) { choHem += .05; drive(me.h, 0); info = 'chờ trống để vô hẻm'; return true; }
+      return di(dan.ds[1].v, me.y + dan.s[1] * 2, .3, 'quẹo vô hẻm');
+    }
+    choHem = 0; return false;
+  }
   // bảng điều khiển nổi: chỉnh thông số lúc đang chạy
   const P = window.__laiP = window.__laiP || { on: true, bad: 10, den: true, he: true, nguoc: true, bait: true, gan: true, speed: 75, close: 2.5, ...JSON.parse(localStorage.laiP || '{}') }; // nhớ mọi thông số qua các lần tải lại
   P.dPet ??= 0; P.dBo ??= 0; P.dMay ??= P.ram || 0; P.dOto ??= P.ram || 0; P.may ??= 10; P.sua ??= true; P.nang ??= false; P.bo ??= false; P.mua ??= false; P.phao = false;   // sua: tự bảo dưỡng lúc tan ca khi hao mòn quá 50%; nang: tự mua nâng cấp; tỉ lệ cố tình đâm từng loại; may: 10 là để tự nhiên
@@ -217,6 +242,8 @@
     if (on0 !== on1) { const nax = on0 ? 1 : 0, hx = Math.cos(me.h - Math.PI / 4), hy = Math.sin(me.h - Math.PI / 4), hm = nax ? hy : hx;
       if (flipT <= 0) { if (nax !== ax) { ax = nax; s = sgn(hm); } else if (Math.abs(hm) > .7) s = sgn(hm); done = ''; } }
     flipT -= .05; uT -= .05;
+    const hemToi = !(o.tat || o.wait > 0 || o.moi > 0 && !o.on) && !!g.hem; // điểm tới trong hẻm: chỉ nghe phần dẫn đường, đừng nhắm đường lớn gần đó
+    if (diHem(on1, hemToi)) return;
     const roll = me.v * me.v / 22 + me.v * .17;               // quãng trôi thêm từ lúc nhả ga tới khi đứng hẳn
     const k = ax ? 0 : 1;                                    // loại đường đang đi (0: đường dọc y)
     const road = T.near(k, p[k]);
@@ -224,20 +251,19 @@
     const d0 = Math.abs(g.x - mid(0, T.near(0, g.x))), d1 = Math.abs(g.y - mid(1, T.near(1, g.y)));
     const gk = d0 < d1 ? 0 : 1, gi = T.near(gk, gk ? g.y : g.x), fa = gk ? 0 : 1;   // fa: trục đi cuối cùng
     const wait = o.tat || o.wait > 0 || o.moi > 0 && !o.on, dist = Math.hypot(g.x - me.x, g.y - me.y);
-    const onGoal = ax === fa && road === gi, glat = ax ? g.x : g.y;
+    const onGoal = !hemToi && ax === fa && road === gi, glat = ax ? g.x : g.y;
     const sg = Math.abs(glat - laneC(ax, 1, gi)) < Math.abs(glat - laneC(ax, -1, gi)) ? 1 : -1;   // hướng có làn phải nằm phía điểm đến
     const along = ax ? me.y : me.x, gal = ax ? g.y : g.x, bang = onGoal && !T.doi(k, road);            // đích bên kia đường: băng qua luôn, chỉ đường đôi mới phải vòng
     const nguocToi = (chieu, xa) => T.cars.some(q => { const f = (along - (ax ? q.y : q.x)) * chieu; return !(q.fall > 0) && q.L.ax === ax && q.L.s === chieu && q.v > .4 && f > -1.5 && f < xa && Math.abs(ax ? q.x - me.x : q.y - me.y) < 5; });
     if (!wait && dist < .9) { drive(0, 0); info = 'dừng đón/trả'; return; }
     if (!wait && bang && s !== sg && Math.abs(gal - along) < 2 && dist >= 3.5 && nguocToi(-s, 7) && choQuay < 5) { choQuay += .05; drive(me.h, 0); info = 'chờ trống để băng qua'; return; }
-    if (!wait && (bang && Math.abs(gal - along) < 2 || dist < 3.5 && (!onGoal || s === sg) || dist < 9 && Math.abs(gal - along) < 1.5 && T.inAlley(g.x, g.y))) {
-      if (T.inAlley(g.x, g.y) && !T.inAlley(me.x, me.y) && Math.abs(gal - along) > .35) { drive((ax ? Math.atan2(gal - along, 0) : Math.atan2(0, gal - along)) + Math.PI / 4, .3); info = 'canh cửa hẻm'; return; } // canh ngay cửa rồi mới quẹo vô, kẻo ủi vào góc tường
+    if (!wait && !hemToi && (bang && Math.abs(gal - along) < 2 || dist < 3.5 && (!onGoal || s === sg))) {
       const dx = (g.x - me.x) / dist, dy = (g.y - me.y) / dist, vuong = [...T.cars, ...T.peds].some(q => { const a = q.x - me.x, b = q.y - me.y; return !(q.fall > 0) && Math.hypot(a, b) < 1.9 && a * dx + b * dy > .2; });
       drive(Math.atan2(g.y - me.y, g.x - me.x) + Math.PI / 4, vuong ? 0 : .3); info = vuong ? 'chờ trống để tấp vô' : 'vào vòng'; return;
     }
     // muốn đi về phía nào trên trục hiện tại
     let wantS = s, turnTo = null;
-    if (!wait) {
+    if (!wait && !hemToi) {
       if (onGoal) wantS = bang ? sgn(gal - along) : (gal - along) * sg > -1 ? sg : -sg;
       else if (ax !== fa) { const dm = mid(1 - k, gi) - along; if (Math.abs(dm) > T.wide(1 - k, gi) / 2 + 1) wantS = sgn(dm); } // đã tới đường đích thì chờ rẽ, không quay đầu
     }
@@ -258,7 +284,7 @@
     const ck = 1 - k, c = T.cell(ck, along), ahead = s > 0 ? c.i + 1 : c.i, inX = c.a < c.w;
     const ci = inX ? c.i : ahead, edge = s > 0 ? T.start(ck, ahead) - along : along - (T.start(ck, c.i) + c.w);
     // quyết định rẽ tại ngã tư ci
-    if (!wait) {
+    if (!wait && !hemToi) {
       if (ax === fa && road !== gi) turnTo = { s: sgn(mid(k, gi) - (ax ? me.x : me.y)) };
       else if (ax !== fa && ci === gi) turnTo = { s: sgn((ax ? g.x : g.y) - (ax ? me.x : me.y)) };
     }
@@ -288,6 +314,7 @@
     const vx = ax ? lat : s, vy = ax ? s : lat, h = Math.atan2(vy, vx) + Math.PI / 4;
     let m = P.speed / 100;
     { const q = T.dan?.chi?.cho, d = (q - along) * s; if (!wait && uT <= 0 && T.doi?.(k, road) && d > 0 && d < 2.5 + roll) { m = Math.min(m, .3); info = 'tới chỗ hở quay đầu'; } } // giảm ga từ xa, không thì phanh lố qua chỗ hở
+    { const q = !wait && T.dan?.ds, d = q?.[1]?.lo !== undefined && q[0].k === k ? (q[1].v - along) * s : 0; if (d > 0 && d < 4.5 + roll) { m = Math.min(m, .3); info = 'tới cửa hẻm'; } }
     const ii = ax ? r2 : ci, jj = ax ? ci : r2;
     const rePhai = turnTo?.s === (ax ? -s : s);              // đèn đỏ vẫn được rẽ phải, chỉ nhường người đi bộ với xe đang chạy ngang
     const den = rePhai ? 2 : T.sig(ax, ii, jj), stopAt = 2.2; redAhead = !inX && edge > 0 && edge < 12 && den < 2 && bad?.kind !== 'đèn';            // dừng trước vạch (vạch ở 1,25-1,45) như NPC xe máy

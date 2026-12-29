@@ -171,7 +171,7 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 </style>
 </head>
 <body>
-<div id="cho"><div id="choTen">Xế Công Nghệ<small>Phiên bản 1.14.1</small></div><div id="choNen"></div><div id="choDuoi"><div id="choThanh" role="progressbar" aria-label="Đang tải hình…"><div id="choXe"><i></i><i></i><i></i></div></div><p id="choCau"></p></div></div>
+<div id="cho"><div id="choTen">Xế Công Nghệ<small>Phiên bản 1.14.2</small></div><div id="choNen"></div><div id="choDuoi"><div id="choThanh" role="progressbar" aria-label="Đang tải hình…"><div id="choXe"><i></i><i></i><i></i></div></div><p id="choCau"></p></div></div>
 <canvas id="c" aria-label="Khu phố nhìn từ trên xuống"></canvas>
 <div id="hud" hidden>
   <time id="gio" title="Giờ trong game"></time>
@@ -236,7 +236,7 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
 </dialog>
 <dialog id="pause" class="may" aria-labelledby="pauseTitle"><form method="dialog">
   <div class="dau"><h2 id="pauseTitle">Cài đặt</h2><p>Đã tạm dừng</p></div>
-  <div class="man"><button id="tieng" type="button" lang="vi">Ngôn ngữ · Language</button><button id="mix" type="button">Cài đặt âm thanh</button><button id="again">Chơi lại</button><button id="rest">Nghỉ, đổi xe</button><button id="wipe" type="button">Xoá dữ liệu</button><p class="pb">Phiên bản 1.14.1</p></div>
+  <div class="man"><button id="tieng" type="button" lang="vi">Ngôn ngữ · Language</button><button id="mix" type="button">Cài đặt âm thanh</button><button id="again">Chơi lại</button><button id="rest">Nghỉ, đổi xe</button><button id="wipe" type="button">Xoá dữ liệu</button><p class="pb">Phiên bản 1.14.2</p></div>
 </form>
   <button class="cat" type="button" autofocus>Bấm để chơi tiếp</button></dialog>
 <dialog id="mixer" class="may" aria-labelledby="mixerTitle"><form method="dialog">
@@ -296,9 +296,9 @@ body:has(.may[open]) #nv{visibility:hidden}#news.khoaMay{background:linear-gradi
   <p id="fineLeft"></p>
   <p class="tap" id="fineTap"></p>
 </dialog>
-<script src="dich.js?v=1798535924"></script>
-<script src="am_thanh.js?v=1798535924"></script>
-<script src="dau.js?v=1798535924"></script><script src="thu/game.js?v=1798535924"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
+<script src="dich.js?v=1798537739"></script>
+<script src="am_thanh.js?v=1798537739"></script>
+<script src="dau.js?v=1798537739"></script><script src="thu/game.js?v=1798537739"></script><script>/* bản thử: tự vào ca và bật bộ lái; thêm ?tay để tự lái */
 if (!location.search.includes('tay')) { const t = setInterval(() => { const go = document.getElementById('go'); if (!window.T || !T.me || go.disabled || document.getElementById('cho')) return; clearInterval(t); go.click(); const j = document.createElement('script'); j.src = 'thu/lai.js?' + Date.now(); document.body.append(j); }, 300); }
 </script>
 </body>
