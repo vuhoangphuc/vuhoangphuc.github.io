@@ -244,7 +244,7 @@
     flipT -= .05; uT -= .05;
     const hemToi = !(o.tat || o.wait > 0 || o.moi > 0 && !o.on) && !!g.hem; // điểm tới trong hẻm: chỉ nghe phần dẫn đường, đừng nhắm đường lớn gần đó
     if (diHem(on1, hemToi)) return;
-    const roll = me.v * me.v / 22 + me.v * .17;               // quãng trôi thêm từ lúc nhả ga tới khi đứng hẳn
+    const roll = me.v * me.v / 32 + me.v * .1;               // quãng trôi thêm từ lúc nhả ga tới khi đứng hẳn
     const k = ax ? 0 : 1;                                    // loại đường đang đi (0: đường dọc y)
     const road = T.near(k, p[k]);
     // đích: đường gần đích nhất

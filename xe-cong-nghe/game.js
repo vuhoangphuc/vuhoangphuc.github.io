@@ -1559,7 +1559,7 @@ function update(dt) {
     me.lift = (truoc + sau) / 2; me.chui = (truoc - sau) / 60;      // hai bánh cách nhau chừng 60 điểm ảnh
     const top = (m > .15 ? so(me.k)[1] * m : 0) * (pave ? .35 : hem ? .75 : 1) * (shift === 1 ? .85 : 1);
     const v0 = me.v; if (top >= v0) { me.ham = 0; me.v += Math.min(so(me.k)[2] * dt, top - v0); }
-    else { me.ham = Math.min((me.ham || 0) + 35 * dt, m > .15 ? 6 : 11); me.v = Math.max(top, v0 - me.ham * dt); } // quán tính: bớt ga thì trôi chậm dần, thả hẳn cần là phanh; lực hãm tăng từ từ
+    else { me.ham = Math.min((me.ham || 0) + 90 * dt, m > .15 ? 8 : 16); me.v = Math.max(top, v0 - me.ham * dt); } // quán tính: bớt ga thì trôi chậm dần, thả hẳn cần là phanh; lực hãm tăng từ từ
     if (monNuoc(order) && v0 > 4.5 && v0 - me.v > 9 * dt) matHang((v0 - 3.5) * 9 * dt); if (monMong(order) && pave && me.v > 1) matHang(12 * dt); if (playing) tinhKhach(dt);
     const [dx, dy] = step(me.h, me.v * dt), ox = me.x, oy = me.y;
     const a = blocked(me.x + dx, me.y), b = blocked(me.x, me.y + dy);
