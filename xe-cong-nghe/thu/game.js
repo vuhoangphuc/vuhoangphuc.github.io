@@ -903,12 +903,12 @@ const about = n => {
   return (n < 0 ? 'nợ ' : '') + (b > a ? 'gần ' : b < a ? 'hơn ' : '') + (b > 1000 && b % 1000 ? Math.floor(b / 1000) + ' củ rưỡi' : vnd(b));
 };
 const TIP = .5;                                                  // 5 sao thì có một nửa khả năng được tip 5k đến 25k
-// Tình trạng món đang giao, 100 là còn nguyên. Món nước sánh khi thắng gấp hay cua gắt lúc chạy nhanh; bánh kem, hoa hồng sợ xóc và leo lề. Rớt qua 55 rồi 20 thì mỗi lần mất 1 sao
+// Tình trạng món đang giao, 100 là còn nguyên. Món nước sánh khi cua gắt lúc chạy nhanh hay gặp đường xóc, phanh thì không sao; bánh kem, hoa hồng sợ xóc và leo lề. Rớt qua 55 rồi 20 thì mỗi lần mất 1 sao
 const monNuoc = o => !o.ride && /phở|trà sữa|matcha|ốc|cháo/.test(o.item), monMong = o => !o.ride && nhom(o) === NHOM.vo;
 function matHang(n) {
   const o = order, cu = o.con, nuoc = monNuoc(o); if (!o.on || o.vo || me.down || caught || !nuoc && !monMong(o)) return;
   o.con = Math.max(0, cu - n); const qua = m => cu > m && o.con <= m;
-  if (qua(80)) say(nuoc ? 'Thắng êm thôi, sánh rồi!' : 'Né xóc, móp hộp bây giờ!');
+  if (qua(80)) say(nuoc ? 'Cua êm thôi, sánh rồi!' : 'Né xóc, móp hộp bây giờ!');
   for (const m of [55, 20]) if (qua(m)) { lose(1, nuoc ? 'Đổ nước' : 'Móp hàng'); say(`${nuoc ? 'Đổ nước' : 'Móp'} ${o.item}! −1 sao`); snd('bad'); }
 }
 const XOC = .5, nhun = u => u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; // một cú xóc: bánh trước nhấc lên, rớt xuống, rồi mới tới bánh sau
@@ -971,7 +971,7 @@ function arrive() {
   if (o.bom && o.ride !== o.on) { snd('bad'); buzz(120); say(o.ride ? 'Khách bom cuốc! Chẳng thấy ai chờ' : `Khách bom ${o.item}! Không ai ra nhận`); newOrder(); order.slow = (order.wait = idle()) > 10; return; } // bom: điểm đón khách hoặc điểm nhận hàng không có ai
   if (!o.on) {                                                    // đón khách hoặc lấy hàng
     if (!o.ride) npcs.push({ g: sender(), ...s, e: '👍', t: 3 });
-    o.on = true; if (o.tien) o.extra = EXTRA_TIEN; newStop(); ghiCa(); if (o.ride) o.talk = { s: speak(chuyen(o) ? chuyen(o)[0] : o.quen ? quip(HELLO) : o.trip[3], o.g), t: 4 }; snd('pick'); return say(o.ride ? 'Chở ' + GUEST[o.g] + '!' : `Giao ${o.item}!` + (monNuoc(o) ? ' Thắng êm kẻo sánh' : monMong(o) ? ' Né xóc nha' : ''));
+    o.on = true; if (o.tien) o.extra = EXTRA_TIEN; newStop(); ghiCa(); if (o.ride) o.talk = { s: speak(chuyen(o) ? chuyen(o)[0] : o.quen ? quip(HELLO) : o.trip[3], o.g), t: 4 }; snd('pick'); return say(o.ride ? 'Chở ' + GUEST[o.g] + '!' : `Giao ${o.item}!` + (monNuoc(o) ? ' Cua êm kẻo sánh' : monMong(o) ? ' Né xóc nha' : ''));
   }
   const was = rank(), lost = streak >= 3 && (o.stars < 5 || !!o.loi), unfair = o.ride && !o.quen && o.g >= REGULAR && o.stars > 3 && Math.random() < UNLUCKY * 2 * (1 - luck), real = o.stars, done = quest(o); tasks(); streak = o.stars === 5 && !o.loi ? streak + 1 : 0; // phạm luật cũng đứt chuỗi, dù không ai thấy
  
@@ -1044,7 +1044,7 @@ const SAID = {
   'Không nhường người đi bộ': ['Người ta đang qua đường mà {x}!', 'Suýt quẹt người đi bộ, hết hồn!', 'Vạch trắng là để nhường đó {x}!'],
   'Chạy nhanh trước trường': ['Trường học mà chạy như đua!', 'Có con nít qua đường đó {x}!', 'Chậm thôi {x}, giờ tan trường mà!'],
   'Vượt đèn đỏ': ['Chạy như ăn cướp!', 'Vượt đèn đỏ, sợ quá!', 'Tim {t} rớt ngoài ngã tư rồi!', 'Đèn đỏ mà tưởng đèn xanh hả?'],
-  'Đổ nước': ['Nước đổ hết phân nửa rồi!', 'Thắng gì mà gấp dữ {x}!', 'Túi ướt nhẹp hết trơn!'],
+  'Đổ nước': ['Nước đổ hết phân nửa rồi!', 'Cua gì mà gắt dữ {x}!', 'Túi ướt nhẹp hết trơn!'],
   'Móp hàng': ['Móp một góc rồi nè!', 'Đường xóc hay {x} chạy xóc vậy?', 'Méo xẹo hết trơn rồi!'],
   'Chạy nhanh quá': ['Chạy vầy ngoại lên huyết áp mất!', 'Ngoại đi khám chứ có đi đua đâu!', 'Tới sớm mà hồn ngoại chưa tới!'],
   khách: ['Chạy êm, đúng giờ!', 'Êm như ngồi ghế nhà!', 'Tài xế dễ thương quá!', 'Lần sau lại gọi {x} nhé!', 'Êm tới mức {t} ngủ quên luôn!', '5 sao, không nói nhiều!', 'Chưa kịp chán đã tới nơi!', 'Tóc {t} vẫn còn nguyên nếp!', 'Xế xịn nhất tuần này!', 'Đi với {x} yên tâm ghê!', 'Muốn cho 6 sao mà app không có!'],
@@ -1560,7 +1560,7 @@ function update(dt) {
     const top = (m > .15 ? so(me.k)[1] * m : 0) * (pave ? .35 : hem ? .75 : 1) * (shift === 1 ? .85 : 1);
     const v0 = me.v; if (top >= v0) { me.ham = 0; me.v += Math.min(so(me.k)[2] * dt, top - v0); }
     else { me.ham = Math.min((me.ham || 0) + 90 * dt, m > .15 ? 8 : 16); me.v = Math.max(top, v0 - me.ham * dt); } // quán tính: bớt ga thì trôi chậm dần, thả hẳn cần là phanh; lực hãm tăng từ từ
-    if (monNuoc(order) && v0 > 4.5 && v0 - me.v > 9 * dt) matHang((v0 - 3.5) * 9 * dt); if (monMong(order) && pave && me.v > 1) matHang(12 * dt); if (playing) tinhKhach(dt);
+    if (monMong(order) && pave && me.v > 1) matHang(12 * dt); if (playing) tinhKhach(dt);
     const [dx, dy] = step(me.h, me.v * dt), ox = me.x, oy = me.y;
     const a = blocked(me.x + dx, me.y), b = blocked(me.x, me.y + dy);
     if (!a) me.x += dx;
@@ -2718,7 +2718,7 @@ function showHistory() {
 function legend() {
   const on = new Set([...$('tags').children, $('met').hidden ? 0 : $('met'), $('xeHao').hidden ? 0 : $('xeHao')].map(e => e.classList[0]));
   paused = true; release(); keys.clear(); hideReview();
-  $('chuList').replaceChildren(...[[hinh(Math.round(luck * 4)), `May mắn ${Math.round(luck * 100)}%`, 'Nhiều lá thì ít bị tông, dễ được tip'], ...Object.entries(NHAN).filter(([k]) => on.has(k)).map(([k, [ten, y]]) => [tranh(k), $('xeHao').className === k ? `${ten}${k === 'mon' ? '' : ', hao mòn'} ${Math.round(doXe(me.k).hao * 100)}%` : k === 'con' ? `${order.item[0].toUpperCase() + order.item.slice(1)} còn ${Math.ceil(order.con)}%` : ten, k === 'con' ? (monNuoc(order) ? 'Thắng gấp, cua gắt là sánh' : 'Leo lề, đường xóc là móp') + '. Dưới 55% mất 1 sao' : y])].map(([cv, ten, y]) => {
+  $('chuList').replaceChildren(...[[hinh(Math.round(luck * 4)), `May mắn ${Math.round(luck * 100)}%`, 'Nhiều lá thì ít bị tông, dễ được tip'], ...Object.entries(NHAN).filter(([k]) => on.has(k)).map(([k, [ten, y]]) => [tranh(k), $('xeHao').className === k ? `${ten}${k === 'mon' ? '' : ', hao mòn'} ${Math.round(doXe(me.k).hao * 100)}%` : k === 'con' ? `${order.item[0].toUpperCase() + order.item.slice(1)} còn ${Math.ceil(order.con)}%` : ten, k === 'con' ? (monNuoc(order) ? 'Cua gắt, đường xóc là sánh' : 'Leo lề, đường xóc là móp') + '. Dưới 55% mất 1 sao' : y])].map(([cv, ten, y]) => {
     const li = document.createElement('li'), p = document.createElement('p'); p.append(Object.assign(document.createElement('b'), { textContent: ten }), y); li.append(cv, p); return li;
   }));
   $('chu').showModal(); $('chu').shown = performance.now(); snd('click');
@@ -2832,14 +2832,14 @@ meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798540598'))).then(async r => {
+const dotHai = () => Promise.all(['nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798540916'))).then(async r => {
   let ng, ng2; let oto0, oto1; [ng, ng2, ticket, panes, oto0, props2, panes2, large, panes3, oto1, mam] = r; autos = [oto0, oto1];
   dyed.falls = await nenLai(dye(ng, CELL, a => DYE.xe[a], CELL), ng); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
   load('duong.webp').then(i => roads = i, () => {}); load('khach_mat.webp').then(i => faces = i, () => {}); load('tranh_nga.webp').then(i => wrecks = i, () => {}); // chỉ hộp đánh giá, hộp ngã cần
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { choXong(true); $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'khach16', 'thung', 'do16', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798540598').then(choMot))).then(r => {
+Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'khach16', 'thung', 'do16', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798540916').then(choMot))).then(r => {
   [bikes, props, fx, hats, walkers, police, guests, guests16, parcel, do16, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
