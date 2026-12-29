@@ -365,6 +365,19 @@ const CONE = document.createElement('canvas');                    // luồng đ�
 { const w = CONE.width = 128, h = CONE.height = 64, x = CONE.getContext('2d'), p = x.createImageData(w, h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const t = i / w, v = Math.abs(j - 31.5) / 32 / (.16 + .84 * t), e = Math.max(0, 1 - v * v); p.data.set([255, 246, 218, 255 * Math.min(1, t * 12) * (1 - t) ** 1.1 * e], (j * w + i) * 4); }
   x.putImageData(p, 0, 0); }
+// Hướng thật của từng hình xe máy, đo bằng đường nối chỗ hai bánh chạm đất: 0 chạy xuống, 4 ngang, 8 chạy lên, mỗi đơn vị 22,5 độ trên mặt đường. Tranh vẽ chúc mũi ít hơn tên góc thì phải lấy hình kế, kẻo xe chạy một đằng mũi một nẻo
+const huongHinh = l => {
+  const d = [1, 2, 3].map(j => { const q = l[j]; return q[2] && q[6] ? Math.atan2(q[5] + q[7] - q[1] - q[3], q[4] - q[0]) * 180 / Math.PI : 0; });
+  d[0] ||= d[1] * 1.75; d[1] ||= d[0] / 1.75; d[2] ||= d[1] / 2;      // hình khuất một bánh thì suy từ hình kế
+  return [0, ...d.map((x, i) => Math.max(i + 1, 4 - Math.atan(2 * Math.tan(Math.min(x, 80) * Math.PI / 180)) * 8 / Math.PI)), 4, 5, 6, 7, 8];
+};
+const HUONG = [...BANH21, ...BANH].map(huongHinh);                    // xe mình: xế * 8 + xe; sau đó tới xe người đi đường
+// Hình của xe máy: góc có hướng gần hướng chạy nhất; hình đang dùng được ưu tiên một chút nên tay rung không làm hình nhảy
+const gocXe = b => {
+  const l = HUONG[b === me ? who * 8 + b.k : 32 + (b.cop ? BIKES : b.k)], s = (mod((b.hm ?? b.h) + Math.PI / 2, 2 * Math.PI) - Math.PI) * 8 / Math.PI, lat = s > 0 ? 1 : 0;
+  let j = 0, gan = 99; l.forEach((x, i) => { const d = Math.abs(Math.abs(s) - x) - (b.goc?.[0] === i && (i % 8 === 0 || b.goc[1] === lat) ? .4 : 0); if (d < gan) { gan = d; j = i; } });
+  return b.goc = [j, j % 8 ? lat : 0, Math.PI / 2 + l[j] * Math.PI / 8 * (lat ? 1 : -1)];  // góc, soi gương, hướng của hình
+};
 // Ô tô 9 góc như xe mình (goc16), toạ độ theo điểm màn hình so với tâm xe trên mặt đường. DEN_OTO: [đèn trái, phải của hình], góc ngang (4) là đèn pha rồi đèn hậu.
 // NOC: tâm nửa đỏ rồi nửa xanh của đèn ưu tiên trên SUV CSGT, sedan CSGT, xe tải trật tự phường; ba xe này chỉ chạy như xe thường, không bắt lỗi
 const DEN_OTO = [[[-25,12,26,12],[7,12,54,3],[31,8,78,-6],[56,-3,86,-16],[85,-19,-86,-26],[-89,-19,-63,-4],[-78,-12,-36,7],[-54,-3,-1,10],[-28,13,28,13]],[[-23,-2,23,-2],[-3,1,45,-8],[38,1,63,-15],[45,-4,68,-21],[63,-17,-68,-24],[-69,-19,-47,-7],[-63,-7,-23,3],[-47,-6,4,5],[-27,-5,26,-5]],[[-28,-2,28,-2],[4,4,58,-11],[27,2,78,-16],[55,-6,88,-24],[81,-25,-86,-33],[-86,-26,-52,-12],[-76,-14,-33,0],[-60,-8,-5,2],[-36,1,36,1]],[[-27,1,27,1],[13,3,64,-12],[42,0,85,-18],[64,-9,95,-24],[96,-28,-95,-28],[-94,-23,-59,-7],[-86,-9,-44,9],[-63,-2,-8,12],[-35,0,34,0]],[[-26,12,26,12],[13,12,60,-3],[36,6,83,-11],[59,-3,90,-19],[87,-22,-87,-30],[-85,-19,-51,-6],[-80,-8,-30,4],[-60,-3,-3,7],[-29,11,29,11]],[[-26,4,25,4],[14,6,57,-2],[40,8,78,-8],[59,4,88,-12],[84,-12,-87,-4],[-89,1,-69,9],[-78,7,-40,21],[-56,16,-3,24],[-28,15,29,15]],[[1,-17,1,-17],[23,-29,23,-29],[44,-34,44,-34],[59,-39,59,-39],[84,-43,-89,-8],[-96,-9,-69,4],[-80,-2,-47,10],[-63,7,-6,12],[-32,7,29,7]],[[-26,5,27,5],[7,7,50,-3],[38,6,76,-8],[53,-2,78,-17],[77,-17,-82,-23],[-88,-19,-69,-10],[-75,-3,-37,8],[-54,5,-5,11],[-32,2,32,2]],[[-26,7,27,7],[9,8,55,-3],[39,5,76,-8],[60,-4,84,-19],[83,-20,-83,-25],[-84,-18,-57,-6],[-71,-4,-33,8],[-54,6,-4,15],[-32,2,32,2]],[[-30,-7,30,-7],[-3,-4,60,-17],[27,-10,80,-23],[55,-15,91,-28],[88,-30,-89,-30],[-96,-25,-60,-12],[-86,-12,-32,0],[-62,-5,0,2],[-39,-8,38,-8]],[[-27,6,27,6],[5,7,54,-3],[34,4,75,-10],[60,-5,89,-20],[83,-18,-86,-24],[-86,-15,-60,-7],[-73,-7,-34,5],[-54,0,-4,8],[-32,1,32,1]],[[-30,-13,30,-13],[9,-3,61,-16],[23,-4,73,-15],[58,-4,92,-16],[84,-26,-87,-25],[-83,-4,-50,6],[-85,-2,-41,13],[-63,5,0,17],[-37,7,36,7]]];
@@ -376,7 +389,7 @@ const leDen = (b, j, lat) => { const q = b === me && b.be && j > 0 && j < 4 ? (j
 function lampsOf(b) {                                             // [lệch x, lệch y so với tâm xe, có phải đèn hậu]
   const out = []; if (xeDap(b)) return out;
   if (b.auto) { const [j, lat] = goc16(b.h), l = DEN_OTO[b.auto - 1][j], f = lat ? -1 : 1, z = long(b); return [0, 1].map(i => [l[i * 2] * f * z, l[i * 2 + 1] * z, j > 4 || j === 4 && i > 0]); }
-  const [j, lat] = goc16(b.hv ?? b.h), s = coXe(b), l = b === me ? DEN16[who * 8 + b.k] : DENX[b.cop ? BIKES : b.k], [u, v] = leDen(b, j, lat);
+  const [j, lat] = gocXe(b), s = coXe(b), l = b === me ? DEN16[who * 8 + b.k] : DENX[b.cop ? BIKES : b.k], [u, v] = leDen(b, j, lat);
   for (const i of j < 4 ? [j] : j > 4 ? [j + 1] : [4, 5]) out.push([(l[i * 2] + u - CELL / 2) * s * (lat ? -1 : 1), (l[i * 2 + 1] + v - CELL + FEET) * s - (b.lift || 0), i > 4]);
   return out;
 }
@@ -386,7 +399,7 @@ console.assert(DEN_OTO.length === AUTOS && BANH.length === BIKES + 1 && DENX.eve
 function blinkers(b, m) {                                         // m: 1 phải, -1 trái. Bóng ở phía bị thân xe che thì không có
   if (xeDap(b)) return [];
   if (b.auto) { const [j, lat] = goc16(b.h), l = DEN_OTO[b.auto - 1][j], f = lat ? -1 : 1, z = long(b), phai = m * f > 0; return (j === 4 ? phai ? [0, 1] : [] : [+((j > 4) === phai)]).map(i => [l[i * 2] * f * z, l[i * 2 + 1] * z]); }
-  const [j, lat] = goc16(b.hv ?? b.h), f = lat ? -1 : 1, s = coXe(b), phai = m * f > 0, l = b === me ? NHAY16[who * 8 + b.k] : NHAYX[b.cop ? BIKES : b.k], [u, v] = leDen(b, j, lat);
+  const [j, lat] = gocXe(b), f = lat ? -1 : 1, s = coXe(b), phai = m * f > 0, l = b === me ? NHAY16[who * 8 + b.k] : NHAYX[b.cop ? BIKES : b.k], [u, v] = leDen(b, j, lat);
   return (j === 4 ? phai ? [0, 2] : [] : [(j > 4) === phai ? 2 : 0]).map(q => [(l[j * 4 + q] + u - CELL / 2) * s * f, (l[j * 4 + q + 1] + v - CELL + FEET) * s - (b.lift || 0)]);
 }
 function drawSignal(b, x, y) {
@@ -403,7 +416,7 @@ const GAP = 12, NOSE = [[0, 7], [15, 12], [26, 14], [38, 10], [45, 3], [42, -5],
 // Đèn xe ban đêm: chấm sáng vẽ ngay sau thân xe để nhà che được, còn quầng sáng và vệt trên đường gom vào bản đồ sáng. dim: xe đang bị nhà che
 function drawLights(b, x, y, dim) {
   const d = dark(); if (!d || xeDap(b)) return;
-  const buoc = Math.PI / 8, h = Math.round((b.hv ?? b.h) / buoc) * buoc; // hình xe chỉ có vài hướng: đèn đi theo hướng của hình, không theo góc lái, kẻo lệch khỏi mũi xe
+  const buoc = Math.PI / 8, h = b.auto ? Math.round(b.h / buoc) * buoc : gocXe(b)[2]; // hình xe chỉ có vài hướng: đèn đi theo hướng của hình, không theo góc lái, kẻo lệch khỏi mũi xe
   const dx = Math.cos(h), dy = Math.sin(h) * .5, L = b.auto ? 1.3 * long(b) : 1, k = dim ? .3 : 1;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const [p, q, tail] of lampsOf(b)) {
@@ -413,7 +426,7 @@ function drawLights(b, x, y, dim) {
   }
   g.restore();
   // vệt đèn cách mũi xe GAP điểm ảnh ở mọi góc; mũi xe đo trên hình vì mỗi góc vẽ dài ngắn khác nhau
-  const [j, flip] = goc16(b.hv ?? b.h), n = Math.hypot(dx, dy), up = j > 4, [nx, ny] = b.auto ? [dx * (up ? 98 : 82) * long(b), dy * (up ? 98 : 82) * long(b) + (up ? b.auto === BAGAC ? 9 : -8 : 0)] : [NOSE[j][0] * (flip ? -1 : 1), NOSE[j][1]];
+  const [j, flip] = b.auto ? goc16(b.h) : gocXe(b), n = Math.hypot(dx, dy), up = j > 4, [nx, ny] = b.auto ? [dx * (up ? 98 : 82) * long(b), dy * (up ? 98 : 82) * long(b) + (up ? b.auto === BAGAC ? 9 : -8 : 0)] : [NOSE[j][0] * (flip ? -1 : 1), NOSE[j][1]];
   const two = b.auto && b.auto !== BAGAC;                          // ô tô hai vệt, mỗi vệt thẳng một đèn pha; xe máy và ba gác một vệt
   for (const e of two ? [-29, 29] : [0]) beams.push([x + nx + dx / n * GAP - Math.sin(h) * e, y + ny + dy / n * GAP + Math.cos(h) * .5 * e, h, 190 * L, (two ? 110 : 82) * L, k * (two ? .8 : 1)]);
   const e = b.auto ? 82 : 40;                                     // ô tô dài hơn, để gần thì ánh đỏ hắt lên cửa xe
@@ -1211,13 +1224,10 @@ function toss(k, x, y, h, v, vz, life, size) {
 // Khói bụi sau xe: càng nhanh càng dày, lên vỉa hè thì mù hơn
 function trail(b, dt) {
   b.roll = ((b.roll || 0) + Math.min(b.v * 2, 6) * dt) % (Math.PI * 2);  // bánh quay theo tốc độ; trần 6 để ở 30 hình/giây nan không nhích quá nửa khoảng (mâm 14 nan) mà nhìn thành quay ngược
-  if (b === me) {                                                 // hm: hướng xoay theo tay lái từ từ để thấy đủ các góc giữa; hv: hướng của hình, lệch quá 15 độ mới sang góc kế nên tay rung không làm hình nhảy
-    const l = b.h - (b.hm ?? b.h), o = Math.PI / 8; b.hm = b.h - Math.atan2(Math.sin(l), Math.cos(l)) * Math.exp(-8 * dt);
-    if (b.hv === undefined || Math.cos(b.hm - b.hv) < Math.cos(.27)) b.hv = Math.round(b.hm / o) * o;
-  }
+  if (b === me) { const l = b.h - (b.hm ?? b.h); b.hm = b.h - Math.atan2(Math.sin(l), Math.cos(l)) * Math.exp(-20 * dt); } // hm: hướng của hình, theo sát hướng chạy, chỉ lọc bớt tay rung
   const hl = b === me ? b.hm : b.h, dh = Math.atan2(Math.sin(hl - (b.oh ?? hl)), Math.cos(hl - (b.oh ?? hl))) / Math.max(dt, .001); b.oh = hl; // đang rẽ thì bánh trước bẻ theo
-  b.steer = (b.steer || 0) + (Math.max(-.6, Math.min(.6, dh * .3 + (b.auto ? Math.sin(b.h - b.L.h) * .8 : 0))) - (b.steer || 0)) * Math.min(1, 9 * dt);
-  if (b === me) b.be = Math.abs(b.steer) > .28 ? Math.sign(b.steer) : Math.abs(b.steer) < .1 ? 0 : b.be || 0; // hình bẻ lái: bật ở .28, tắt ở .1 cho khỏi nháy
+  b.steer = (b.steer || 0) + (Math.max(-.6, Math.min(.6, (b === me ? b.lech || 0 : dh * .3) + (b.auto ? Math.sin(b.h - b.L.h) * .8 : 0))) - (b.steer || 0)) * Math.min(1, (b === me ? 14 : 9) * dt); // xe mình bẻ theo ý tay lái (còn phải quay bao nhiêu nữa) nên bánh trước bẻ trước, thân xe theo sau, tới hướng là trả thẳng
+  if (b === me) b.be = Math.abs(b.steer) > .2 ? Math.sign(b.steer) : Math.abs(b.steer) < .08 ? 0 : b.be || 0; // hình bẻ lái: bật ở .2, tắt ở .08 cho khỏi nháy
   if (Math.abs(b.steer) > .25) { b.sign = Math.sign(b.steer); b.signT = .9; } else b.signT = (b.signT || 0) - dt;
   if (b.v < 2 || b.down || (b.puff = (b.puff || 0) - dt * b.v) > 0) return;
   b.puff = b === me ? .7 : 1.8;
@@ -1521,14 +1531,14 @@ function update(dt) {
       }
       me.down = Math.max(0, me.down - dt); if (!me.down) { mon(me.k, me.va || .04); if (me.ticket) { bust(...me.ticket); me.ticket = null; } else grumble('ngã'); } me.shake = Math.max(0, me.shake - dt);
     }
-    const m = Math.min(1, Math.hypot(jx, jy));
+    const m = Math.min(1, Math.hypot(jx, jy)); me.lech = 0;
     if (m > .15) {
       let want = Math.atan2(jy * HX / HY, jx);
       const axis = Math.round((want - Math.PI / 4) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 4;
       me.doc = Math.abs(want - axis) < (me.doc === axis ? .45 : .33) ? axis : undefined; if (me.doc !== undefined) want = axis; // đang chạy dọc đường thì lệch hẳn mới nhả, kẻo tay rung ngay mốc làm xe giật
                                                                                      // cần kéo dọc theo con đường thấy trên màn hình thì xe chạy đúng dọc đường; kéo chéo 45 độ cũng vậy
       want += Math.sin(clock * 1.3) * .2 * tired();                 // buồn ngủ: tay lái lảo đảo, cua cũng chậm
-      const h0 = me.h; me.h = turn(me.h, want, so(me.k)[3] * (shift === 1 ? .75 : 1) * (1 - .35 * tired()) * dt); if (me.v > 6 && Math.cos(me.h - h0) < Math.cos(2.5 * dt)) matHang(monNuoc(order) ? 16 * dt : 0); // mưa: cua chậm hơn
+      const h0 = me.h; me.lech = Math.atan2(Math.sin(want - h0), Math.cos(want - h0)); me.h = turn(me.h, want, so(me.k)[3] * (shift === 1 ? .75 : 1) * (1 - .35 * tired()) * dt); if (me.v > 6 && Math.cos(me.h - h0) < Math.cos(2.5 * dt)) matHang(monNuoc(order) ? 16 * dt : 0); // mưa: cua chậm hơn
     }
     const hem = inAlley(me.x, me.y), pave = !hem && !onRoad(me.x, me.y);
     if (pave !== !!me.pave && !me.down && me.v > 1) { xoc(); me.v *= pave ? .6 : .85; buzz(45); } // leo lên, tụt xuống lề: giật một cái, mất đà
@@ -1834,13 +1844,13 @@ function nanHoa(c, l, roll, loai, j, truoc = j) {
   for (let i = 0; i < l.length; i += 4) if (l[i + 2]) veMam(c, 12 + loai, i ? truoc : j, roll, l[i], l[i + 1], l[i + 2] * (loai === 3 ? 1.06 : 1.2), l[i + 3] * (loai === 3 ? 1.06 : 1.2)); // vành mới lấn ra dưới lốp một chút; CSGT đo tới mép vành nên vừa khít
 }
 function drawBike(b, x, y) {
-  const minh = b === me, [j, flip] = goc16(b.hv ?? b.h), s = coXe(b);
+  const minh = b === me, [j, flip, huong] = gocXe(b), s = coXe(b);
   if (b.cop) {                                                    // quầng đèn đỏ, xanh luân phiên hắt xuống đường
     const red = calm || (clock * 4 | 0) % 2, glow = g.createRadialGradient(x, y - 10, 4, x, y - 10, 62);
     glow.addColorStop(0, red ? 'rgba(255,50,40,.6)' : 'rgba(50,120,255,.65)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow; g.beginPath(); g.ellipse(x, y, 62, 34, 0, 0, 7); g.fill();
   }
-  const c = Math.abs(4 - j), nga = [0, .23, .46, .8, 0][c] * Math.sign(4 - j) * (flip ? -1 : 1); bongMem('rgba(25,20,35,.07)', k => g.ellipse(x + 3, y + 2, [36, 36, 36, 27, 18][c] * k, [11, 11, 11, 15, 20][c] * k, nga, 0, 7));
+  const c = Math.abs(4 - j), nga = c === 4 ? 0 : Math.atan(Math.tan(huong) / 2); bongMem('rgba(25,20,35,.07)', k => g.ellipse(x + 3, y + 2, [36, 36, 36, 27, 18][c] * k, [11, 11, 11, 15, 20][c] * k, nga, 0, 7));
   g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
   if (!b.down && b.hurt && (b.hurt * 10 | 0) % 2) g.globalAlpha = .35;
   g.translate(0, -(b.lift || 0)); if (b.chui) g.rotate(-b.chui * [0, .4, .75, .95, 1][4 - c]); g.scale(s, s); g.translate(-CELL / 2, FEET - CELL); // nhìn thẳng thì chỉ thấy nhún, nhìn ngang mới thấy ngóc đầu, chổng đuôi
