@@ -346,7 +346,7 @@ const SANG = () => mod(DAWN - save.sky, CYCLE) / CYCLE * 24;       // số tiế
 const wake = h => { const t = save.sky + h * CYCLE / 24, dem = x => Math.floor((x - MIDNIGHT) / CYCLE); return { sky: t % CYCLE, thu: (save.thu + dem(t) - dem(save.sky)) % 7, met: Math.min(save.met, .55 * Math.max(0, 1 - h / 8)) }; };
 function sleep(h) { Object.assign(save, wake(h)); keep(); }
 // Độ hay gặp. Khách theo thứ tự GUEST: [sáng, trưa, chiều tối, tối, khuya, cuối tuần nhân thêm]: sáng đông văn phòng, sinh viên, bà cụ; tối đông KTV, bợm nhậu; cuối tuần nhậu và chơi nhiều, ít đi học đi làm. Hàng theo GOODS: [ngày, đêm]
-const GUEST_ODDS = [[5, 2, 4, 1, .3, .35], [4, 2.5, 1.5, .3, .1, 1], [4.5, 3, 3, 1, .2, .2], [1, 2.5, 2, 2.5, 1.5, 1.5], [.2, .6, 3, 4, 4, 1.6], [.1, .8, 3.5, 5, 3, 2.2], [2, 2.5, 1.5, .4, .2, 1.2], [1.5, 2.5, 2, 1.2, .3, 1.2], [.6, 2.5, 3, 3, 1.5, 1.7], [3, 1.5, 2, 2, 2.5, 1], [.1, .4, 1, 3.5, 3.5, 1.8], [2.5, .8, 2.5, 1.5, 2.5, .8], [5, 1.5, 4.5, .6, .05, .1], [3.5, 2, 3.5, 1, .2, .6]], GOODS_ODDS = [[2, 5], [2, 4], [1.5, 1.5], [2, .4], [2, .2], [2, 1], [2, 5], [1.5, .6], [1, 5], [.4, 4], [.6, 4], [.6, 2]];
+const GUEST_ODDS = [[5, 2, 4, 1, .3, .35], [4, 2.5, 1.5, .3, .1, 1], [4.5, 3, 3, 1, .2, .2], [1, 2.5, 2, 2.5, 1.5, 1.5], [.05, .1, .5, .7, .7, 1.2], [.05, .15, .5, .8, .6, 1.3], [2, 2.5, 1.5, .4, .2, 1.2], [1.5, 2.5, 2, 1.2, .3, 1.2], [.6, 2.5, 3, 3, 1.5, 1.7], [3, 1.5, 2, 2, 2.5, 1], [.1, .4, 1, 3.5, 3.5, 1.8], [2.5, .8, 2.5, 1.5, 2.5, .8], [5, 1.5, 4.5, .6, .05, .1], [3.5, 2, 3.5, 1, .2, .6]], GOODS_ODDS = [[2, 5], [2, 4], [1.5, 1.5], [2, .4], [2, .2], [2, 1], [2, 5], [1.5, .6], [1, 5], [.4, 4], [.6, 4], [.6, 2]];
 const lot = (odds, n = odds.length, skip = []) => { const w = odds.slice(0, n).map((o, i) => skip.includes(i) ? 0 : o.length > 2 ? o[buoi()] * (weekend() ? o[5] : 1) : o[+night()]); let r = Math.random() * w.reduce((a, b) => a + b); return w.findIndex(v => (r -= v) < 0); };
 console.assert(GUEST_ODDS.length === GUEST.length && GOODS_ODDS.length === GOODS.length && KEEPER.length === GOODS.length, 'độ hay gặp phải đủ khách và hàng');
 // Ánh đèn: cả cảnh được nhân với bản đồ sáng vẽ ở 1/4 độ nét, chỗ có đèn thì sáng lại. Nhờ vậy hình ban ngày dùng luôn cho ban đêm
@@ -2712,7 +2712,7 @@ function showHistory() {
     const li = document.createElement('li');
     li.append(el('b', r.what), el('b', (r.n < 0 ? '−' : '+') + vnd(Math.abs(r.n)), r.n < 0 ? 'out' : 'in'));
     if (r.stars) li.append(el('span', '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars) + (r.why ? ' ' + r.why : ''), 'stars'), el('span', `“${r.said}”` + (r.tip ? ` Tip ${vnd(r.tip)}.` : '')));
-    li.append(el('time', new Date(r.at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })));
+    li.append(el('time', new Date(r.at).toLocaleString(TIENG === 'en' ? 'en-US' : 'vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })));
     return li;
   }));
   if (!save.log.length) $('historyList').append(el('li', 'Chưa có khoản nào. Chạy một cuốc đi!'));
