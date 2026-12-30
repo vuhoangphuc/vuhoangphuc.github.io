@@ -951,7 +951,7 @@ function quest(o) {
     const n = +ok(o) || 0; if (n) t[1] = Math.min(need, t[1] + n); else if (row) t[1] = 0;
     if (t[1] >= need) { earn(REWARD); note(REWARD, 'Nhiệm vụ ngày: ' + name); done.push(name); snd('good'); }
   }
-  const q = daily(); if (done.length && q.every(([i, n]) => n >= TASKS[i][1])) { save.day.q = pick3(q.map(t => t[0])); setTimeout(() => { say('Xong hết nhiệm vụ! Có 3 nhiệm vụ mới'); nhanTin('app', 'Xong hết việc hôm nay rồi! Có 3 nhiệm vụ mới, vô app Cuốc coi nha.', { moi: true }); tasks(); }, 2500); } // làm xong cả 3 thì ra lượt mới, tránh lặp lượt cũ
+  const q = daily(); if (done.length && q.every(([i, n]) => n >= TASKS[i][1])) { save.day.q = pick3(q.map(t => t[0])); setTimeout(() => { say('Xong hết nhiệm vụ! Có 3 nhiệm vụ mới'); nhanTin('app', 'Xong hết việc hôm nay rồi! Có 3 nhiệm vụ mới, vô app Xế Công Nghệ coi nha.', { moi: true }); tasks(); }, 2500); } // làm xong cả 3 thì ra lượt mới, tránh lặp lượt cũ
   keep(); return done;
 }
 // Bảng giá (nghìn đồng). Mỗi nhóm hàng: [hệ số giá, tiền đền khi ngã làm hỏng]; khách từ REGULAR trở đi hay chấm sao vô cớ nên trả cao hơn
@@ -2664,6 +2664,7 @@ $('tatApp').onclick = () => {
   newOrder(); order.tat = tat; order.wait = tat ? 1e9 : idle() + PHAT_BO * boQua; order.slow = !tat && order.wait > 10; snd('click'); cat(); say(tat ? 'Tắt app, đi dạo thôi!' : 'Bật app, chờ cuốc nè!');
 };
 $('apCuoc').onclick = () => { theCuoc($('cuocThe')); $('tatApp').hidden = !!thi; $('tatApp').disabled = order.on; $('tatApp').textContent = order.on ? 'Giao xong mới tắt app được' : order.tat ? 'Bật app, nhận cuốc' : 'Tắt app, đi dạo'; $('cuocY').textContent = `${save.stars.length ? score().toFixed(1) + '★' : 'Chưa có sao'}${streak > 1 ? ` · chuỗi ${streak}` : ''} · ${trips} cuốc`; mo('cuoc'); snd('click'); };
+if (TIENG === 'en') for (const e of document.querySelectorAll('.tenApp')) e.textContent = 'Xe Om'; // tên ngắn như dưới icon ngoài màn hình chính
 // Chạm thẻ đơn thì mở thẳng app Cuốc; hai màn trượt lên cùng lúc
 $('order').addEventListener('click', e => dangNay?.playState === 'running' && e.stopPropagation(), true); // khung chưa co giãn xong thì chữ và nút chưa hiện, không nhận chạm
 $('order').onclick = e => { if (e.target.closest('button')) return;
@@ -2775,7 +2776,7 @@ const flat = matchMedia('(orientation:landscape) and (max-height:520px)'), uprig
 $('doc').addEventListener('cancel', e => e.preventDefault()); $('doc').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); }); flat.addEventListener('change', upright); upright();
 $('stop').onclick = () => { if (playing && (me.down || caught || ngaT > 0)) return; paused = true; release(); keys.clear(); $('stop').blur(); mo('pause'); };
 const tasks = () => $('tasks').replaceChildren(...daily().map(([i, n]) => { const [name, need] = TASKS[i], li = Object.assign(document.createElement('li'), { textContent: `${n >= need ? '✔' : '○'} ${name} ${Math.min(n, need)}/${need}` }); li.classList.toggle('xong', n >= need); return li; })) || (n => { $('nvViec').textContent = n + '/3'; $('nvViec').classList.toggle('xong', n === 3); $('nv').ariaLabel = `Điện thoại, nhiệm vụ ${n}/3`; })(daily().filter(([i, n]) => n >= TASKS[i][1]).length);
-$('mix').onclick = () => mo('mixer'); $('tieng').onclick = doiTieng;
+$('mix').onclick = () => mo('mixer'); $('tieng').onclick = $('tiengMenu').onclick = doiTieng; $('tiengMenu').textContent = TIENG === 'en' ? 'Tiếng Việt' : 'English';
 $('pause').addEventListener('close', () => { paused = !!document.querySelector('dialog[open]:not(#review)'); $('wipe').className = ''; $('wipe').textContent = 'Xoá dữ liệu'; });  // cả ba nút và phím Esc đều đóng hộp thoại
 $('ca').addEventListener('close', () => { if ($('ca').returnValue !== 'ok') $('ca').showModal(); }); // Esc hay nút Quay lại không trốn được, phải chọn
 // Cảnh ngủ rồi trời sáng, tự chạy hết hoặc chạm để bỏ qua từng cảnh. Đã ngủ và lưu trước khi chiếu, đóng ngang cũng không mất gì
