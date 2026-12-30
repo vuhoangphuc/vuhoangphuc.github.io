@@ -2812,7 +2812,7 @@ $('go').onclick = () => {
   }
   const tiep = caDo(); if (!tiep && doXe(pick).hao >= HONG) return shop();                      // xe hỏng thì vào tiệm, không chạy được
   if (tiep) who = mod(save.dang.who, WHO.length);
-  vaoCa(tiep);
+  vaoCa(tiep); if (!tiep && !save.hoc && !save.tin.length) news('Chào xế mới!', 'Bạn chạy xe ôm, giao hàng khắp phố Việt Nam. Đón khách, lấy hàng rồi theo điện thoại tới nơi. Đi đúng luật, tới sớm thì nhiều sao, nhiều tiền, dành dụm đổi xe xịn hơn. Vượt đèn đỏ, leo vỉa hè là bị phạt đó nha!', 'vô ca', 'good'); // lời chào lần đầu; nằm lại trong Tin nhắn nên có tin rồi thì thôi
 };
 function vaoCa(tiep) {
   people = people.map((p, i) => i === who * 8 + pick ? p : null);            // nhả bộ nhớ các nhân vật chỉ xem qua
