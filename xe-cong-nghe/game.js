@@ -812,19 +812,18 @@ function stopAt(ks, lo, hi, old = [], tu = me) {
   };
   if (ks.includes(PARK)) for (let i = i0 - 2; i <= i0 + 3; i++) for (let j = j0 - 4; j <= j0 + 4; j++) if (congVien(i, j)) ngoai(PARK, mid(0, i), j + 1); // công viên: ở lối vào
   if (ks.includes(RIVER)) for (let i = i0 - 3; i <= i0 + 3; i++) for (const n of [6.4, 19.2]) ngoai(RIVER, start(0, i) + wide(0, i) + n, BO + 1, street(0, n > 9 ? i + 1 : i)); // bờ sông: giữa hai cột đèn đường, gọi theo phố đâm ra sông ở gần nhất
-  return found[Math.random() * found.length | 0];
+  return found.length ? any(found) : undefined;                // không có chỗ thì đừng bốc số, kẻo lệch đề Ca hôm nay với bản iPhone, Android
 }
 // Điểm dừng: khách đứng (cx, cy) trên vỉa hè mặt trước để không bị nhà che, xe tấp vào (x, y) ở làn sát đó
 function timDiem(on, tu) {
   let s, d; const r = rank(), [lo, hi] = order.near && on ? [26, 46] : on ? [40 + r * 3, 75 + r * 5] : order.near || order.tien ? [10, 28] : [14 + r * 2, 46 + r * 5]; // đang chở thì cuốc phải đủ dài, còn điểm đón thì ở gần; cấp càng cao càng xa
   const ks = (order.ride ? order.trip : SOLD[order.item])[+on].filter(k => !shut(k)), old = order.old, near = differ(ks, k => !old.includes(PLACE[k]) && (order.ride || !old.includes(LIVES[k]))),
-    fit = stopAt([any(near)], lo, hi, old, tu) || stopAt(near, lo, hi, old, tu) || stopAt(near, lo * .7, hi * 1.4, old, tu) || stopAt(ks, lo, hi * 2, [], tu); // bốc loại nơi trước để nơi hiếm cũng có phần
+    fit = near.length && (stopAt([any(near)], lo, hi, old, tu) || stopAt(near, lo, hi, old, tu) || stopAt(near, lo * .7, hi * 1.4, old, tu) || stopAt(ks, lo, hi * 2, [], tu)); // bốc loại nơi trước để nơi hiếm cũng có phần
   let tries = 0; if (fit) [s, d] = fit; else do {                                // bốn mặt của khu phố, hoặc trong hẻm nếu khu đó có
     const i = cell(0, tu.x).i + (Math.random() * 5 | 0) - 2, j = cell(1, tu.y).i + (Math.random() * 7 | 0) - 3, A = alley(i, j), hem = Math.random() < .35;
-    if (hem && A < 0) { d = 0; continue; }
+    if (hem && A < 0 || song(j)) { d = 0; continue; }           // thứ tự gọi số ngẫu nhiên phải y hệt bản iPhone, Android để Ca hôm nay ra cùng đề
     const X0 = start(0, i) + wide(0, i), X1 = start(0, i + 1), Y0 = start(1, j) + wide(1, j), Y1 = start(1, j + 1);
     const side = hem || Math.random() < .4 ? 1 : 0, f = hem || Math.random() < .5 ? -1 : 1; // side: khách đứng cạnh đường dọc; f: hướng từ lòng đường tới khách
-    if (song(j)) { d = 0; continue; }
     if (side && !hem && dong(f < 0 ? i + 1 : i, j)) { d = 0; continue; } // phố này là công viên rồi
     const at = side ? Y0 + 2 + Math.random() * (PY - ROAD - 4) : X0 + 3 + Math.random() * 20, edge = hem ? X0 + 1 + A * 3 : side ? (f < 0 ? X1 : X0) : f < 0 ? Y1 : Y0;
     const stop = hem ? edge + 1.9 : edge - f * CURB, who = hem ? edge + .5 : edge + f * .45;
@@ -880,8 +879,8 @@ let fans = [], boQua = 0;
 const HELLO = ['Lại là {x} hả? Hên ghê!', '{t} đặt trúng {x} hoài luôn!', 'Quen đường rồi ha {x}!', 'Có {x} chở là {t} yên tâm.'];
 function newOrder(next = false) {
   if (thi?.de?.length) { [order, goal] = thi.de.shift(); return; } if (thi?.de) thi.xong = true; // Ca hôm nay: đơn đã ra đề sẵn
-  const old = order?.seen || [], fan = next && Math.random() < .4 ? fans.find(f => !old.includes(f)) : undefined, ride = fan !== undefined || Math.random() < .5, g = fan ?? lot(GUEST_ODDS, ride ? GUEST.length : REGULAR, old);
-  order = { rush: Math.random() < .2, ride, g, to: lot(GUEST_ODDS, REGULAR, [g, ...old]), item: GOODS[lot(GOODS_ODDS, GOODS.length, [...GOODS.keys()].filter(i => old.includes(GOODS[i]) || old.includes(KEEPER[i])))], trip: ride && trip(g, old), old, seen: [], bom: Math.random() < .25 * (1 - luck), on: false, con: 100, moi: save.hoc ? MOI : 0, stars: 5, why: '', face: null, talk: null, chat: 2.5, quen: fan !== undefined, tien: next && Math.random() < .3 };
+  const old = order?.seen || [], fan = next && Math.random() < .4 ? fans.find(f => !old.includes(f)) : undefined, rush = Math.random() < .2, ride = fan !== undefined || Math.random() < .5, g = fan ?? lot(GUEST_ODDS, ride ? GUEST.length : REGULAR, old);
+  order = { rush, ride, g, to: lot(GUEST_ODDS, REGULAR, [g, ...old]), item: GOODS[lot(GOODS_ODDS, GOODS.length, [...GOODS.keys()].filter(i => old.includes(GOODS[i]) || old.includes(KEEPER[i])))], trip: ride && trip(g, old), old, seen: [], bom: Math.random() < .25 * (1 - luck), on: false, con: 100, moi: save.hoc ? MOI : 0, stars: 5, why: '', face: null, talk: null, chat: 2.5, quen: fan !== undefined, tien: next && Math.random() < .3 };
   if (order.quen) { fans = fans.filter(f => f !== fan); order.bom = false; }
   if (!save.hoc) order.rush = order.bom = false;                  // cuốc học việc: không hoả tốc, không bom
   newStop();
@@ -2613,7 +2612,7 @@ function vaoThi() {
   if (playing || !people[who * 8 + pick]) return; cat(); paused = false;
   thi = { luu: JSON.stringify(save), xe: pick, ngay: homNay(), tong: 0, xong: false };
   const thu = (new Date(thi.ngay).getUTCDay() + 6) % 7; Object.assign(save, { sky: 0, thu: 0, met: .05 }); Object.assign(save, { sky: wake(SANG()).sky, thu, met: .05, trips: 0, stars: [], xe: {}, hoc: 1, moc: MOC[0], day: { d: thu, q: [] }, dang: {} }); pick = me.k = START; order = goal = undefined;
-  const ngau = Math.random, co = [W, H, Z]; [W, H, Z] = [390, 844, .63]; Math.random = gieo(thi.ngay); // cỡ màn cố định lúc ra đề, máy nào cũng ra cùng đề
+  const ngau = Math.random, co = [W, H, Z]; [W, H, Z] = [390, 844, 390 / 620]; Math.random = gieo(thi.ngay); // cỡ màn cố định lúc ra đề, máy nào cũng ra cùng đề
   try {
     vaoCa(false); const de = [], { x, y } = me; order = goal = undefined; luck = .5; Math.random = gieo(thi.ngay + ' đơn'); // gieo lại: số xe rải lúc vào ca tuỳ cỡ màn hình, không được làm đề khác đi
     for (let i = 0; i < THI; i++) { newOrder(); Object.assign(order, { bom: false, moi: 0, wait: 3 }); de.push([order, goal]); me.x = order.tra.x; me.y = order.tra.y; }
