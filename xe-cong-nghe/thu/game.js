@@ -1351,6 +1351,9 @@ function tint(c, k) {
   k -= PANES; const rule = k === 9 ? [10, 28, .86, 1, 190] : k < 12 ? DYE.nguoi[k - 4] : k >= TRE + 2 ? DYE.xe[k - TRE - 2 + HS] : k >= TRE ? DYE.nguoi[k - TRE + BE] : DYE.xe[k === BIBI + 2 ? 6 : k - 12]; c.drawImage(dye(c.canvas, 1e4, () => rule), 0, 0);
 }
 console.assert(NGA.length === PANES && 12 + HS === COPPED && 4 + BE === 12 && TRE + WALKERS - BE + BIKES - HS === XE_MOI && COPPED + 10 === BIBI && XE_MOI + AUTOS - 9 === PANES, 'đối tượng nào cũng phải có tranh ngã');
+// Tiền đền (nghìn đồng) khi mình tông, cùng số thứ tự với tranh ngã: đụng người nặng hơn đụng xe, trẻ em nặng nhất trong nhóm người, chở đông hay chở hàng thì thêm, ô tô theo giá xe; chó mèo khỏi đền
+const DEN_NGA = [0, 0, 0, 0, 40, 30, 30, 40, 30, 30, 30, 40, 20, 30, 25, 25, 30, 25, 35, 30, 20, 30, 25, 40, 40, 50, 40, 60, 60, 80, 60, 35, 100, 100, 0, 0, 0, 0, 0, 0, 0, 0, 60, 40, 50, 50, 50, 60, 80, 80, 60];
+console.assert(DEN_NGA.length === PANES, 'đối tượng nào cũng phải có tiền đền');
 let ngaT = 0;
 function crashCard(k, text) {
   if (!wrecks) return say(text);                                  // tranh chưa tải xong thì hiện chữ như cũ
@@ -1379,11 +1382,11 @@ function crash(c) {
   if (me.v < 2 && !hit) { me.hurt = 1; me.v = 0; return; }      // chạm nhẹ thì không ngã
   foe = c; if (!c.pet) snd('brake');                                                 // tiếng phanh gấp chỉ kêu cùng tai nạn
   if (!order.on && !hit) streak = 0;                                    // ngã lúc chạy không cũng mất chuỗi; đang chở thì đơn đó tự mất 5 sao
-  const [pay, whom] = c.pet ? [0, c.k < 2 ? 'con chó' : 'con mèo'] : !c.L ? [20, 'người đi bộ'] : !c.auto ? [15, c.cop ? 'xe CSGT' : 'xe máy'] : c.auto === BAGAC ? [15, 'xe ba gác'] : [30, c.auto > 11 ? 'xe trật tự phường' : c.auto > 9 ? 'xe CSGT' : 'ô tô']; // tiền đền (nghìn)
+  const pay = DEN_NGA[picOf(c) % PANES], whom = c.pet ? c.k < 2 ? 'con chó' : 'con mèo' : !c.L ? 'người đi bộ' : c.auto === BAGAC ? 'xe ba gác' : c.auto > 11 ? 'xe trật tự phường' : c.cop || c.auto > 9 ? 'xe CSGT' : c.auto ? 'ô tô' : 'xe máy';
   if (!hit) { order.va = true; if (order.on && !order.ride) order.con = 0; }
   me.va = c.pet ? .02 : !c.L ? .03 : !c.auto ? .05 : c.auto === BAGAC ? .06 : .08; // độ mòn cộng thêm khi đứng dậy
-  // NPC có lỗi: đền bằng mức mình phải đền cho họ, cộng tiền sửa chỗ hư theo giá xe. Mỗi đơn đền đủ một lần, sau đó chỉ đền tiền sửa, để không ai đứng giữa đường ăn vạ
-  if (hit) { const duoc = (order.boi ? 0 : pay) + tienSua(me.k, me.va); order.boi = true; earn(duoc); note(duoc, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(duoc)}`); c.v = 0; c.wait = 0; }
+  // NPC có lỗi: đền tiền thuốc men theo cỡ xe tông mình, cộng tiền sửa chỗ hư theo giá xe. Mỗi đơn đền đủ một lần, sau đó chỉ đền tiền sửa, để không ai đứng giữa đường ăn vạ
+  if (hit) { const duoc = (order.boi ? 0 : c.auto === BAGAC ? 30 : c.auto ? 50 : 20) + tienSua(me.k, me.va); order.boi = true; earn(duoc); note(duoc, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(duoc)}`); c.v = 0; c.wait = 0; }
   else { if (pay) { earn(-pay); note(-pay, 'Đền tiền: đâm ' + whom); } // chó mèo thì không phải đền
   const hang = order.on && !order.ride && !order.vo ? nhom(order)[1] : 0; if (hang) { order.vo = true; earn(-hang); note(-hang, 'Đền hàng hỏng: ' + order.item); } // mỗi đơn đền hàng một lần
   const i = near(0, me.x), j = near(1, me.y), pic = picOf(c);
@@ -2835,14 +2838,14 @@ meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798606573'))).then(async r => {
+const dotHai = () => Promise.all(['nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798607233'))).then(async r => {
   let ng, ng2; let oto0, oto1; [ng, ng2, ticket, panes, oto0, props2, panes2, large, panes3, oto1, mam] = r; autos = [oto0, oto1];
   dyed.falls = await nenLai(dye(ng, CELL, a => DYE.xe[a], CELL), ng); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
   load('duong.webp').then(i => roads = i, () => {}); load('khach_mat.webp').then(i => faces = i, () => {}); load('tranh_nga.webp').then(i => wrecks = i, () => {}); // chỉ hộp đánh giá, hộp ngã cần
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { choXong(true); $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'khach16', 'thung', 'do16', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798606573').then(choMot))).then(r => {
+Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'khach16', 'thung', 'do16', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798607233').then(choMot))).then(r => {
   [bikes, props, fx, hats, walkers, police, guests, guests16, parcel, do16, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }

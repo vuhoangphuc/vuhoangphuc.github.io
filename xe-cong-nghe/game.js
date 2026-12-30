@@ -1351,6 +1351,9 @@ function tint(c, k) {
   k -= PANES; const rule = k === 9 ? [10, 28, .86, 1, 190] : k < 12 ? DYE.nguoi[k - 4] : k >= TRE + 2 ? DYE.xe[k - TRE - 2 + HS] : k >= TRE ? DYE.nguoi[k - TRE + BE] : DYE.xe[k === BIBI + 2 ? 6 : k - 12]; c.drawImage(dye(c.canvas, 1e4, () => rule), 0, 0);
 }
 console.assert(NGA.length === PANES && 12 + HS === COPPED && 4 + BE === 12 && TRE + WALKERS - BE + BIKES - HS === XE_MOI && COPPED + 10 === BIBI && XE_MOI + AUTOS - 9 === PANES, 'đối tượng nào cũng phải có tranh ngã');
+// Tiền đền (nghìn đồng) khi mình tông, cùng số thứ tự với tranh ngã: đụng người nặng hơn đụng xe, trẻ em nặng nhất trong nhóm người, chở đông hay chở hàng thì thêm, ô tô theo giá xe; chó mèo khỏi đền
+const DEN_NGA = [0, 0, 0, 0, 40, 30, 30, 40, 30, 30, 30, 40, 20, 30, 25, 25, 30, 25, 35, 30, 20, 30, 25, 40, 40, 50, 40, 60, 60, 80, 60, 35, 100, 100, 0, 0, 0, 0, 0, 0, 0, 0, 60, 40, 50, 50, 50, 60, 80, 80, 60];
+console.assert(DEN_NGA.length === PANES, 'đối tượng nào cũng phải có tiền đền');
 let ngaT = 0;
 function crashCard(k, text) {
   if (!wrecks) return say(text);                                  // tranh chưa tải xong thì hiện chữ như cũ
@@ -1379,11 +1382,11 @@ function crash(c) {
   if (me.v < 2 && !hit) { me.hurt = 1; me.v = 0; return; }      // chạm nhẹ thì không ngã
   foe = c; if (!c.pet) snd('brake');                                                 // tiếng phanh gấp chỉ kêu cùng tai nạn
   if (!order.on && !hit) streak = 0;                                    // ngã lúc chạy không cũng mất chuỗi; đang chở thì đơn đó tự mất 5 sao
-  const [pay, whom] = c.pet ? [0, c.k < 2 ? 'con chó' : 'con mèo'] : !c.L ? [20, 'người đi bộ'] : !c.auto ? [15, c.cop ? 'xe CSGT' : 'xe máy'] : c.auto === BAGAC ? [15, 'xe ba gác'] : [30, c.auto > 11 ? 'xe trật tự phường' : c.auto > 9 ? 'xe CSGT' : 'ô tô']; // tiền đền (nghìn)
+  const pay = DEN_NGA[picOf(c) % PANES], whom = c.pet ? c.k < 2 ? 'con chó' : 'con mèo' : !c.L ? 'người đi bộ' : c.auto === BAGAC ? 'xe ba gác' : c.auto > 11 ? 'xe trật tự phường' : c.cop || c.auto > 9 ? 'xe CSGT' : c.auto ? 'ô tô' : 'xe máy';
   if (!hit) { order.va = true; if (order.on && !order.ride) order.con = 0; }
   me.va = c.pet ? .02 : !c.L ? .03 : !c.auto ? .05 : c.auto === BAGAC ? .06 : .08; // độ mòn cộng thêm khi đứng dậy
-  // NPC có lỗi: đền bằng mức mình phải đền cho họ, cộng tiền sửa chỗ hư theo giá xe. Mỗi đơn đền đủ một lần, sau đó chỉ đền tiền sửa, để không ai đứng giữa đường ăn vạ
-  if (hit) { const duoc = (order.boi ? 0 : pay) + tienSua(me.k, me.va); order.boi = true; earn(duoc); note(duoc, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(duoc)}`); c.v = 0; c.wait = 0; }
+  // NPC có lỗi: đền tiền thuốc men theo cỡ xe tông mình, cộng tiền sửa chỗ hư theo giá xe. Mỗi đơn đền đủ một lần, sau đó chỉ đền tiền sửa, để không ai đứng giữa đường ăn vạ
+  if (hit) { const duoc = (order.boi ? 0 : c.auto === BAGAC ? 30 : c.auto ? 50 : 20) + tienSua(me.k, me.va); order.boi = true; earn(duoc); note(duoc, 'Được đền: bị ' + whom + ' tông'); me.down = DOWN; me.hurt = DOWN + 1.5; crashCard(any([BIBI, c.auto === 2 ? BIBI + 1 : !c.auto && !c.cop && c.k === 6 ? BIBI + 2 + (c.dye ? PANES : 0) : BIBI]), `Bị ${whom} tông! Được đền ${vnd(duoc)}`); c.v = 0; c.wait = 0; }
   else { if (pay) { earn(-pay); note(-pay, 'Đền tiền: đâm ' + whom); } // chó mèo thì không phải đền
   const hang = order.on && !order.ride && !order.vo ? nhom(order)[1] : 0; if (hang) { order.vo = true; earn(-hang); note(-hang, 'Đền hàng hỏng: ' + order.item); } // mỗi đơn đền hàng một lần
   const i = near(0, me.x), j = near(1, me.y), pic = picOf(c);
