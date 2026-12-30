@@ -1694,20 +1694,22 @@ function drawMe(ctx, j, o, be = 0, roll = 0, who_ = who, pick_ = pick, hat_ = ha
     if (!o || !o.on) return;
     if (o.ride) {
       soi(cx + SEAT16[j][0], () => ctx.drawImage(guests16, j * CELL, o.g * CELL, CELL, CELL, -CELL / 2, y + SEAT16[j][1] - 20 - (o.g === 3 ? 20 : 0), CELL, CELL)); // đỉnh đầu khách nằm ở (96, 20) trong ô; anh Tây cao nên nhô lên
-      if (row === 1) body(Math.round(cx - 14));                     // khách ngồi trên yên, người lái che phía trước
+      if (row === 1) body(Math.round(cx - 14), Math.round(y) + 66);                     // khách ngồi trên yên, người lái che phía trước
     }
     else {
       const t = TAIL16[j], by = t[1] + CAO16[pick_], ro = inBasket(o.item), B = ro ? BOX + 4 : BOX + 10, Y = by - B; // by: đáy chỗ để hàng
       const crate = cut => ctx.drawImage(do16, j * FX, (ro ? FX : 0) + cut, FX, FX - cut, -B / 2, Y + cut * B / FX, B, B - cut * B / FX);
       soi(t[0], () => { crate(0); if (ro) { ctx.drawImage(goods, GOODS.indexOf(o.item) * 256, 0, 256, 256, -17, by - RIM - 27, 34, 34); crate(FX - RIM * FX / B); } }); // món hàng nằm trong rổ: vẽ lại thành rổ phía trước đè lên
-      if (t[2]) body(t[2]);                                         // người lái che trước thùng
+      if (t[2]) body(t[2], by - 12);                                         // người lái che trước thùng
     }
   };
   const behind = j === 0;                                          // nhìn thẳng từ trước thì khách và hàng khuất sau người lái
   if (behind) load();
-  const body = l => {                                             // đội mũ khác thì bỏ chỏm mũ gốc để mũ mới không phải phình ra che
+  const body = (l, h) => {                                             // đội mũ khác thì bỏ chỏm mũ gốc để mũ mới không phải phình ra che
     const t = hat_ ? y + Math.round(HEAD16[j] * (hat_ === 1 ? .54 : .42)) : 0;
-    ctx.drawImage(anh, cot % 7 * CELL + l, (cot / 7 | 0) * CELL + t, CELL - l, CELL - t, l, t, CELL - l, CELL - t);
+    const manh = (x, y0, y1) => { y0 = Math.max(y0, t); if (y1 > y0) ctx.drawImage(anh, cot % 7 * CELL + x, (cot / 7 | 0) * CELL + y0, CELL - x, y1 - y0, x, y0, CELL - x, y1 - y0); };
+    if (!l) manh(0, 0, CELL);
+    else { manh(0, 0, h - 24); for (let i = 0; i < 8; i++) manh(l - 16 + i * 2, h - 24 + i * 3, h - 21 + i * 3); manh(l, h, CELL); } // che trước khách, thùng: trọn thân trên, mép dưới xiên theo lưng, đuôi xe thì nằm dưới
     if (hat_) soi(cx, () => drawHat(ctx, j, -w / 2, y, w, hat_));
   };
   nanHoa(ctx, BANH21[who_ * 8 + pick_][cot], roll || 0, pick_ === 5 ? 1 : 0, cot < 9 ? cot : cot - 9 >> 1, cot < 9 ? cot : Math.abs((cot - 9 >> 1) + (cot % 2 ? -1 : 1))); body(0);

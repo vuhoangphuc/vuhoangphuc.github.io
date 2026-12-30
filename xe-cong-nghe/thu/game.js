@@ -1694,20 +1694,22 @@ function drawMe(ctx, j, o, be = 0, roll = 0, who_ = who, pick_ = pick, hat_ = ha
     if (!o || !o.on) return;
     if (o.ride) {
       soi(cx + SEAT16[j][0], () => ctx.drawImage(guests16, j * CELL, o.g * CELL, CELL, CELL, -CELL / 2, y + SEAT16[j][1] - 20 - (o.g === 3 ? 20 : 0), CELL, CELL)); // đỉnh đầu khách nằm ở (96, 20) trong ô; anh Tây cao nên nhô lên
-      if (row === 1) body(Math.round(cx - 14));                     // khách ngồi trên yên, người lái che phía trước
+      if (row === 1) body(Math.round(cx - 14), Math.round(y) + 66);                     // khách ngồi trên yên, người lái che phía trước
     }
     else {
       const t = TAIL16[j], by = t[1] + CAO16[pick_], ro = inBasket(o.item), B = ro ? BOX + 4 : BOX + 10, Y = by - B; // by: đáy chỗ để hàng
       const crate = cut => ctx.drawImage(do16, j * FX, (ro ? FX : 0) + cut, FX, FX - cut, -B / 2, Y + cut * B / FX, B, B - cut * B / FX);
       soi(t[0], () => { crate(0); if (ro) { ctx.drawImage(goods, GOODS.indexOf(o.item) * 256, 0, 256, 256, -17, by - RIM - 27, 34, 34); crate(FX - RIM * FX / B); } }); // món hàng nằm trong rổ: vẽ lại thành rổ phía trước đè lên
-      if (t[2]) body(t[2]);                                         // người lái che trước thùng
+      if (t[2]) body(t[2], by - 12);                                         // người lái che trước thùng
     }
   };
   const behind = j === 0;                                          // nhìn thẳng từ trước thì khách và hàng khuất sau người lái
   if (behind) load();
-  const body = l => {                                             // đội mũ khác thì bỏ chỏm mũ gốc để mũ mới không phải phình ra che
+  const body = (l, h) => {                                             // đội mũ khác thì bỏ chỏm mũ gốc để mũ mới không phải phình ra che
     const t = hat_ ? y + Math.round(HEAD16[j] * (hat_ === 1 ? .54 : .42)) : 0;
-    ctx.drawImage(anh, cot % 7 * CELL + l, (cot / 7 | 0) * CELL + t, CELL - l, CELL - t, l, t, CELL - l, CELL - t);
+    const manh = (x, y0, y1) => { y0 = Math.max(y0, t); if (y1 > y0) ctx.drawImage(anh, cot % 7 * CELL + x, (cot / 7 | 0) * CELL + y0, CELL - x, y1 - y0, x, y0, CELL - x, y1 - y0); };
+    if (!l) manh(0, 0, CELL);
+    else { manh(0, 0, h - 24); for (let i = 0; i < 8; i++) manh(l - 16 + i * 2, h - 24 + i * 3, h - 21 + i * 3); manh(l, h, CELL); } // che trước khách, thùng: trọn thân trên, mép dưới xiên theo lưng, đuôi xe thì nằm dưới
     if (hat_) soi(cx, () => drawHat(ctx, j, -w / 2, y, w, hat_));
   };
   nanHoa(ctx, BANH21[who_ * 8 + pick_][cot], roll || 0, pick_ === 5 ? 1 : 0, cot < 9 ? cot : cot - 9 >> 1, cot < 9 ? cot : Math.abs((cot - 9 >> 1) + (cot % 2 ? -1 : 1))); body(0);
@@ -2832,14 +2834,14 @@ meet(who);
 const trong = document.createElement('canvas'); trong.width = trong.height = 1; // hình trống: vẽ ra không thấy gì, không báo lỗi
 load('mui_ten.webp').then(i => muiArt = i, () => {}); load('giot_nuoc.webp').then(i => dropArt = i, () => {}); load('suong.webp').then(i => fogArt = i, () => {}); load('vung_nuoc.webp').then(i => puddles = i, () => {}); load('lung.webp').then(i => rears = i, () => {}); load('nha_goc.webp').then(i => corner = i, () => {}); load('bai_co.webp').then(i => meadow = i, () => {}); load('dai_pc.webp').then(i => daiPC = i, () => {}); load('ho_nuoc.webp').then(i => pond = i, () => {}); load('san_bong.webp').then(i => pitch = i, () => {}); load('ho_dai.webp').then(i => pondLong = i, () => {}); load('song_ca.webp').then(i => waves = i, () => {}); load('co_nen.webp').then(i => { coNen = i; if (ground) dungNen(); }, () => {}); load('mat_gach.webp').then(i => { matGach = i; if (ground) dungNen(); }, () => {}); load('son_son.webp').then(i => { sonSon = i; if (ground) dungNen(); }, () => {}); load('nuoc_song.webp').then(i => nuocSong = i, () => {}); load('do_song.webp').then(i => songArt = i, () => {}); load('bo_song.webp').then(i => boArt = i, () => {}); load('xuong_cheo.webp').then(i => cheoArt = i, () => {}); load('vit.webp').then(i => vitArt = i, () => {}); load('bo_xa.webp').then(i => boXa = i, () => {}); load('do_sau.webp').then(i => yard = i, () => {}); load('cong_vien.webp').then(i => parkArt = i, () => {}); // chưa có thì thôi, phố vẫn chạy
 falls = falls2 = ticket = panes = panes2 = panes3 = trong;
-const dotHai = () => Promise.all(['nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798560077'))).then(async r => {
+const dotHai = () => Promise.all(['nga', 'nga_2', 'bien_ban', 'nha_den', 'oto16_0', 'nha_2', 'nha_den_2', 'nha_lon', 'nha_den_lon', 'oto16_1', 'mam16'].map(n => load(n + '.webp?1798601460'))).then(async r => {
   let ng, ng2; let oto0, oto1; [ng, ng2, ticket, panes, oto0, props2, panes2, large, panes3, oto1, mam] = r; autos = [oto0, oto1];
   dyed.falls = await nenLai(dye(ng, CELL, a => DYE.xe[a], CELL), ng); falls = ng; dyed.falls2 = await dyeDan(ng2, CELL, (a, b) => b ? DYE.nguoi[a < 4 ? a : a > 7 && a < 14 ? a - 4 : -1] : DYE.xe[a < 12 ? a : a > 12 ? a - 1 : -1]); falls2 = ng2;
   load('duong.webp').then(i => roads = i, () => {}); load('khach_mat.webp').then(i => faces = i, () => {}); load('tranh_nga.webp').then(i => wrecks = i, () => {}); // chỉ hộp đánh giá, hộp ngã cần
   for (const f of ['ngu', 'sang', 'day_trua', 'day_chieu', 'day_toi', 'day_khuya']) new Image().src = f + '.webp'; // tải sẵn cho cảnh khỏi trống
 }, () => setTimeout(dotHai, 5000));                                  // mạng rớt thì lát nữa tải lại, game vẫn chạy
 const thuLai = f => { choXong(true); $('go').disabled = false; $('go').textContent = 'Thử lại'; $('go').thu = f; };
-Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'khach16', 'thung', 'do16', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798560077').then(choMot))).then(r => {
+Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'khach16', 'thung', 'do16', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp?1798601460').then(choMot))).then(r => {
   [bikes, props, fx, hats, walkers, police, guests, guests16, parcel, do16, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
   dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
