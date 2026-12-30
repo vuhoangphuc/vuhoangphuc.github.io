@@ -19,7 +19,7 @@ function batDich() {
   }
   mau.sort((a, b) => b[0] - a[0]);                                 // câu nhiều chữ cố định thử trước
   const kieu = (s, v, e) => s === s.toUpperCase() && v !== v.toUpperCase() && s.length > 1 ? e.toUpperCase() : hoa(s[0]) === hoa(v[0]) || /day$/.test(e) ? e : dau(e, c => hoa(s[0]) ? c.toUpperCase() : c.toLowerCase());
-  const tien = s => { const m = /^([-−+]?)(?:(\d+) củ)?(?: ?(\d+) lít)?(?: ?(rưỡi|50k))?$/.exec(s); if (!m || !m[2] && !m[3]) return null; const k = (m[2] | 0) * 1000 + (m[3] | 0) * 100 + (m[4] ? m[4] === 'rưỡi' && !m[3] ? 500 : 50 : 0); return m[1] + (k >= 1000 ? k / 1000 + 'M' : k + 'k'); };
+  const tien = s => { const m = /^([-−+]?)(?:(\d+) củ)?(?: ?(\d+) lít)?(?: ?(rưỡi|50k))?$/.exec(s.toLowerCase()); if (!m || !m[2] && !m[3]) return null; const k = (m[2] | 0) * 1000 + (m[3] | 0) * 100 + (m[4] ? m[4] === 'rưỡi' && !m[3] ? 500 : 50 : 0); return m[1] + (k >= 1000 ? k / 1000 + 'M' : k + 'k'); };
   function thu(s) {                                                // null là chưa có lời
     if (Object.hasOwn(EN, s)) return EN[s]; const g = goc.get(s.toLowerCase()); if (g) return kieu(s, ...g);
     if (/^[\d.,]+(km|m)?$/.test(s)) return s.replace(',', '.');

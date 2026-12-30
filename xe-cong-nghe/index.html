@@ -48,7 +48,7 @@ h1{margin:0;font-size:clamp(46px,14vw,68px);line-height:1;color:var(--red)}
 #hinhXe{position:relative;width:min(100%,400px)}#tiengMenu{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:17px;padding:0 10px}
 .pick{display:flex;align-items:center;gap:8px;width:min(100%,400px);justify-content:space-between}
 #bike{width:128px;height:128px;margin-bottom:-6px}
-#name,#ride,#hat{font-weight:700;font-size:22px}
+#name,#ride,#hat{font-weight:700;font-size:22px;line-height:1.1}.pick small{display:block;font-size:14px;line-height:1}
 button{border:3px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink);font-size:25px;min-width:56px;min-height:46px;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid var(--blue);outline-offset:2px}
 #go{background:var(--red);color:#fff;width:min(100%,400px);font-size:30px}
@@ -167,7 +167,7 @@ body:has(.may[open]) #nv,body:has(#news[open]) #menu{visibility:hidden}#news.kho
 </style>
 </head>
 <body>
-<div id="cho"><div id="choTen">Xế Công Nghệ<small>Phiên bản 1.17.1</small></div><div id="choNen"></div><div id="choDuoi"><div id="choThanh" role="progressbar" aria-label="Đang tải hình…"><div id="choXe"><i></i><i></i><i></i></div></div><p id="choCau"></p></div></div>
+<div id="cho"><div id="choTen">Xế Công Nghệ<small>Phiên bản 1.18.0</small></div><div id="choNen"></div><div id="choDuoi"><div id="choThanh" role="progressbar" aria-label="Đang tải hình…"><div id="choXe"><i></i><i></i><i></i></div></div><p id="choCau"></p></div></div>
 <canvas id="c" aria-label="Khu phố nhìn từ trên xuống"></canvas>
 <div id="hud" hidden>
   <time id="gio" title="Giờ trong game"></time>
@@ -182,11 +182,11 @@ body:has(.may[open]) #nv,body:has(#news[open]) #menu{visibility:hidden}#news.kho
   <p id="info">Đang tải hình…</p>
   <button id="card" aria-haspopup="dialog"><b id="rank"></b><span id="next"></span></button>
   <div id="hinhXe"><canvas id="bike" width="192" height="192" aria-hidden="true"></canvas><button id="tiengMenu" type="button" lang="vi"></button></div>
-  <div class="pick"><button id="who-" aria-label="Người trước">‹</button><div id="name" aria-live="polite"></div><button id="who+" aria-label="Người tiếp theo">›</button></div>
-  <div class="pick"><button id="hat-" aria-label="Mũ trước">‹</button><div id="hat" aria-live="polite"></div><button id="hat+" aria-label="Mũ tiếp theo">›</button></div>
-  <div class="pick"><button id="ride-" aria-label="Xe trước">‹</button><div id="ride" aria-live="polite"></div><button id="ride+" aria-label="Xe tiếp theo">›</button></div>
+  <div class="pick"><button id="who-" aria-label="Người trước">‹</button><div><small>Xế</small><div id="name" aria-live="polite"></div></div><button id="who+" aria-label="Người tiếp theo">›</button></div>
+  <div class="pick"><button id="hat-" aria-label="Mũ trước">‹</button><div><small>Mũ</small><div id="hat" aria-live="polite"></div></div><button id="hat+" aria-label="Mũ tiếp theo">›</button></div>
+  <div class="pick"><button id="ride-" aria-label="Xe trước">‹</button><div><small>Xe</small><div id="ride" aria-live="polite"></div></div><button id="ride+" aria-label="Xe tiếp theo">›</button></div>
   <div id="spec"><b>Tốc độ</b><span id="sTop" role="meter" aria-label="Tốc độ" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Bốc</b><span id="sAcc" role="meter" aria-label="Bốc" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Lái</b><span id="sTurn" role="meter" aria-label="Lái" aria-valuemin="0" aria-valuemax="100"><i></i></span><b>Tiền</b><em id="sCuoc"></em></div>
-  <div id="phu"><button id="tiemMo" type="button" aria-haspopup="dialog" hidden></button><button id="thiMo" type="button" aria-haspopup="dialog">Ca hôm nay</button></div>
+  <div id="phu"><button id="tiemMo" type="button"></button><button id="thiMo" type="button" aria-haspopup="dialog">Ca hôm nay</button></div>
   <button id="go" disabled>Chạy</button>
 </div>
 <dialog id="doc"><h2>Xoay dọc máy nhé!</h2><p>Game chỉ chơi ở màn hình dọc. Xe đang đứng chờ, xoay lại là chạy tiếp.</p></dialog>
@@ -232,7 +232,7 @@ body:has(.may[open]) #nv,body:has(#news[open]) #menu{visibility:hidden}#news.kho
 </dialog>
 <dialog id="pause" class="may" aria-labelledby="pauseTitle"><form method="dialog">
   <div class="dau"><h2 id="pauseTitle">Cài đặt</h2><p>Đã tạm dừng</p></div>
-  <div class="man"><button id="tieng" type="button" lang="vi">Ngôn ngữ · Language</button><button id="mix" type="button">Cài đặt âm thanh</button><button id="again">Chơi lại</button><button id="rest">Nghỉ, đổi xe</button><button id="wipe" type="button">Xoá dữ liệu</button><p class="pb">Phiên bản 1.17.1</p></div>
+  <div class="man"><button id="tieng" type="button" lang="vi">Ngôn ngữ · Language</button><button id="mix" type="button">Cài đặt âm thanh</button><button id="again">Chơi lại</button><button id="rest">Nghỉ, đổi xe</button><button id="wipe" type="button">Xoá dữ liệu</button><p class="pb">Phiên bản 1.18.0</p></div>
 </form>
   <button class="cat" type="button" autofocus>Bấm để chơi tiếp</button></dialog>
 <dialog id="mixer" class="may" aria-labelledby="mixerTitle"><form method="dialog">

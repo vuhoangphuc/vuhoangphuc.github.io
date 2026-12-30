@@ -2537,23 +2537,26 @@ addEventListener('resize', resize);
 // Ảnh nhân vật trên từng chiếc xe chỉ tải khi được chọn
 const fetching = {};
 function meet(ai, xe = pick) {
-  const n = ai * 8 + xe, dung = () => who === ai && pick === xe; if (people[n] || fetching[n]) return;
+  const n = ai * 8 + xe, dung = () => who === ai && (pick === xe || xeMinh === xe); if (people[n] || fetching[n]) return;
   fetching[n] = load(`xe21_${WHO[ai].lai}_${xe}.webp`).then(i => { people[n] = choMot(i); if (dung() && bikes) choose(0, 0, 0); if ($('info').textContent === tr('Đang tải hình…')) $('info').textContent = ''; }, e => { $('info').textContent = 'Mạng yếu, không tải được nhân vật.'; if (dung()) thuLai(() => { choose(0, 0, 0); }); }).finally(() => { delete fetching[n]; });
 }
+const XEP = RIDES.map((_, i) => i).sort((a, b) => SPEC[a][0] - SPEC[b][0]); // thứ tự xe ở màn chọn: rẻ trước, mắc sau; số xe trong tiến trình thì giữ nguyên
+let xeMinh = START, hoiMua = 0; // xeMinh: xe đang có, bấm Chạy là chạy chiếc này dù đang coi chiếc chưa mua; hoiMua: lúc bấm Mua lần đầu
 function choose(dWho, dBike, dHat) {
-  $('go').thu = null; who = mod(who + dWho, WHO.length); me.k = pick = mod(pick + dBike, RIDES.length); hat = mod(hat + dHat, HATS.length); meet(who);
+  $('go').thu = null; hoiMua = 0; who = mod(who + dWho, WHO.length); me.k = pick = XEP[mod(XEP.indexOf(pick) + dBike, XEP.length)]; hat = mod(hat + dHat, HATS.length); meet(who);
   $('name').textContent = WHO[who].name; $('ride').textContent = RIDES[pick]; $('hat').textContent = HATS[hat];
   const c = $('bike').getContext('2d'); c.clearRect(0, 0, CELL, CELL); drawMe(c, 2);
   const [price, ...spec] = so(pick), own = save.owned.includes(pick), bar = (id, v, lo, hi) => { const n = Math.max(5, Math.round(20 + (v - lo) / (hi - lo) * 80)); $(id).firstChild.style.width = n + '%'; $(id).setAttribute('aria-valuenow', n); };;
-  $('bike').classList.toggle('locked', !own);
+  own ? xeMinh = pick : meet(who, xeMinh); $('bike').classList.toggle('locked', !own);
   $('ride').textContent = RIDES[pick] + (own ? '' : ` · ${vnd(price)}`);
   bar('sTop', spec[0], 8.2, 11); bar('sAcc', spec[1], 4.7, 11); bar('sTurn', spec[2], 5.3, 7.9); $('sCuoc').textContent = spec[3] ? `+${Math.round(spec[3] * 100)}% mỗi cuốc` : 'giá thường';
-  $('tiemMo').hidden = !own; { const { hao } = doXe(pick); $('tiemMo').textContent = `Tiệm xe: hao mòn ${Math.round(hao * 100)}%`; $('tiemMo').classList.toggle('mat', hao > .5); $('caTiem').textContent = `Tiệm xe: hao mòn ${Math.round(hao * 100)}%`; $('caTiem').classList.toggle('mat', hao > .5); }
+  { const { hao } = doXe(pick); $('tiemMo').textContent = `Tiệm xe: hao mòn ${Math.round(hao * 100)}%`; $('tiemMo').classList.toggle('mat', hao > .5); $('caTiem').textContent = `Tiệm xe: hao mòn ${Math.round(hao * 100)}%`; $('caTiem').classList.toggle('mat', hao > .5); }
+  $('tiemMo').disabled = !own && save.wallet < price; if (!own) { $('tiemMo').classList.remove('mat'); $('tiemMo').textContent = save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`; }
   const r = rank(), up = RANKS[r + 1];
   $('rank').textContent = `${RANKS[r][0]}${save.stars.length ? ` · ${score().toFixed(1)}★` : ''} · Ví ${purse(save.wallet)}`;
   $('next').textContent = up ? `Lên ${up[0]}: ${Math.min(save.trips, up[1])}/${up[1]} chuyến, từ ${up[2]}★` : 'Bạn đã ở cấp cao nhất';
-  const co = people[who * 8 + pick]; if (co && bikes) choXong(); $('go').disabled = !co || !own && save.wallet < price;
-  $('go').textContent = !co ? 'Đang tải…' : own ? caDo() ? 'Chạy tiếp ca dở' : doXe(pick).hao >= HONG ? 'Xe hỏng, sửa đã' : 'Chạy' : save.wallet < price ? `Cần thêm ${vnd(price - save.wallet)}` : `Mua: ${vnd(price)}`;
+  const co = people[who * 8 + pick]; if (co && bikes) choXong(); $('go').disabled = !people[who * 8 + xeMinh];
+  $('go').textContent = $('go').disabled ? 'Đang tải…' : caDo() ? 'Chạy tiếp ca dở' : doXe(xeMinh).hao >= HONG ? 'Xe hỏng, sửa đã' : own ? 'Chạy' : `Chạy bằng ${RIDES[xeMinh]}`;
   try { localStorage.setItem('vongpho-nguoi', WHO[who].lai); if (own) localStorage.setItem('vongpho-xe', pick); localStorage.setItem('vongpho-mu', hat); } catch {}
 }
 // Hiện trường tai nạn 600x420: tranh ngã nối thêm nền, CSGT đứng gần hay xa tuỳ cảnh, quay mặt vào cảnh. Tranh đâm xe CSGT đã có sẵn anh ấy
@@ -2752,7 +2755,7 @@ function shop() {
     ...NANG.map(([ten, y], i) => dong(`${ten} ${'●'.repeat(nc[i])}${'○'.repeat(BAC - nc[i])}`, y, giaNang(pick, i), nc[i] < BAC ? '' : 'Tối đa', chi(giaNang(pick, i), 'Nâng ' + ten.toLowerCase(), () => { doXe(pick).nc[i]++; }))));
   if (!$('tiem').open) mo('tiem');
 }
-$('tiemMo').onclick = $('caTiem').onclick = shop;
+$('caTiem').onclick = shop; $('tiemMo').onclick = () => save.owned.includes(pick) ? shop() : muaXe();
 // Xe hỏng giữa ca: thợ tới tận nơi nên đắt gấp rưỡi, chỉ có một nút là sửa
 const tienSua = (k, hao) => Math.ceil(hao * (60 + .05 * SPEC[k][0]) * 1.5 / 5) * 5; // tiền sửa phần vừa hư, theo giá chú Bảy sửa tận nơi
 const giaHong = () => Math.ceil(giaBao(me.k) * 1.5 / 5) * 5, suaXe = what => { const n = giaHong(); save.wallet -= n; doXe(me.k).hao = 0; note(-n, `${what} ${RIDES[me.k]}`); snd('good'); };
@@ -2807,12 +2810,15 @@ $('wipe').onclick = () => {
 };
 $('who-').onclick = () => choose(-1, 0, 0); $('who+').onclick = () => choose(1, 0, 0); $('ride-').onclick = () => choose(0, -1, 0); $('ride+').onclick = () => choose(0, 1, 0);
 $('hat-').onclick = () => choose(0, 0, -1); $('hat+').onclick = () => choose(0, 0, 1);
+function muaXe() {                                               // bấm lần đầu là hỏi lại, bấm lần nữa mới trừ tiền
+  const n = SPEC[pick][0]; if (save.wallet < n) return;
+  if (!hoiMua) { hoiMua = performance.now(); $('tiemMo').classList.add('mat'); $('tiemMo').textContent = 'Chắc chưa? Bấm lần nữa'; return; }
+  if (performance.now() - hoiMua < 400) return;                    // lỡ bấm đúp
+  save.wallet -= n; save.owned.push(pick); note(-n, 'Mua xe ' + RIDES[pick]); snd('good'); xetTT(); choose(0, 0, 0);
+}
 $('go').onclick = () => {
   if ($('go').thu) { const f = $('go').thu; $('go').thu = null; $('info').textContent = 'Đang tải hình…'; return f(); }
-  if (!save.owned.includes(pick)) {                               // xe chưa có: nút này là nút mua
-    if (save.wallet < SPEC[pick][0]) return;
-    save.wallet -= SPEC[pick][0]; save.owned.push(pick); note(-SPEC[pick][0], 'Mua xe ' + RIDES[pick]); snd('good'); xetTT(); return choose(0, 0, 0);
-  }
+  if (pick !== xeMinh) { pick = xeMinh; choose(0, 0, 0); }         // đang coi xe chưa mua: chạy bằng xe của mình
   const tiep = caDo(); if (!tiep && doXe(pick).hao >= HONG) return shop();                      // xe hỏng thì vào tiệm, không chạy được
   if (tiep) who = mod(save.dang.who, WHO.length);
   vaoCa(tiep); if (!tiep && !save.hoc && !save.tin.length) news('Chào xế mới!', 'Bạn chạy xe ôm, giao hàng khắp phố Việt Nam. Đón khách, lấy hàng rồi theo điện thoại tới nơi. Đi đúng luật, tới sớm thì nhiều sao, nhiều tiền, dành dụm đổi xe xịn hơn. Vượt đèn đỏ, leo vỉa hè là bị phạt đó nha!', 'vô ca', 'good'); // lời chào lần đầu; nằm lại trong Tin nhắn nên có tin rồi thì thôi
