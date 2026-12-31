@@ -1200,7 +1200,7 @@ const ghiCa = () => {
 addEventListener('pagehide', ghiCa); document.addEventListener('visibilitychange', () => { if (document.hidden) { ghiCa(); release(); } });
 const caDo = () => save.dang.pho === PY && save.dang.order && save.dang.goal && save.owned.includes(save.dang.k) && ![save.dang, save.dang.goal, save.dang.order.tra].some(p => p && (quaBo(p.y) || trongCV(p.x, p.y))); // ca cũ đứng ngay chỗ nay là công viên thì bỏ
 function chayTiep() {
-  const d = save.dang; who = mod(d.who, WHO.length); pick = d.k; reset(d);
+  const d = save.dang; reset(d); // vẫn theo xế và xe đang chọn trên màn hình
   ({ money, gross, trips, rated, streak, fans, boQua, loiCa, shift, rainT, luck, order, goal } = d);
   wet = +(shift === 1); order.seen ||= []; if (d.bat in PHAT) caught = { why: d.bat, cop: null, t: 1, late: 0, v: 0 };
 }
@@ -2623,7 +2623,7 @@ function vaoThi() {
 function ketThi() {
   const { luu, xe, ngay, tong } = thi, n = trips; for (const k in save) delete save[k]; Object.assign(save, JSON.parse(luu)); thi = null; pick = xe; money = gross = trips = streak = 0; caught = null; me.ticket = null;
   save.thi = { d: ngay, n: Math.max(save.thi.d === ngay ? save.thi.n : 0, tong), cao: Math.max(save.thi.cao || 0, tong) }; xetTT(); keep(); cat(); paused = false; luckT = 4;
-  const { dang } = save; over('Ca hôm nay xong!'); save.dang = dang; keep(); if (caDo()) { pick = dang.k; who = mod(dang.who, WHO.length); } choose(0, 0, 0); $('info').textContent = `${tong} điểm sau ${n}/${THI} cuốc.`; snd('good'); thanhTich();
+  const { dang } = save; over('Ca hôm nay xong!'); save.dang = dang; keep(); choose(0, 0, 0); $('info').textContent = `${tong} điểm sau ${n}/${THI} cuốc.`; snd('good'); thanhTich();
 }
 function thanhTich() {
   const co = save.thi.d === homNay(), [, m, d] = homNay().split('-'); if (playing) paused = true;
@@ -2819,7 +2819,6 @@ $('go').onclick = () => {
   if ($('go').thu) { const f = $('go').thu; $('go').thu = null; $('info').textContent = 'Đang tải hình…'; return f(); }
   if (pick !== xeMinh) { pick = xeMinh; choose(0, 0, 0); }         // đang coi xe chưa mua: chạy bằng xe của mình
   const tiep = caDo(); if (!tiep && doXe(pick).hao >= HONG) return shop();                      // xe hỏng thì vào tiệm, không chạy được
-  if (tiep) who = mod(save.dang.who, WHO.length);
   vaoCa(tiep); if (!tiep && !save.hoc && !save.tin.length) news('Chào xế mới!', 'Bạn chạy xe ôm, giao hàng khắp phố Việt Nam. Đón khách, lấy hàng rồi theo điện thoại tới nơi. Đi đúng luật, tới sớm thì nhiều sao, nhiều tiền, dành dụm đổi xe xịn hơn. Vượt đèn đỏ, leo vỉa hè là bị phạt đó nha!', 'vô ca', 'good'); // lời chào lần đầu; nằm lại trong Tin nhắn nên có tin rồi thì thôi
 };
 function vaoCa(tiep) {
@@ -2848,7 +2847,7 @@ const thuLai = f => { choXong(true); $('go').disabled = false; $('go').textConte
 Promise.all(['npc16', 'nha', 'hieu_ung', 'mu', 'dibo', 'csgt', 'khach', 'khach16', 'thung', 'do16', 'emoji', 'hang', 'thu_cung', 'den_duong', 'co', 'tui', 'cay', 'cot_dien', ...DIP ? ['dip_' + DIP] : []].map(n => load(n + '.webp').then(choMot))).then(r => {
   [bikes, props, fx, hats, walkers, police, guests, guests16, parcel, do16, emoji, goods, pets, lampPost, flags, bags, plants, grid, deco] = r;
   dyed = { bikes: dye(bikes, CELL, (a, b) => DYE.xe[b]), walkers: dye(walkers, 128, (a, b) => DYE.nguoi[b]), falls: trong, falls2: trong }; const go = { bikes, walkers }; for (const k in go) { const c = dyed[k], ban = document.createElement('canvas'); ban.width = c.width; ban.height = c.height; ban.getContext('2d').drawImage(c, 0, 0); nenLai(ban, go[k]).then(i => { dyed[k] = i; c.width = c.height = 0; }); }
-  dungNen(); resize(); if (!save.owned.includes(pick)) pick = START; if (caDo()) { pick = save.dang.k; who = mod(save.dang.who, WHO.length); }
+  dungNen(); resize(); if (!save.owned.includes(pick)) pick = START;
   reset(caDo() ? save.dang : undefined); choose(0, 0, 0); if (caDo()) $('info').textContent = `Còn ca dở: ${purse(save.dang.money)} sau ${save.dang.trips} cuốc.`;
   requestAnimationFrame(t => { last = t; frame(t); }); dotHai();
 }, e => { $('info').textContent = 'Mạng yếu, không tải được hình ' + e.message + '.'; thuLai(() => location.reload()); });
